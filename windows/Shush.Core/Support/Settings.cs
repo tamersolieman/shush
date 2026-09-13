@@ -1,0 +1,103 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Shush.Core.Core;
+
+namespace Shush.Core.Support;
+
+public enum AppearanceMode { System, Light, Dark }
+
+public enum AutoDeleteInterval { Never, OneDay, ThreeDays, SevenDays, ThirtyDays }
+
+public static class AutoDeleteIntervalExtensions
+{
+    /// <summary>Entries older than this are purged. Null means keep everything.</summary>
+    public static TimeSpan? MaxAge(this AutoDeleteInterval interval) => interval switch
+    {
+        AutoDeleteInterval.Never => null,
+        AutoDeleteInterval.OneDay => TimeSpan.FromDays(1),
+        AutoDeleteInterval.ThreeDays => TimeSpan.FromDays(3),
+        AutoDeleteInterval.SevenDays => TimeSpan.FromDays(7),
+        AutoDeleteInterval.ThirtyDays => TimeSpan.FromDays(30),
+        _ => null,
+    };
+}
+
+/// <summary>Which speech engine transcribes an utterance — see <c>ITranscriptionEngine</c>.</summary>
+public enum SpeechEngineChoice { Whisper, WindowsSpeech }
+
+public static class SpeechEngineChoiceExtensions
+{
+    public static bool ShowsLiveText(this SpeechEngineChoice choice) => choice == SpeechEngineChoice.WindowsSpeech;
+}
+
+/// <summary>
+/// All persisted preferences, mirroring <c>Settings.swift</c>. Persisted as one JSON file
+/// under <c>%LOCALAPPDATA%\Shush\settings.json</c> rather than the registry — same "plain
+/// file, no server" philosophy the Mac side uses for <c>RunLog</c>, and trivially portable if
+/// sync (Phase 6) needs to diff/merge it later.
+/// </summary>
+public sealed class Settings
+{
+    private static readonly Lazy<Settings> LazyShared = new(Load);
+    public static Settings Shared => LazyShared.Value;
+
+    public PushToTalkKey PushToTalkKey { get; set; } = PushToTalkKey.Default;
+
+    /// <summary>On: hold to record, release to stop. Off: press to start, press again to stop.</summary>
+    public bool PushToTalkEnabled { get; set; } = true;
+
+    public SpeechEngineChoice Engine { get; set; } = SpeechEngineChoice.Whisper;
+
+    /// <summary>Run every engine on each recording and show them side by side. Nothing is injected in this mode.</summary>
+    public bool CompareMode { get; set; }
+
+    public bool CleanupEnabled { get; set; } = true;
+    public bool SoundEnabled { get; set; } = true;
+    public bool VadEnabled { get; set; } = true;
+    public bool RemoveFillerWords { get; set; } = true;
+    public bool LearnFromCorrectionsEnabled { get; set; }
+
+    /// <summary>A BCP-47 identifier, or "auto" for the system's current locale.</summary>
+    public string SpeechLanguage { get; set; } = "auto";
+
+    public bool TranslateToEnglish { get; set; }
+
+    /// <summary>WASAPI endpoint id of the chosen input, or null for the system default.</summary>
+    public string? MicrophoneDeviceId { get; set; }
+
+    public bool MuteWhileRecording { get; set; }
+    public AppearanceMode Appearance { get; set; } = AppearanceMode.System;
+    public int HistoryLimit { get; set; } = 10;
+    public AutoDeleteInterval AutoDeleteInterval { get; set; } = AutoDeleteInterval.ThreeDays;
+    public bool ShowWhatsNew { get; set; } = true;
+
+    private static string FilePath =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Shush", "settings.json");
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    private static Settings Load()
+    {
+        try
+        {
+            var json = File.ReadAllText(FilePath);
+            return JsonSerializer.Deserialize<Settings>(json, JsonOptions) ?? new Settings();
+        }
+        catch
+        {
+            return new Settings();
+        }
+    }
+
+    public void Save()
+    {
+        var dir = Path.GetDirectoryName(FilePath)!;
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(FilePath, JsonSerializer.Serialize(this, JsonOptions));
+    }
+}
