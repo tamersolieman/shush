@@ -90,6 +90,16 @@
     <SolidColorBrush x:Key="DSPurpleBrush" Color="{StaticResource DSPurpleColor}" />
     <SolidColorBrush x:Key="DSRoseBrush" Color="{StaticResource DSRoseColor}" />
 
+    <!--
+      Dashboard "icon chip" tints — a flat ~15% mix of each semantic accent, mirroring
+      StatsDashboard.swift's `IconChip` (`tint.opacity(0.15)` behind an SF Symbol). Flat like
+      their full-strength counterparts above, since none of these five accents vary by theme.
+    -->
+    <SolidColorBrush x:Key="DSPurpleLightBrush" Color="#268B5CF6" />
+    <SolidColorBrush x:Key="DSWarningLightBrush" Color="#26F59E0B" />
+    <SolidColorBrush x:Key="DSRoseLightBrush" Color="#26F43F5E" />
+    <SolidColorBrush x:Key="DSSuccessLightBrush" Color="#2622C55E" />
+
     <!-- DS.Space -->
     <x:Double x:Key="DSSpaceHair">2</x:Double>
     <x:Double x:Key="DSSpaceTight">4</x:Double>

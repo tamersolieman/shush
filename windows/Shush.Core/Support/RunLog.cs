@@ -47,6 +47,7 @@ public static class RunLog
     public static void Record(DictationRun run)
     {
         Append(run);
+        LifetimeStatsStore.Shared.Record(run);
         EnforceRetention();
     }
 

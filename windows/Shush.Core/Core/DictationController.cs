@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Shush.Core.Support;
 using Shush.Core.Transcription;
 using Shush.Dictionary;
@@ -198,13 +199,16 @@ public sealed class DictationController : IDisposable
             var corrector = _makeCorrector();
             var (output, corrections) = corrector.Apply(raw);
 
+            var (appName, appBundleId) = CaptureForegroundApp();
             RunLog.Record(new DictationRun(
                 Date: releasedAt,
                 Engine: Settings.Shared.Engine.ToString(),
                 AudioSeconds: _holdStarted is null ? 0 : (releasedAt - _holdStarted.Value).TotalSeconds,
                 ProcessSeconds: (DateTime.UtcNow - releasedAt).TotalSeconds,
                 Text: output,
-                Corrections: corrections.Count > 0 ? corrections : null));
+                Corrections: corrections.Count > 0 ? corrections : null,
+                AppName: appName,
+                AppBundleId: appBundleId));
 
             TextInjector.Insert(output);
             if (Settings.Shared.SoundEnabled) SystemSound.Pop();
@@ -274,5 +278,51 @@ public sealed class DictationController : IDisposable
         Deactivate();
         _hotkey.Dispose();
         _capture.Dispose();
+    }
+
+    // MARK: - Foreground app capture
+
+    [DllImport("user32.dll")]
+    private static extern nint GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(nint hWnd, out uint processId);
+
+    /// <summary>
+    /// Captures the app that's about to receive the text — mirrors
+    /// <c>DictationController.swift</c>'s <c>NSWorkspace.shared.frontmostApplication</c> read
+    /// right before recording the run, via <c>GetForegroundWindow</c> +
+    /// <c>GetWindowThreadProcessId</c> instead. There's no bundle-id equivalent on Windows, so
+    /// the owning executable's path stands in for it; <see cref="System.Diagnostics.Process.MainModule"/>
+    /// can throw for elevated/protected processes (access denied), in which case this falls
+    /// back to the process name for both fields rather than losing app tracking for the whole
+    /// run.
+    /// </summary>
+    private static (string? AppName, string? AppBundleId) CaptureForegroundApp()
+    {
+        try
+        {
+            var hwnd = GetForegroundWindow();
+            if (hwnd == nint.Zero) return (null, null);
+
+            GetWindowThreadProcessId(hwnd, out var pid);
+            if (pid == 0) return (null, null);
+
+            using var process = System.Diagnostics.Process.GetProcessById((int)pid);
+            var name = process.ProcessName;
+            try
+            {
+                var path = process.MainModule?.FileName;
+                return (name, path ?? name);
+            }
+            catch
+            {
+                return (name, name);
+            }
+        }
+        catch
+        {
+            return (null, null);
+        }
     }
 }
