@@ -1,19 +1,822 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Stub — SettingsWindow.swift's collapsible setting-section cards are follow-up work; this task only scaffolds the nav shell. -->
+<!--
+  Port of reference-macos/Sources/Shush/UI/SettingsWindow.swift's collapsible setting-section
+  cards. Each macOS `CollapsibleSection` becomes a WinUI `Expander` (built-in header/chevron/
+  collapse behavior instead of the hand-rolled @State toggle + rotation), styled with
+  DesignSystem.xaml tokens (surface/border brushes, card corner radius, section-header type
+  style) so it reads as the same card language as the rest of the app. `Thickness` values
+  (Padding/Margin) are written as literal numbers matching DS.Space's scale, since WinUI can't
+  bind a plain x:Double resource into a Thickness-typed property the way SwiftUI's
+  `.padding(DS.Space.base)` can; StackPanel.Spacing, CornerRadius and font Styles/brushes all
+  reuse the real DS resources directly.
+
+  One row per Settings.cs property, wired two-way to Settings.Shared from SettingsPage.xaml.cs
+  (read on Loaded, write + Save() on change) — see that file for the mapping. Properties with
+  no backing feature yet (CompareMode, TranslateToEnglish, RemoveFillerWords,
+  MicrophoneDeviceId, LearnFromCorrectionsEnabled) still get a real control per the task; a
+  subtitle notes where the runtime behavior isn't wired up. Sections with no C# equivalent at
+  all yet (Account/sync — Phase 6) are stubbed with disabled controls and a note instead of
+  being omitted, to keep 1:1 structural parity with the Mac settings page.
+-->
 <Page
     x:Class="Shush.App.Pages.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    Loaded="Page_Loaded">
 
     <Grid Background="{ThemeResource DSBackgroundBrush}">
-        <TextBlock
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            Foreground="{ThemeResource DSTextPrimaryBrush}"
-            Style="{StaticResource DSPageTitleTextBlockStyle}"
-            Text="Settings — coming soon" />
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel
+                MaxWidth="640"
+                Margin="32"
+                HorizontalAlignment="Stretch"
+                Spacing="{StaticResource DSSpaceBase}">
+
+                <TextBlock
+                    Margin="0,0,0,8"
+                    Foreground="{ThemeResource DSTextPrimaryBrush}"
+                    Style="{StaticResource DSPageTitleTextBlockStyle}"
+                    Text="Settings" />
+
+                <!-- ================= Account (Phase 6 — no C# sync backend yet) ================= -->
+                <Expander
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    Background="{ThemeResource DSSurfaceBrush}"
+                    BorderBrush="{ThemeResource DSBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource DSRadiusCard}"
+                    IsExpanded="True">
+                    <Expander.Header>
+                        <TextBlock
+                            Foreground="{ThemeResource DSTextPrimaryBrush}"
+                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
+                            Text="ACCOUNT" />
+                    </Expander.Header>
+                    <StackPanel>
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Google Account" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextTertiaryBrush}"
+                                Style="{StaticResource DSValueTextBlockStyle}"
+                                Text="Not yet available" />
+                        </Grid>
+                        <TextBlock
+                            Padding="12,0,12,12"
+                            Foreground="{ThemeResource DSTextTertiaryBrush}"
+                            Style="{StaticResource DSMetaTextBlockStyle}"
+                            Text="Sync Settings, Dictionary and lifetime stats across devices via a private Drive folder. Coming in a future update."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Expander>
+
+                <!-- ================= Appearance ================= -->
+                <Expander
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    Background="{ThemeResource DSSurfaceBrush}"
+                    BorderBrush="{ThemeResource DSBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource DSRadiusCard}"
+                    IsExpanded="True">
+                    <Expander.Header>
+                        <TextBlock
+                            Foreground="{ThemeResource DSTextPrimaryBrush}"
+                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
+                            Text="APPEARANCE" />
+                    </Expander.Header>
+                    <StackPanel>
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Theme" />
+                            <ComboBox
+                                x:Name="ThemeComboBox"
+                                Grid.Column="1"
+                                MinWidth="140"
+                                VerticalAlignment="Center"
+                                SelectionChanged="ThemeComboBox_SelectionChanged">
+                                <ComboBoxItem Content="System" Tag="System" />
+                                <ComboBoxItem Content="Light" Tag="Light" />
+                                <ComboBoxItem Content="Dark" Tag="Dark" />
+                            </ComboBox>
+                        </Grid>
+                    </StackPanel>
+                </Expander>
+
+                <!-- ================= Dictation ================= -->
+                <Expander
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    Background="{ThemeResource DSSurfaceBrush}"
+                    BorderBrush="{ThemeResource DSBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource DSRadiusCard}"
+                    IsExpanded="True">
+                    <Expander.Header>
+                        <TextBlock
+                            Foreground="{ThemeResource DSTextPrimaryBrush}"
+                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
+                            Text="DICTATION" />
+                    </Expander.Header>
+                    <StackPanel>
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Transcribe Shortcut" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{StaticResource DSSpaceSnug}">
+                                <TextBlock
+                                    x:Name="PushToTalkKeyValueText"
+                                    VerticalAlignment="Center"
+                                    Foreground="{ThemeResource DSTextTertiaryBrush}"
+                                    Style="{StaticResource DSValueTextBlockStyle}" />
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Foreground="{ThemeResource DSTextTertiaryBrush}"
+                                    Style="{StaticResource DSMetaTextBlockStyle}"
+                                    Text="(rebinding coming soon)" />
+                            </StackPanel>
+                        </Grid>
+                        <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
+
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Push To Talk" />
+                            <ToggleSwitch
+                                x:Name="PushToTalkEnabledToggle"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                OffContent=""
+                                OnContent=""
+                                Toggled="PushToTalkEnabledToggle_Toggled" />
+                        </Grid>
+                        <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
+
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Cancel Shortcut" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextTertiaryBrush}"
+                                Style="{StaticResource DSValueTextBlockStyle}"
+                                Text="Escape" />
+                        </Grid>
+                    </StackPanel>
+                </Expander>
+
+                <!-- ================= Model ================= -->
+                <Expander
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    Background="{ThemeResource DSSurfaceBrush}"
+                    BorderBrush="{ThemeResource DSBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource DSRadiusCard}"
+                    IsExpanded="True">
+                    <Expander.Header>
+                        <TextBlock
+                            Foreground="{ThemeResource DSTextPrimaryBrush}"
+                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
+                            Text="MODEL" />
+                    </Expander.Header>
+                    <StackPanel>
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Speech Engine" />
+                            <ComboBox
+                                x:Name="EngineComboBox"
+                                Grid.Column="1"
+                                MinWidth="140"
+                                VerticalAlignment="Center"
+                                SelectionChanged="EngineComboBox_SelectionChanged">
+                                <ComboBoxItem Content="Whisper" Tag="Whisper" />
+                                <ComboBoxItem Content="Windows Speech" Tag="WindowsSpeech" />
+                            </ComboBox>
+                        </Grid>
+                        <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
+
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Compare Mode" />
+                            <ToggleSwitch
+                                x:Name="CompareModeToggle"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                OffContent=""
+                                OnContent=""
+                                Toggled="CompareModeToggle_Toggled" />
+                        </Grid>
+                        <TextBlock
+                            Padding="12,0,12,12"
+                            Foreground="{ThemeResource DSTextTertiaryBrush}"
+                            Style="{StaticResource DSMetaTextBlockStyle}"
+                            Text="Run every engine on each recording and show them side by side. Nothing is injected in this mode. (Not wired up yet.)"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Expander>
+
+                <!-- ================= Speech Recognition ================= -->
+                <Expander
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    Background="{ThemeResource DSSurfaceBrush}"
+                    BorderBrush="{ThemeResource DSBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource DSRadiusCard}"
+                    IsExpanded="True">
+                    <Expander.Header>
+                        <TextBlock
+                            Foreground="{ThemeResource DSTextPrimaryBrush}"
+                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
+                            Text="SPEECH RECOGNITION" />
+                    </Expander.Header>
+                    <StackPanel>
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Language" />
+                            <ComboBox
+                                x:Name="LanguageComboBox"
+                                Grid.Column="1"
+                                MinWidth="160"
+                                VerticalAlignment="Center"
+                                IsEditable="True"
+                                LostFocus="LanguageComboBox_LostFocus"
+                                PlaceholderText="auto" />
+                        </Grid>
+                        <TextBlock
+                            Padding="12,0,12,12"
+                            Foreground="{ThemeResource DSTextTertiaryBrush}"
+                            Style="{StaticResource DSMetaTextBlockStyle}"
+                            Text="A BCP-47 code (e.g. en-US), or &quot;auto&quot; to follow the system locale. No device language list yet — type a code directly."
+                            TextWrapping="Wrap" />
+                        <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
+
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Translate to English" />
+                            <ToggleSwitch
+                                x:Name="TranslateToEnglishToggle"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                OffContent=""
+                                OnContent=""
+                                Toggled="TranslateToEnglishToggle_Toggled" />
+                        </Grid>
+                        <TextBlock
+                            Padding="12,0,12,12"
+                            Foreground="{ThemeResource DSTextTertiaryBrush}"
+                            Style="{StaticResource DSMetaTextBlockStyle}"
+                            Text="(Not wired up yet.)"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Expander>
+
+                <!-- ================= Transcription ================= -->
+                <Expander
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    Background="{ThemeResource DSSurfaceBrush}"
+                    BorderBrush="{ThemeResource DSBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource DSRadiusCard}"
+                    IsExpanded="True">
+                    <Expander.Header>
+                        <TextBlock
+                            Foreground="{ThemeResource DSTextPrimaryBrush}"
+                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
+                            Text="TRANSCRIPTION" />
+                    </Expander.Header>
+                    <StackPanel>
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Voice Activity Detection" />
+                            <ToggleSwitch
+                                x:Name="VadEnabledToggle"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                OffContent=""
+                                OnContent=""
+                                Toggled="VadEnabledToggle_Toggled" />
+                        </Grid>
+                        <TextBlock
+                            Padding="12,0,12,12"
+                            Foreground="{ThemeResource DSTextTertiaryBrush}"
+                            Style="{StaticResource DSMetaTextBlockStyle}"
+                            Text="Filter silence from recordings. Disabling VAD records raw audio."
+                            TextWrapping="Wrap" />
+                        <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
+
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Remove Filler Words" />
+                            <ToggleSwitch
+                                x:Name="RemoveFillerWordsToggle"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                OffContent=""
+                                OnContent=""
+                                Toggled="RemoveFillerWordsToggle_Toggled" />
+                        </Grid>
+                        <TextBlock
+                            Padding="12,0,12,12"
+                            Foreground="{ThemeResource DSTextTertiaryBrush}"
+                            Style="{StaticResource DSMetaTextBlockStyle}"
+                            Text="Removes common hesitation words from transcriptions. (Not wired up yet.)"
+                            TextWrapping="Wrap" />
+                        <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
+
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Learn From Corrections" />
+                            <ToggleSwitch
+                                x:Name="LearnFromCorrectionsToggle"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                OffContent=""
+                                OnContent=""
+                                Toggled="LearnFromCorrectionsToggle_Toggled" />
+                        </Grid>
+                        <TextBlock
+                            Padding="12,0,12,12"
+                            Foreground="{ThemeResource DSTextTertiaryBrush}"
+                            Style="{StaticResource DSMetaTextBlockStyle}"
+                            Text="Watch briefly after dictation for a hand correction and offer to save it. Off by default. (Not wired up yet.)"
+                            TextWrapping="Wrap" />
+                        <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
+
+                        <StackPanel Padding="12,12,12,12" Spacing="{StaticResource DSSpaceTight}">
+                            <TextBlock
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Custom Words" />
+                            <TextBlock
+                                Foreground="{ThemeResource DSTextTertiaryBrush}"
+                                Style="{StaticResource DSMetaTextBlockStyle}"
+                                Text="Manage custom words and corrections from the Dictionary page."
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                </Expander>
+
+                <!-- ================= Audio ================= -->
+                <Expander
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    Background="{ThemeResource DSSurfaceBrush}"
+                    BorderBrush="{ThemeResource DSBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource DSRadiusCard}"
+                    IsExpanded="True">
+                    <Expander.Header>
+                        <TextBlock
+                            Foreground="{ThemeResource DSTextPrimaryBrush}"
+                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
+                            Text="AUDIO" />
+                    </Expander.Header>
+                    <StackPanel>
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Microphone" />
+                            <ComboBox
+                                x:Name="MicrophoneComboBox"
+                                Grid.Column="1"
+                                MinWidth="160"
+                                VerticalAlignment="Center"
+                                IsEditable="True"
+                                LostFocus="MicrophoneComboBox_LostFocus"
+                                PlaceholderText="Default" />
+                        </Grid>
+                        <TextBlock
+                            Padding="12,0,12,12"
+                            Foreground="{ThemeResource DSTextTertiaryBrush}"
+                            Style="{StaticResource DSMetaTextBlockStyle}"
+                            Text="No device list yet — leave as Default or type a WASAPI endpoint id."
+                            TextWrapping="Wrap" />
+                        <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
+
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Mute While Recording" />
+                            <ToggleSwitch
+                                x:Name="MuteWhileRecordingToggle"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                OffContent=""
+                                OnContent=""
+                                Toggled="MuteWhileRecordingToggle_Toggled" />
+                        </Grid>
+                        <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
+
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Audio Feedback" />
+                            <ToggleSwitch
+                                x:Name="SoundEnabledToggle"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                OffContent=""
+                                OnContent=""
+                                Toggled="SoundEnabledToggle_Toggled" />
+                        </Grid>
+                    </StackPanel>
+                </Expander>
+
+                <!-- ================= Cleanup ================= -->
+                <Expander
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    Background="{ThemeResource DSSurfaceBrush}"
+                    BorderBrush="{ThemeResource DSBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource DSRadiusCard}"
+                    IsExpanded="True">
+                    <Expander.Header>
+                        <TextBlock
+                            Foreground="{ThemeResource DSTextPrimaryBrush}"
+                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
+                            Text="CLEANUP" />
+                    </Expander.Header>
+                    <StackPanel>
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Clean Up Transcripts" />
+                            <ToggleSwitch
+                                x:Name="CleanupEnabledToggle"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                OffContent=""
+                                OnContent=""
+                                Toggled="CleanupEnabledToggle_Toggled" />
+                        </Grid>
+                        <TextBlock
+                            Padding="12,0,12,12"
+                            Foreground="{ThemeResource DSTextTertiaryBrush}"
+                            Style="{StaticResource DSMetaTextBlockStyle}"
+                            Text="Strips fillers, fixes spacing and punctuation. The dictionary's corrections run either way."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Expander>
+
+                <!-- ================= History ================= -->
+                <Expander
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    Background="{ThemeResource DSSurfaceBrush}"
+                    BorderBrush="{ThemeResource DSBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource DSRadiusCard}"
+                    IsExpanded="True">
+                    <Expander.Header>
+                        <TextBlock
+                            Foreground="{ThemeResource DSTextPrimaryBrush}"
+                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
+                            Text="HISTORY" />
+                    </Expander.Header>
+                    <StackPanel>
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="History Limit" />
+                            <NumberBox
+                                x:Name="HistoryLimitNumberBox"
+                                Grid.Column="1"
+                                Width="120"
+                                VerticalAlignment="Center"
+                                LargeChange="10"
+                                Maximum="1000"
+                                Minimum="1"
+                                SmallChange="1"
+                                SpinButtonPlacementMode="Inline"
+                                ValueChanged="HistoryLimitNumberBox_ValueChanged" />
+                        </Grid>
+                        <TextBlock
+                            Padding="12,0,12,12"
+                            Foreground="{ThemeResource DSTextTertiaryBrush}"
+                            Style="{StaticResource DSMetaTextBlockStyle}"
+                            Text="Maximum number of history entries to keep"
+                            TextWrapping="Wrap" />
+                        <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
+
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Auto-Delete Recordings" />
+                            <ComboBox
+                                x:Name="AutoDeleteComboBox"
+                                Grid.Column="1"
+                                MinWidth="140"
+                                VerticalAlignment="Center"
+                                SelectionChanged="AutoDeleteComboBox_SelectionChanged">
+                                <ComboBoxItem Content="Never" Tag="Never" />
+                                <ComboBoxItem Content="1 Day" Tag="OneDay" />
+                                <ComboBoxItem Content="3 Days" Tag="ThreeDays" />
+                                <ComboBoxItem Content="7 Days" Tag="SevenDays" />
+                                <ComboBoxItem Content="30 Days" Tag="ThirtyDays" />
+                            </ComboBox>
+                        </Grid>
+                        <TextBlock
+                            Padding="12,0,12,12"
+                            Foreground="{ThemeResource DSTextTertiaryBrush}"
+                            Style="{StaticResource DSMetaTextBlockStyle}"
+                            Text="Automatically delete old recordings to save space"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Expander>
+
+                <!-- ================= About ================= -->
+                <Expander
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    Background="{ThemeResource DSSurfaceBrush}"
+                    BorderBrush="{ThemeResource DSBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource DSRadiusCard}"
+                    IsExpanded="True">
+                    <Expander.Header>
+                        <TextBlock
+                            Foreground="{ThemeResource DSTextPrimaryBrush}"
+                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
+                            Text="ABOUT" />
+                    </Expander.Header>
+                    <StackPanel>
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Application Language" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextTertiaryBrush}"
+                                Style="{StaticResource DSValueTextBlockStyle}"
+                                Text="English" />
+                        </Grid>
+                        <TextBlock
+                            Padding="12,0,12,12"
+                            Foreground="{ThemeResource DSTextTertiaryBrush}"
+                            Style="{StaticResource DSMetaTextBlockStyle}"
+                            Text="Change the language of the Shush interface"
+                            TextWrapping="Wrap" />
+                        <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
+
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Version" />
+                            <TextBlock
+                                x:Name="VersionValueText"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextTertiaryBrush}"
+                                Style="{StaticResource DSValueTextBlockStyle}" />
+                        </Grid>
+                        <TextBlock
+                            Padding="12,0,12,12"
+                            Foreground="{ThemeResource DSTextTertiaryBrush}"
+                            Style="{StaticResource DSMetaTextBlockStyle}"
+                            Text="Current version of Shush"
+                            TextWrapping="Wrap" />
+                        <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
+
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Show What's New" />
+                            <ToggleSwitch
+                                x:Name="ShowWhatsNewToggle"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                OffContent=""
+                                OnContent=""
+                                Toggled="ShowWhatsNewToggle_Toggled" />
+                        </Grid>
+                        <TextBlock
+                            Padding="12,0,12,12"
+                            Foreground="{ThemeResource DSTextTertiaryBrush}"
+                            Style="{StaticResource DSMetaTextBlockStyle}"
+                            Text="Show release notes after Shush updates"
+                            TextWrapping="Wrap" />
+                        <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
+
+                        <Grid Height="52" Padding="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="Website" />
+                            <Button
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Background="{ThemeResource DSSurfaceSecondaryBrush}"
+                                Click="VisitWebsiteButton_Click"
+                                CornerRadius="{StaticResource DSRadiusPill}">
+                                <TextBlock
+                                    Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                    Style="{StaticResource DSButtonTextBlockStyle}"
+                                    Text="Visit Website" />
+                            </Button>
+                        </Grid>
+                        <TextBlock
+                            Padding="12,0,12,12"
+                            Foreground="{ThemeResource DSTextTertiaryBrush}"
+                            Style="{StaticResource DSMetaTextBlockStyle}"
+                            Text="Visit the Shush website"
+                            TextWrapping="Wrap" />
+                        <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
+
+                        <StackPanel Padding="12,12,4,12" Spacing="{StaticResource DSSpaceTight}">
+                            <TextBlock
+                                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                Style="{StaticResource DSLabelTextBlockStyle}"
+                                Text="App Data Directory" />
+                            <TextBlock
+                                Foreground="{ThemeResource DSTextTertiaryBrush}"
+                                Style="{StaticResource DSMetaTextBlockStyle}"
+                                Text="Location where Shush stores its data" />
+                        </StackPanel>
+                        <Grid Padding="12,0,12,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border
+                                Height="36"
+                                Padding="12,0"
+                                Background="{ThemeResource DSSurfaceSecondaryBrush}"
+                                CornerRadius="{StaticResource DSRadiusControl}">
+                                <TextBlock
+                                    x:Name="AppDataDirectoryValueText"
+                                    VerticalAlignment="Center"
+                                    Foreground="{ThemeResource DSTextSecondaryBrush}"
+                                    Style="{StaticResource DSMetaTextBlockStyle}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </Border>
+                            <Button
+                                Grid.Column="1"
+                                Margin="8,0,0,0"
+                                VerticalAlignment="Center"
+                                Background="{ThemeResource DSSurfaceSecondaryBrush}"
+                                Click="OpenAppDataDirectoryButton_Click"
+                                CornerRadius="{StaticResource DSRadiusPill}">
+                                <TextBlock
+                                    Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                    Style="{StaticResource DSButtonTextBlockStyle}"
+                                    Text="Open" />
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Page>
