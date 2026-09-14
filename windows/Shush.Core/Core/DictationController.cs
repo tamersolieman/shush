@@ -67,7 +67,10 @@ public sealed class DictationController : IDisposable
         {
             if (Settings.Shared.PushToTalkEnabled) EndDictation();
         };
-        return _hotkey.Start();
+        var started = _hotkey.Start();
+        if (started) Log.Hotkey.Info($"Activated with key={Settings.Shared.PushToTalkKey.DisplayName}");
+        else Log.Hotkey.Error($"Failed to register hook for key={Settings.Shared.PushToTalkKey.DisplayName}");
+        return started;
     }
 
     public void Deactivate()
@@ -108,6 +111,7 @@ public sealed class DictationController : IDisposable
     private async void BeginDictation()
     {
         if (State != DictationState.Idle) return;
+        Log.App.Info($"Dictation starting (engine={Settings.Shared.Engine})");
         SetState(DictationState.Starting);
         Transcript = "";
         _holdStarted = DateTime.UtcNow;
@@ -145,6 +149,7 @@ public sealed class DictationController : IDisposable
         }
         catch (Exception ex)
         {
+            Log.Speech.Error("Failed to start transcription engine", ex);
             Fail(ex.Message);
         }
     }
@@ -162,6 +167,7 @@ public sealed class DictationController : IDisposable
         }
         catch (Exception ex)
         {
+            Log.Speech.Error("Transcription stream failed", ex);
             Fail(ex.Message);
         }
         return latest;
@@ -184,6 +190,7 @@ public sealed class DictationController : IDisposable
 
             if (completed != finishTask)
             {
+                Log.Speech.Error("Transcription timed out after 30s");
                 Fail("Transcription took too long and was cancelled.");
                 return;
             }
@@ -191,6 +198,7 @@ public sealed class DictationController : IDisposable
             var raw = await finishTask;
             if (string.IsNullOrWhiteSpace(raw))
             {
+                Log.App.Info("Dictation produced no text (silence/VAD) - nothing recorded or injected");
                 SetState(DictationState.Idle);
                 Transcript = "";
                 return;
@@ -198,17 +206,28 @@ public sealed class DictationController : IDisposable
 
             var corrector = _makeCorrector();
             var (output, corrections) = corrector.Apply(raw);
+            Log.App.Info($"Dictation finished: {output.Length} chars, {corrections.Count} correction(s) applied");
 
             var (appName, appBundleId) = CaptureForegroundApp();
-            RunLog.Record(new DictationRun(
-                Date: releasedAt,
-                Engine: Settings.Shared.Engine.ToString(),
-                AudioSeconds: _holdStarted is null ? 0 : (releasedAt - _holdStarted.Value).TotalSeconds,
-                ProcessSeconds: (DateTime.UtcNow - releasedAt).TotalSeconds,
-                Text: output,
-                Corrections: corrections.Count > 0 ? corrections : null,
-                AppName: appName,
-                AppBundleId: appBundleId));
+            try
+            {
+                RunLog.Record(new DictationRun(
+                    Date: releasedAt,
+                    Engine: Settings.Shared.Engine.ToString(),
+                    AudioSeconds: _holdStarted is null ? 0 : (releasedAt - _holdStarted.Value).TotalSeconds,
+                    ProcessSeconds: (DateTime.UtcNow - releasedAt).TotalSeconds,
+                    Text: output,
+                    Corrections: corrections.Count > 0 ? corrections : null,
+                    AppName: appName,
+                    AppBundleId: appBundleId));
+            }
+            catch (Exception ex)
+            {
+                // Recording history/stats must never cost the user the text they just dictated -
+                // log and continue to injection rather than letting this (async void) throw,
+                // which would crash the whole app and wedge State at Finishing forever.
+                Log.App.Error("Failed to record run to history/lifetime stats", ex);
+            }
 
             TextInjector.Insert(output);
             if (Settings.Shared.SoundEnabled) SystemSound.Pop();
@@ -259,6 +278,7 @@ public sealed class DictationController : IDisposable
 
     private void Fail(string message)
     {
+        Log.App.Error($"Dictation failed: {message}");
         _capture.Stop();
         _sessionCts?.Cancel();
         _engine = null;
@@ -315,13 +335,18 @@ public sealed class DictationController : IDisposable
                 var path = process.MainModule?.FileName;
                 return (name, path ?? name);
             }
-            catch
+            catch (Exception ex)
             {
+                // Expected for elevated/protected processes (access denied on MainModule) -
+                // logged at Info rather than Error since falling back to the process name alone
+                // is a fine, common outcome, not a real problem.
+                Log.App.Info($"Foreground app capture: MainModule inaccessible for '{name}' ({ex.GetType().Name}), using process name only");
                 return (name, name);
             }
         }
-        catch
+        catch (Exception ex)
         {
+            Log.App.Info($"Foreground app capture failed: {ex.GetType().Name}: {ex.Message}");
             return (null, null);
         }
     }

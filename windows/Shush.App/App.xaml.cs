@@ -31,10 +31,25 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+
+        // Logs the full exception (type/message/stack trace) before the process dies, rather
+        // than leaving only a cryptic Windows Event Log entry (faulting module + offset, no
+        // managed detail) to diagnose after the fact — see CLAUDE.md's crash-diagnosis section
+        // for how much guesswork that alone required for two real bugs this session.
+        UnhandledException += (_, e) =>
+            Log.App.Error("Unhandled exception on UI thread (WinUI)", e.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            Log.App.Error($"Unhandled exception (AppDomain, terminating={e.IsTerminating}): {e.ExceptionObject}");
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            Log.App.Error("Unobserved task exception", e.Exception);
+            e.SetObserved();
+        };
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        Log.App.Info("Shush.App launching");
         Dictation = new DictationController(
             makeEngine: () => Settings.Shared.Engine == SpeechEngineChoice.Whisper
                 ? new WhisperEngine()

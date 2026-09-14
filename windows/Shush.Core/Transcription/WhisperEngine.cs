@@ -1,6 +1,7 @@
 using System.IO;
 using System.Threading.Channels;
 using Shush.Core.Core;
+using Shush.Core.Support;
 using Whisper.net;
 using Whisper.net.Ggml;
 
@@ -33,11 +34,17 @@ public sealed class WhisperEngine(GgmlType modelSize = GgmlType.Base) : ITranscr
     {
         Directory.CreateDirectory(ModelDirectory);
         var path = Path.Combine(ModelDirectory, $"ggml-{modelSize.ToString().ToLowerInvariant()}.bin");
-        if (File.Exists(path)) return path;
+        if (File.Exists(path))
+        {
+            Log.Speech.Info($"Using cached Whisper model: {path}");
+            return path;
+        }
 
+        Log.Speech.Info($"Downloading Whisper model ({modelSize}) to {path}");
         await using var modelStream = await WhisperGgmlDownloader.GetGgmlModelAsync(modelSize, cancellationToken: cancellationToken);
         await using var fileStream = File.Create(path);
         await modelStream.CopyToAsync(fileStream, cancellationToken);
+        Log.Speech.Info($"Whisper model download complete: {path}");
         return path;
     }
 
@@ -45,7 +52,18 @@ public sealed class WhisperEngine(GgmlType modelSize = GgmlType.Base) : ITranscr
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var modelPath = await EnsureModelAsync(modelSize, cancellationToken);
-        _factory = WhisperFactory.FromPath(modelPath);
+        try
+        {
+            _factory = WhisperFactory.FromPath(modelPath);
+        }
+        catch (Exception ex)
+        {
+            // The one failure mode that's bitten this port before: a missing native runtime
+            // dependency (Visual C++ Redistributable) surfaces here as a generic "Cannot load
+            // the library" message with no indication why - see CLAUDE.md's diagnosis notes.
+            Log.Speech.Error($"WhisperFactory.FromPath failed for model={modelPath}", ex);
+            throw;
+        }
 
         var builder = _factory.CreateBuilder().WithLanguage("auto");
         if (BiasPhrases.Count > 0)

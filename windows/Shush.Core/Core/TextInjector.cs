@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows.Automation;
 using System.Windows.Forms;
+using Shush.Core.Support;
 
 namespace Shush.Core.Core;
 
@@ -18,9 +19,11 @@ public static class TextInjector
 
         if (TryInsertViaAutomation(text))
         {
+            Log.Inject.Info($"Inserted {text.Length} chars via UI Automation");
             return;
         }
 
+        Log.Inject.Info($"UI Automation insert unavailable/unverified - falling back to clipboard+Ctrl+V for {text.Length} chars");
         InsertViaClipboard(text);
     }
 

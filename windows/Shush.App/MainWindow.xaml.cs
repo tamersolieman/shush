@@ -19,14 +19,26 @@ public sealed partial class MainWindow : Window
 
         ApplyAppearance();
         NavFrame.Navigate(typeof(DashboardPage));
+
+        Settings.Changed += Settings_Changed;
+        Closed += (_, _) => Settings.Changed -= Settings_Changed;
     }
+
+    /// <summary>
+    /// Settings.Changed can fire from a background thread in principle (see its own doc
+    /// comment) — marshal before touching Content/RequestedTheme, same as every other
+    /// cross-thread event this codebase subscribes to.
+    /// </summary>
+    private void Settings_Changed() => DispatcherQueue.TryEnqueue(ApplyAppearance);
 
     /// <summary>
     /// Settings.Appearance (System/Light/Dark) overrides the OS theme the same way the Swift
     /// window root's <c>.preferredColorScheme(settings.appearance.colorScheme)</c> did.
     /// Setting RequestedTheme on the root element cascades to every ThemeResource lookup
     /// below it — including DesignSystem.xaml's Light/Dark ThemeDictionaries — so this is the
-    /// one place the override needs to be applied.
+    /// one place the override needs to be applied. Re-run on every Settings.Changed (not just
+    /// at construction) so switching the Appearance dropdown in Settings takes effect live
+    /// instead of requiring an app restart.
     /// </summary>
     private void ApplyAppearance()
     {

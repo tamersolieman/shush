@@ -94,10 +94,22 @@ public sealed class Settings
         }
     }
 
+    /// <summary>
+    /// Fires after every <see cref="Save"/> — same live-update convention as
+    /// <c>DictionaryStore.Changed</c>. Lets a window re-run its own appearance/theme logic
+    /// (or anything else settings-dependent) without needing a restart. Always raised from
+    /// whatever thread called Save (today, always the UI thread — every Save() call site is a
+    /// XAML control's change handler) — subscribers touching XAML should still marshal via
+    /// DispatcherQueue.TryEnqueue rather than assume that, the same way DictionaryStore.Changed
+    /// subscribers do.
+    /// </summary>
+    public static event Action? Changed;
+
     public void Save()
     {
         var dir = Path.GetDirectoryName(FilePath)!;
         Directory.CreateDirectory(dir);
         File.WriteAllText(FilePath, JsonSerializer.Serialize(this, JsonOptions));
+        Changed?.Invoke();
     }
 }

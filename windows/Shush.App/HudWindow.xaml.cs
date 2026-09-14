@@ -87,13 +87,20 @@ public sealed partial class HudWindow : Window
 
         Closed += HudWindow_Closed;
         _controller.StateChanged += Controller_StateChanged;
+        Settings.Changed += Settings_Changed;
 
         UpdateVisibility();
     }
 
+    /// <summary>See MainWindow's identical handler — Settings.Changed can fire off the UI
+    /// thread in principle, so marshal before touching Content/RequestedTheme.</summary>
+    private void Settings_Changed() => DispatcherQueue.TryEnqueue(ApplyAppearance);
+
     /// <summary>Same Settings.Appearance override MainWindow applies, so the HUD's DesignSystem
     /// tokens resolve against the user's forced light/dark choice rather than just the OS
-    /// theme — this window has its own root, so it doesn't inherit MainWindow's override.</summary>
+    /// theme — this window has its own root, so it doesn't inherit MainWindow's override.
+    /// Re-run on every Settings.Changed (not just at construction) so switching Appearance in
+    /// Settings takes effect on the HUD immediately instead of only on the next app launch.</summary>
     private void ApplyAppearance()
     {
         if (Content is not FrameworkElement root) return;
@@ -238,6 +245,7 @@ public sealed partial class HudWindow : Window
     {
         StopPolling();
         _controller.StateChanged -= Controller_StateChanged;
+        Settings.Changed -= Settings_Changed;
     }
 
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
