@@ -108,7 +108,17 @@
     <CornerRadius x:Key="DSRadiusPill">999</CornerRadius>
 
     <!-- DS.Border -->
-    <x:Double x:Key="DSBorderHairline">1</x:Double>
+    <!--
+      Typed as Thickness (not x:Double) even though DS.swift's Swift source models this as a
+      flat CGFloat — every consumer binds it to a BorderThickness property (Thickness-typed),
+      and resolving a boxed x:Double into a Thickness-typed DP via {StaticResource} at markup-
+      apply time (rather than a literal string like BorderThickness="1", which the XAML
+      compiler converts to Thickness at compile time instead) crashes natively inside
+      Microsoft.UI.Xaml.dll in this Windows App SDK version - reproduced via
+      HudWindow.xaml's `BorderThickness="{StaticResource DSBorderHairline}"` binding. Typing
+      the resource itself as Thickness sidesteps the runtime conversion entirely.
+    -->
+    <Thickness x:Key="DSBorderHairline">1</Thickness>
 
     <!--
       DS.Font — the Swift side hands out a SwiftUI.Font per role; the WinUI equivalent of "a
