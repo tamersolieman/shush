@@ -8,8 +8,8 @@ namespace Shush.Core.Transcription;
 /// <summary>
 /// Built into Windows, no download — the counterpart to Apple's on-device
 /// <c>SpeechTranscriber</c>. Streams partial hypotheses live, same as the Mac's Apple engine.
-/// Weaker accuracy and language coverage than Whisper; exists mainly so compare mode has a
-/// second engine and there is a zero-download default.
+/// Weaker accuracy and language coverage than Whisper; exists mainly as a zero-download
+/// default.
 /// </summary>
 public sealed class WindowsSpeechEngine(string languageTag = "en-US") : ITranscriptionEngine
 {

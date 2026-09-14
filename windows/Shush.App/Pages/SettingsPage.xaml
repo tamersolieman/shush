@@ -12,7 +12,7 @@
 
   One row per Settings.cs property, wired two-way to Settings.Shared from SettingsPage.xaml.cs
   (read on Loaded, write + Save() on change) — see that file for the mapping. Properties with
-  no backing feature yet (CompareMode, TranslateToEnglish, RemoveFillerWords,
+  no backing feature yet (TranslateToEnglish, RemoveFillerWords,
   MicrophoneDeviceId, LearnFromCorrectionsEnabled) still get a real control per the task; a
   subtitle notes where the runtime behavior isn't wired up. Sections with no C# equivalent at
   all yet (Account/sync — Phase 6) are stubbed with disabled controls and a note instead of
@@ -241,32 +241,6 @@
                                 <ComboBoxItem Content="Windows Speech" Tag="WindowsSpeech" />
                             </ComboBox>
                         </Grid>
-                        <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
-
-                        <Grid Height="52" Padding="12,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                Foreground="{ThemeResource DSTextPrimaryBrush}"
-                                Style="{StaticResource DSLabelTextBlockStyle}"
-                                Text="Compare Mode" />
-                            <ToggleSwitch
-                                x:Name="CompareModeToggle"
-                                Grid.Column="1"
-                                VerticalAlignment="Center"
-                                OffContent=""
-                                OnContent=""
-                                Toggled="CompareModeToggle_Toggled" />
-                        </Grid>
-                        <TextBlock
-                            Padding="12,0,12,12"
-                            Foreground="{ThemeResource DSTextTertiaryBrush}"
-                            Style="{StaticResource DSMetaTextBlockStyle}"
-                            Text="Run every engine on each recording and show them side by side. Nothing is injected in this mode. (Not wired up yet.)"
-                            TextWrapping="Wrap" />
                     </StackPanel>
                 </Expander>
 

@@ -9,7 +9,7 @@ Phases 1 (Core dictation loop) and 2 (Dictionary) are done — see `Shush.Core` 
 `Shush.Dictionary`. What follows is Phases 3-6, grounded in a file-by-file diff against
 `Sources/Shush/` in the macOS repo.
 
-A few `Settings` fields (`CompareMode`, `TranslateToEnglish`, `RemoveFillerWords`,
+A few `Settings` fields (`TranslateToEnglish`, `RemoveFillerWords`,
 `MicrophoneDeviceId`, `LearnFromCorrectionsEnabled`) already exist in
 `Shush.Core/Support/Settings.cs` as forward-looking scaffolding. Nothing reads or acts on
 most of them yet — each is called out below under the phase that wires it up.
@@ -67,8 +67,6 @@ Port from `Sources/Shush/UI/` (~2,000 lines of SwiftUI across 10 files):
 - `ParakeetEngine.swift` / `CohereEngine.swift` → second/third transcription engines; Cohere
   is the only one covering Arabic + 12 other languages. Windows currently has only Whisper +
   WindowsSpeech.
-- Engine comparison mode (`Settings.CompareMode` exists, unused) — run all engines, show
-  side by side, no injection
 - `LifetimeStats.swift` (100 lines) → WPM/fixes/word-count aggregation feeding the Phase 3
   dashboard
 - `Permissions.swift` → Windows has no Accessibility/Microphone TCC equivalent, but likely

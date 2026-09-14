@@ -49,9 +49,6 @@ public sealed class Settings
 
     public SpeechEngineChoice Engine { get; set; } = SpeechEngineChoice.Whisper;
 
-    /// <summary>Run every engine on each recording and show them side by side. Nothing is injected in this mode.</summary>
-    public bool CompareMode { get; set; }
-
     public bool CleanupEnabled { get; set; } = true;
     public bool SoundEnabled { get; set; } = true;
     public bool VadEnabled { get; set; } = true;

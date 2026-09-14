@@ -48,7 +48,6 @@ public sealed partial class SettingsPage : Page
 
             PushToTalkKeyButtonText.Text = settings.PushToTalkKey.DisplayName;
             PushToTalkEnabledToggle.IsOn = settings.PushToTalkEnabled;
-            CompareModeToggle.IsOn = settings.CompareMode;
 
             LanguageComboBox.Text = settings.SpeechLanguage;
             TranslateToEnglishToggle.IsOn = settings.TranslateToEnglish;
@@ -144,13 +143,6 @@ public sealed partial class SettingsPage : Page
             Settings.Shared.Engine = choice;
             Settings.Shared.Save();
         }
-    }
-
-    private void CompareModeToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (_isLoading) return;
-        Settings.Shared.CompareMode = CompareModeToggle.IsOn;
-        Settings.Shared.Save();
     }
 
     // ================= Speech Recognition =================

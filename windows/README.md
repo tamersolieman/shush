@@ -18,8 +18,8 @@ See `.claude/plans/windows-port-plan.md` for the full phased porting plan. Statu
   Dashboard (KPI strip, monthly trend, per-app usage, streak calendar). The dictation pipeline
   is wired into the app's lifecycle (global hotkey, floating non-activating HUD indicator,
   click-to-rebind hotkey capture). A handful of toggles exist in Settings with no backend yet
-  (`CompareMode`, `TranslateToEnglish`, `RemoveFillerWords`, `LearnFromCorrectionsEnabled` —
-  Phase 4/5), and the Account/Drive-sync section is stubbed (Phase 6).
+  (`TranslateToEnglish`, `RemoveFillerWords`, `LearnFromCorrectionsEnabled` — Phase 4/5), and
+  the Account/Drive-sync section is stubbed (Phase 6).
 - ⬜ **Phase 4 — formatting/translation**, **Phase 5 — remaining parity features (mic
   selection, correction-learning, Parakeet/Cohere engines)**, **Phase 6 — Drive sync**: not
   started.

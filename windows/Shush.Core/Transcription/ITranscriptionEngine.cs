@@ -17,7 +17,7 @@ public sealed record TranscriptionChunk(string Text, bool IsFinal);
 /// none of those, so this port ships two: <see cref="WhisperEngine"/> (on-device, batch,
 /// resolves on release — the primary engine, matching the "everything runs on-device"
 /// philosophy) and <see cref="WindowsSpeechEngine"/> (built-in, streaming, weaker accuracy —
-/// exists mainly so compare mode has a second engine and there's a zero-download default).
+/// exists mainly as a zero-download default).
 /// </summary>
 public interface ITranscriptionEngine : IAsyncDisposable
 {
