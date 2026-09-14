@@ -57,7 +57,7 @@
                 <DataTemplate x:DataType="x:String">
                     <Border
                         Margin="0,0,0,8"
-                        Padding="{StaticResource DSSpaceBase}"
+                        Padding="{StaticResource DSPaddingBase}"
                         Background="{ThemeResource DSWarningBrush}"
                         CornerRadius="{StaticResource DSRadiusControl}"
                         Opacity="0.9">

@@ -44,7 +44,7 @@
         <DataTemplate x:Key="RunRowTemplate" x:DataType="local:TranscriptRunRow">
             <Border
                 Margin="0,0,0,12"
-                Padding="{StaticResource DSSpaceRoomy}"
+                Padding="{StaticResource DSPaddingRoomy}"
                 Background="{ThemeResource DSSurfaceBrush}"
                 CornerRadius="{StaticResource DSRadiusCard}">
                 <StackPanel Spacing="{StaticResource DSSpaceSnug}">

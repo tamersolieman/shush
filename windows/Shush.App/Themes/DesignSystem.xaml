@@ -131,6 +131,20 @@
     <Thickness x:Key="DSBorderHairline">1</Thickness>
 
     <!--
+      Thickness-typed aliases of DSSpaceBase/DSSpaceRoomy for the specific consumers that bind
+      them to a Padding property (Thickness-typed) rather than Spacing/ColumnSpacing
+      (double-typed) — same root cause as DSBorderHairline above: a Thickness-typed DP resolving
+      an x:Double resource via {StaticResource} crashes natively inside Microsoft.UI.Xaml.dll
+      (reproduced live via DictionaryPage.xaml, TranscriptsPage.xaml, and
+      DictionaryEntryDialog.xaml's own Padding bindings, which is what these two resources fix).
+      DSSpaceBase/DSSpaceRoomy themselves stay x:Double, since most of their call sites are
+      legitimately double-typed (Spacing, ColumnSpacing) and retyping them would just move the
+      crash to those consumers instead.
+    -->
+    <Thickness x:Key="DSPaddingBase">12</Thickness>
+    <Thickness x:Key="DSPaddingRoomy">16</Thickness>
+
+    <!--
       DS.Font — the Swift side hands out a SwiftUI.Font per role; the WinUI equivalent of "a
       reusable named text style" is a TargetType="TextBlock" Style, so each role becomes one
       here instead of a bare font-size resource.
