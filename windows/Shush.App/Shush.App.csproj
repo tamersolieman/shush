@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Unpackaged (no MSIX) + self-contained Windows App SDK: the app carries its own copy of
+      the WinAppSDK runtime, so it runs on a machine that doesn't have it installed, and it
+      launches as a plain .exe with no package identity — see
+      https://learn.microsoft.com/windows/apps/package-and-deploy/unpackage-winui-app.
+    -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+
+    <OutputType>WinExe</OutputType>
+    <!-- Same TFM as Shush.Core so it can be project-referenced directly. -->
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>Shush.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Platforms>x86;x64;ARM64</Platforms>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-$([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant())</RuntimeIdentifier>
+    <UseWinUI>true</UseWinUI>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Manifest Include="$(ApplicationManifest)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Shush.Core\Shush.Core.csproj" />
+    <ProjectReference Include="..\Shush.Dictionary\Shush.Dictionary.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Current stable as of 2026-09 (confirmed via `dotnet new winui-navview`'s live NuGet
+      resolution, not from memory) — pin exact versions rather than floating.
+    -->
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.4.0" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2705" />
+  </ItemGroup>
+
+</Project>

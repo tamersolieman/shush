@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="Shush.App/Shush.App.csproj" />
   <Project Path="Shush.Core.Tests/Shush.Core.Tests.csproj" />
   <Project Path="Shush.Core/Shush.Core.csproj" />
   <Project Path="Shush.Dictionary.Tests/Shush.Dictionary.Tests.csproj" />
