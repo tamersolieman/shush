@@ -25,7 +25,8 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
-    Loaded="Page_Loaded">
+    Loaded="Page_Loaded"
+    Unloaded="Page_Unloaded">
 
     <Grid Background="{ThemeResource DSBackgroundBrush}">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -149,18 +150,18 @@
                                 Foreground="{ThemeResource DSTextPrimaryBrush}"
                                 Style="{StaticResource DSLabelTextBlockStyle}"
                                 Text="Transcribe Shortcut" />
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{StaticResource DSSpaceSnug}">
+                            <Button
+                                x:Name="PushToTalkKeyButton"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Background="{ThemeResource DSSurfaceSecondaryBrush}"
+                                Click="PushToTalkKeyButton_Click"
+                                CornerRadius="{StaticResource DSRadiusPill}">
                                 <TextBlock
-                                    x:Name="PushToTalkKeyValueText"
-                                    VerticalAlignment="Center"
-                                    Foreground="{ThemeResource DSTextTertiaryBrush}"
-                                    Style="{StaticResource DSValueTextBlockStyle}" />
-                                <TextBlock
-                                    VerticalAlignment="Center"
-                                    Foreground="{ThemeResource DSTextTertiaryBrush}"
-                                    Style="{StaticResource DSMetaTextBlockStyle}"
-                                    Text="(rebinding coming soon)" />
-                            </StackPanel>
+                                    x:Name="PushToTalkKeyButtonText"
+                                    Foreground="{ThemeResource DSTextPrimaryBrush}"
+                                    Style="{StaticResource DSButtonTextBlockStyle}" />
+                            </Button>
                         </Grid>
                         <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
 

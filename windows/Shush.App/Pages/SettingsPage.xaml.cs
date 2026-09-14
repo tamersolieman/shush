@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Reflection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Shush.Core.Core;
 using Shush.Core.Support;
 
 namespace Shush.App.Pages;
@@ -20,10 +21,18 @@ namespace Shush.App.Pages;
 public sealed partial class SettingsPage : Page
 {
     private bool _isLoading;
+    private readonly KeyRecorder _keyRecorder = new();
 
     public SettingsPage()
     {
         InitializeComponent();
+    }
+
+    private void Page_Unloaded(object sender, RoutedEventArgs e)
+    {
+        // Navigating away mid-capture must not leave the low-level keyboard hook installed -
+        // every keystroke anywhere in the OS would otherwise keep getting swallowed forever.
+        _keyRecorder.Stop();
     }
 
     private void Page_Loaded(object sender, RoutedEventArgs e)
@@ -37,7 +46,7 @@ public sealed partial class SettingsPage : Page
             SelectByTag(EngineComboBox, settings.Engine.ToString());
             SelectByTag(AutoDeleteComboBox, settings.AutoDeleteInterval.ToString());
 
-            PushToTalkKeyValueText.Text = settings.PushToTalkKey.DisplayName;
+            PushToTalkKeyButtonText.Text = settings.PushToTalkKey.DisplayName;
             PushToTalkEnabledToggle.IsOn = settings.PushToTalkEnabled;
             CompareModeToggle.IsOn = settings.CompareMode;
 
@@ -80,6 +89,38 @@ public sealed partial class SettingsPage : Page
     }
 
     // ================= Dictation =================
+
+    private void PushToTalkKeyButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_keyRecorder.IsRecording)
+        {
+            // Clicking again while recording cancels it, rather than starting a second
+            // concurrent hook - Start() would stop the first anyway, but this reads clearer.
+            _keyRecorder.Stop();
+            PushToTalkKeyButtonText.Text = Settings.Shared.PushToTalkKey.DisplayName;
+            return;
+        }
+
+        PushToTalkKeyButtonText.Text = "Press any key…";
+        var started = _keyRecorder.Start(OnKeyCaptured);
+        if (!started) PushToTalkKeyButtonText.Text = Settings.Shared.PushToTalkKey.DisplayName;
+    }
+
+    private void OnKeyCaptured(PushToTalkKey key)
+    {
+        // The low-level hook callback runs on whatever thread installed it - here, the UI
+        // thread that owns this page's DispatcherQueue, but marshal anyway rather than assume,
+        // matching every other cross-thread event this codebase subscribes to.
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            Settings.Shared.PushToTalkKey = key;
+            Settings.Shared.Save();
+            PushToTalkKeyButtonText.Text = key.DisplayName;
+
+            // Takes effect immediately, same as toggling PushToTalkEnabled - no restart needed.
+            App.Dictation.ReloadHotkey();
+        });
+    }
 
     private void PushToTalkEnabledToggle_Toggled(object sender, RoutedEventArgs e)
     {

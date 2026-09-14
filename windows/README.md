@@ -16,13 +16,13 @@ See `.claude/plans/windows-port-plan.md` for the full phased porting plan. Statu
   `Settings.cs` property wired to a control), Dictionary (search/add/edit/delete, live-synced
   to `DictionaryStore`), Transcripts (search/copy/delete, plus the Record button), and
   Dashboard (KPI strip, monthly trend, per-app usage, streak calendar). The dictation pipeline
-  is wired into the app's lifecycle (global hotkey, floating non-activating HUD indicator).
-  A handful of toggles exist in Settings with no backend yet (`CompareMode`,
-  `TranslateToEnglish`, `RemoveFillerWords`, `LearnFromCorrectionsEnabled` — Phase 4/5), and
-  hotkey rebinding + the Account/Drive-sync section are stubbed (Phase 5/6).
+  is wired into the app's lifecycle (global hotkey, floating non-activating HUD indicator,
+  click-to-rebind hotkey capture). A handful of toggles exist in Settings with no backend yet
+  (`CompareMode`, `TranslateToEnglish`, `RemoveFillerWords`, `LearnFromCorrectionsEnabled` —
+  Phase 4/5), and the Account/Drive-sync section is stubbed (Phase 6).
 - ⬜ **Phase 4 — formatting/translation**, **Phase 5 — remaining parity features (mic
-  selection, correction-learning, hotkey rebinding UI, Parakeet/Cohere engines)**,
-  **Phase 6 — Drive sync**: not started.
+  selection, correction-learning, Parakeet/Cohere engines)**, **Phase 6 — Drive sync**: not
+  started.
 
 See `CLAUDE.md` for this machine's dev-environment setup notes (toolchain, the Smart App
 Control code-signing workaround needed to actually launch/test the app, and a missing native

@@ -57,8 +57,13 @@ Port from `Sources/Shush/UI/` (~2,000 lines of SwiftUI across 10 files):
   exists, nothing populates or resolves it)
 - `CorrectionWatcher.swift` → post-injection watch-and-learn via UI Automation
   (`Settings.LearnFromCorrectionsEnabled` exists, unused)
-- `KeyRecorder.swift` → interactive "press any key to bind" capture for the Settings hotkey
-  field (distinct from the already-ported `HotkeyMonitor`/`PushToTalkKey` runtime listener)
+- ✅ `KeyRecorder.swift` → ported as `Shush.Core/Core/KeyRecorder.cs`, wired into the Settings
+  page's Transcribe Shortcut row (click to rebind, live-reloads the hotkey, no restart
+  needed). Note: Fn cannot be captured on Windows — it's intercepted by the keyboard's
+  embedded controller before reaching the OS on virtually all non-Apple hardware, unlike
+  macOS's dedicated `kVK_Function`/`flagsChanged` event — so unlike the Mac version, Fn is not
+  offered as an option here; any other key/modifier (including Right/Left Alt/Ctrl/Shift,
+  function keys, letters) works.
 - `ParakeetEngine.swift` / `CohereEngine.swift` → second/third transcription engines; Cohere
   is the only one covering Arabic + 12 other languages. Windows currently has only Whisper +
   WindowsSpeech.
