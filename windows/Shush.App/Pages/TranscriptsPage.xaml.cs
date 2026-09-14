@@ -4,27 +4,121 @@ using System.Linq;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.ApplicationModel.DataTransfer;
+using Shush.Core.Core;
 using Shush.Core.Support;
 
 namespace Shush.App.Pages;
 
 /// <summary>
 /// Port of TranscriptionsPage/TranscriptCard in MainWindow.swift over the already-built
-/// <see cref="RunLog"/>: search, list, copy, delete.
+/// <see cref="RunLog"/>: search, list, copy, delete — plus a port of the same Swift file's
+/// <c>RecordControl</c> (record/stop button + elapsed mm:ss timer), wired to the shared
+/// <see cref="App.Dictation"/> controller.
 ///
 /// Unlike <see cref="Shush.Dictionary.DictionaryStore"/>, RunLog has no Changed event or
 /// FileSystemWatcher - it's a plain read/write-on-demand static API. So this page reloads via
-/// <see cref="RunLog.Load"/> itself on <c>Loaded</c>, and again after any delete it performs,
-/// rather than subscribing to a live-change notification.
+/// <see cref="RunLog.Load"/> itself on <c>Loaded</c>, after any delete it performs, and after
+/// any dictation run completes (the controller going back to <c>Idle</c> is our proxy for "a
+/// new run may have just been appended"), rather than subscribing to a live-change notification.
+///
+/// <see cref="DictationController.StateChanged"/> can fire from a background thread (it's
+/// raised from the hotkey/audio-capture callbacks), so <see cref="Dictation_StateChanged"/>
+/// marshals back onto the UI thread via <see cref="FrameworkElement.DispatcherQueue"/> before
+/// touching any control — same consideration <c>DictionaryPage</c> handles for
+/// <c>DictionaryStore.Changed</c>.
 /// </summary>
 public sealed partial class TranscriptsPage : Page
 {
+    private DispatcherTimer? _elapsedTimer;
+    private DateTime? _recordingStartedAt;
+
     public TranscriptsPage()
     {
         InitializeComponent();
     }
 
-    private void Page_Loaded(object sender, RoutedEventArgs e) => RefreshList();
+    private void Page_Loaded(object sender, RoutedEventArgs e)
+    {
+        App.Dictation.StateChanged += Dictation_StateChanged;
+        UpdateRecordUI();
+        RefreshList();
+    }
+
+    private void Page_Unloaded(object sender, RoutedEventArgs e)
+    {
+        App.Dictation.StateChanged -= Dictation_StateChanged;
+        StopElapsedTimer();
+    }
+
+    private void Dictation_StateChanged()
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            UpdateRecordUI();
+            // The run (if any) was appended to RunLog by the time State flips back to Idle -
+            // EndDictation() calls RunLog.Record before setting the state, see
+            // DictationController.cs.
+            if (App.Dictation.State == DictationController.DictationState.Idle) RefreshList();
+        });
+    }
+
+    private void RecordButton_Click(object sender, RoutedEventArgs e)
+    {
+        var controller = App.Dictation;
+        if (IsActive(controller.State)) controller.StopButtonRecording();
+        else controller.StartButtonRecording();
+    }
+
+    private void UpdateRecordUI()
+    {
+        var active = IsActive(App.Dictation.State);
+
+        RecordButtonLabel.Text = active ? "Stop" : "Record";
+        VisualStateManager.GoToState(RecordButton, active ? "Recording" : "Idle", true);
+        ElapsedText.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+
+        if (active)
+        {
+            _recordingStartedAt ??= DateTime.UtcNow;
+            if (_elapsedTimer is null)
+            {
+                _elapsedTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+                _elapsedTimer.Tick += ElapsedTimer_Tick;
+                _elapsedTimer.Start();
+            }
+            UpdateElapsedText();
+        }
+        else
+        {
+            StopElapsedTimer();
+            ElapsedText.Text = "00:00";
+        }
+    }
+
+    private void ElapsedTimer_Tick(object? sender, object e) => UpdateElapsedText();
+
+    private void UpdateElapsedText()
+    {
+        if (_recordingStartedAt is null) return;
+        var elapsed = DateTime.UtcNow - _recordingStartedAt.Value;
+        ElapsedText.Text = $"{(int)elapsed.TotalMinutes:D2}:{elapsed.Seconds:D2}";
+    }
+
+    private void StopElapsedTimer()
+    {
+        if (_elapsedTimer is not null)
+        {
+            _elapsedTimer.Stop();
+            _elapsedTimer.Tick -= ElapsedTimer_Tick;
+            _elapsedTimer = null;
+        }
+        _recordingStartedAt = null;
+    }
+
+    private static bool IsActive(DictationController.DictationState state) =>
+        state is DictationController.DictationState.Starting
+            or DictationController.DictationState.Listening
+            or DictationController.DictationState.Finishing;
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => RefreshList();
 

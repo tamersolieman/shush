@@ -16,6 +16,15 @@ public sealed class DictationController : IDisposable
     public string Transcript { get; private set; } = "";
     public float Level { get; private set; }
 
+    /// <summary>
+    /// The message for the most recent <see cref="DictationState.Error"/>, valid while
+    /// <see cref="State"/> is <c>Error</c>. The Swift original's <c>DictationState.error(String)</c>
+    /// carries its message as an associated enum value; this C# port's <see cref="DictationState"/>
+    /// is a plain enum, so <see cref="Fail"/> stashes the message here instead for UI surfaces
+    /// (the HUD) that need to display it.
+    /// </summary>
+    public string? ErrorMessage { get; private set; }
+
     public event Action? StateChanged;
 
     private readonly HotkeyMonitor _hotkey = new();
@@ -71,6 +80,20 @@ public sealed class DictationController : IDisposable
         _hotkey.Stop();
         return Activate();
     }
+
+    /// <summary>
+    /// Manual-trigger counterparts to the hotkey-driven <see cref="BeginDictation"/> /
+    /// <see cref="EndDictation"/> / <see cref="CancelDictation"/> — thin public wrappers with
+    /// the same guard behavior, for UI affordances (the Transcripts page's Record button, the
+    /// HUD's cancel button) that don't go through <see cref="HotkeyMonitor"/> at all. Mirrors
+    /// <c>DictationController.swift</c>'s <c>startButtonRecording()</c> / <c>stopButtonRecording()</c>
+    /// (<c>MainWindow.swift</c>) and <c>cancelCurrentRecording()</c> (<c>HUDView.swift</c>).
+    /// </summary>
+    public void StartButtonRecording() => BeginDictation();
+
+    public void StopButtonRecording() => EndDictation();
+
+    public void CancelCurrentRecording() => CancelDictation();
 
     private static bool IsActive(DictationState state) =>
         state is DictationState.Starting or DictationState.Listening or DictationState.Finishing;
@@ -235,6 +258,7 @@ public sealed class DictationController : IDisposable
         _capture.Stop();
         _sessionCts?.Cancel();
         _engine = null;
+        ErrorMessage = message;
         SetState(DictationState.Error);
         Level = 0;
 

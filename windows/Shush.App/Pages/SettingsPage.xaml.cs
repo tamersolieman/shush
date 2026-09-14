@@ -86,6 +86,11 @@ public sealed partial class SettingsPage : Page
         if (_isLoading) return;
         Settings.Shared.PushToTalkEnabled = PushToTalkEnabledToggle.IsOn;
         Settings.Shared.Save();
+
+        // Hold-to-talk vs. press-to-toggle is read by DictationController.Activate()'s
+        // OnPress/OnRelease closures at hotkey-registration time, not on every press — so
+        // without this the toggle wouldn't take effect until the next app restart.
+        App.Dictation.ReloadHotkey();
     }
 
     // ================= Model =================

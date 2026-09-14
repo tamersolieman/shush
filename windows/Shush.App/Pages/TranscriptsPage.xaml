@@ -20,6 +20,14 @@
   Rows bind to a small TranscriptRunRow projection built in code-behind from DictationRun (see
   TranscriptsPage.xaml.cs), same pattern as DictionaryEntryRow in DictionaryPage.xaml.cs -
   precomputes the "{engine} - {time}" meta string so the template can bind with plain x:Bind.
+
+  The top row also carries a port of the Swift TopBar's RecordControl (record/stop button +
+  elapsed mm:ss timer, see MainWindow.swift) wired to the shared App.Dictation controller -
+  the two-state Background swap (idle -> DSPrimaryBrush, recording -> DSDangerBrush) is done
+  via VisualStateManager rather than a code-behind resource lookup, since DSPrimaryBrush is a
+  ThemeDictionaries-keyed resource and a VSM Setter resolves ThemeResource through the normal
+  visual-tree lookup (respecting MainWindow's per-window RequestedTheme override), where a
+  bare Application.Current.Resources[...] indexer call from C# would not reliably.
 -->
 <Page
     x:Class="Shush.App.Pages.TranscriptsPage"
@@ -29,7 +37,8 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:local="using:Shush.App.Pages"
     mc:Ignorable="d"
-    Loaded="Page_Loaded">
+    Loaded="Page_Loaded"
+    Unloaded="Page_Unloaded">
 
     <Page.Resources>
         <DataTemplate x:Key="RunRowTemplate" x:DataType="local:TranscriptRunRow">
@@ -105,14 +114,68 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- The Swift TopBar's RecordControl (record/stop + elapsed timer) is deferred here -
-                 it needs DictationController, which isn't wired into Shush.App's lifecycle yet. -->
-            <TextBlock
-                Grid.Row="0"
-                Margin="0,0,0,16"
-                Foreground="{ThemeResource DSTextPrimaryBrush}"
-                Style="{StaticResource DSPageTitleTextBlockStyle}"
-                Text="Transcripts" />
+            <Grid Grid.Row="0" Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock
+                    Grid.Column="0"
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource DSTextPrimaryBrush}"
+                    Style="{StaticResource DSPageTitleTextBlockStyle}"
+                    Text="Transcripts" />
+
+                <StackPanel
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="{StaticResource DSSpaceBase}">
+
+                    <TextBlock
+                        x:Name="ElapsedText"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource DSTextPrimaryBrush}"
+                        Style="{StaticResource DSCounterTextBlockStyle}"
+                        Text="00:00"
+                        Visibility="Collapsed" />
+
+                    <Button
+                        x:Name="RecordButton"
+                        Padding="16,0"
+                        Height="36"
+                        Background="{ThemeResource DSPrimaryBrush}"
+                        Click="RecordButton_Click"
+                        CornerRadius="{StaticResource DSRadiusControl}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="RecordingStates">
+                                <VisualState x:Name="Idle">
+                                    <VisualState.Setters>
+                                        <Setter Target="RecordButton.Background" Value="{ThemeResource DSPrimaryBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Recording">
+                                    <VisualState.Setters>
+                                        <Setter Target="RecordButton.Background" Value="{ThemeResource DSDangerBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource DSSpaceSnug}">
+                            <Ellipse
+                                Width="8"
+                                Height="8"
+                                Fill="White" />
+                            <TextBlock
+                                x:Name="RecordButtonLabel"
+                                Foreground="White"
+                                Style="{StaticResource DSButtonTextBlockStyle}"
+                                Text="Record" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
 
             <TextBox
                 x:Name="SearchBox"
