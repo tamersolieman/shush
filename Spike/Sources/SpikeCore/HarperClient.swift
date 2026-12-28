@@ -119,8 +119,10 @@ public final class HarperClient: @unchecked Sendable {
     }
 
     private func shutDown() {
+        // SIGKILL, not SIGTERM: harper-ls can outlive a polite request, which would block
+        // here for good. It holds nothing that needs saving.
         if let process, process.isRunning {
-            process.terminate()
+            kill(process.processIdentifier, SIGKILL)
             process.waitUntilExit()
         }
         process = nil
