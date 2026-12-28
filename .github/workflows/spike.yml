@@ -1,0 +1,31 @@
+# Builds and tests the Release 0 test app. It never touches the main Shush app.
+name: Spike
+on:
+  push:
+    paths: ["Spike/**", ".github/workflows/spike.yml"]
+  pull_request:
+    paths: ["Spike/**", ".github/workflows/spike.yml"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: |
+          set -o pipefail
+          make -C Spike test 2>&1 | tee test.log || {
+            grep -E "error:|recorded an issue|warning: 'ShushSpike'" test.log | sort -u | head -9 | sed 's/^/::error::/'
+            exit 1
+          }
+          tail -3 test.log | sed 's/^/::notice::/'
+      - name: Build and sign the app
+        run: |
+          set -o pipefail
+          make -C Spike app 2>&1 | tee app.log || {
+            grep -E "error|Error" app.log | sort -u | head -9 | sed 's/^/::error::/'
+            exit 1
+          }
+          tail -1 app.log | sed 's/^/::notice::/'
