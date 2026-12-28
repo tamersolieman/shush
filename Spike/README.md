@@ -18,7 +18,14 @@ This puts the test code in its own folder, `/Users/tamersolieman/dev/shush-spike
 so your current folder and branch stay as they are.
 
 Then allow **ShushSpike** in System Settings → Privacy & Security → Accessibility.
-Quit it from its menu bar icon (a test tube) and run `make -C ../shush-spike/Spike` again.
+Quit it from its menu bar icon (a test tube) and reopen it without rebuilding:
+
+```sh
+open ~/Library/Caches/ShushSpikeBuild/ShushSpike.app
+```
+
+A rebuild can reset that permission. If it does, remove ShushSpike from the list and
+allow it again.
 
 Keep Shush running while you test.
 
