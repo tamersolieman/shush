@@ -107,16 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             toast.presentNearFocus()
         }
 
-        // Parakeet's models take ~20s to load from disk, and that cost lands on whichever
-        // dictation touches them first — so the first hold after every launch would stall
-        // with the HUD showing nothing. Warm them in the background instead, but only when
-        // they're actually going to be used and are already downloaded.
-        let willUseParakeet = Settings.shared.engine == .parakeet
-        if willUseParakeet, ParakeetModels.isDownloaded {
-            Task.detached(priority: .utility) {
-                _ = try? await ParakeetModels.shared.manager()
-            }
-        }
+        // Cohere's model is slow to load, so warm it now rather than on the first dictation.
         if Settings.shared.engine == .cohere, CohereModels.isDownloaded {
             Task.detached(priority: .utility) {
                 _ = try? await CohereModels.shared.loaded()

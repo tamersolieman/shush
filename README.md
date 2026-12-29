@@ -19,10 +19,9 @@ Shush stays out of the way between dictations. Closing its window doesn't close 
 
 ### Speech recognition that fits the moment
 
-Three engines, switchable any time in Settings, so you can trade speed for language coverage as needed:
+Two engines, switchable any time in Settings, so you can trade speed for language coverage as needed:
 
 - **Apple's on-device engine** — starts instantly, shows your words as you speak, no download required.
-- **Parakeet** — a higher-accuracy engine for English, resolving your full sentence the moment you release the key.
 - **Cohere Transcribe** — the one to reach for beyond English: covers Arabic along with French, German, Spanish, Italian, Portuguese, Dutch, Polish, Greek, Japanese, Chinese, Vietnamese, and Korean.
 
 Voice activity detection trims silence automatically, and filler words like "um" and "uh" can be stripped out before the text ever reaches you.
@@ -49,7 +48,7 @@ Sign in with Google and Shush keeps your settings, your personal dictionary, you
 
 ### Built to stay out of your way
 
-- A collapsible sidebar takes you between Dashboard, Transcripts, Dictionary, Snippets, and Settings — and Settings itself is organized into focused sub-pages (General, Account, Appearance, Dictation, Model, Speech Recognition, Transcription, Audio, Cleanup, History, About) rather than one long page to scroll through.
+- A collapsible sidebar takes you between Dashboard, Transcripts, Dictionary, Snippets, and Settings — and Settings itself is organized into a simple page (Fast or Accurate) plus three advanced ones (General, Dictation, Writing).
 - Lives in the menu bar with a simple menu — open the app, jump to Settings, or quit — and can launch automatically at login.
 - A clean light/dark theme that you can set independently of your system appearance.
 - A considered visual design, redesigned end-to-end for a consistent look in both themes.
@@ -59,7 +58,7 @@ Sign in with Google and Shush keeps your settings, your personal dictionary, you
 Shush needs **Accessibility** and **Microphone** permission to type into other apps and hear you (System Settings → Privacy & Security) — it'll prompt for both the first time it needs them.
 
 - macOS 26 or later
-- Apple Silicon (for the Parakeet and Cohere Transcribe engines)
+- Apple Silicon (for the Cohere Transcribe engine)
 
 ```sh
 make install   # build, sign, and install to /Applications

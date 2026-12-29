@@ -5,7 +5,7 @@ let package = Package(
     name: "Shush",
     platforms: [.macOS(.v26)],
     dependencies: [
-        // Parakeet TDT as CoreML on the Neural Engine. Optional at runtime — Apple's
+        // Runs Cohere Transcribe as CoreML on the Neural Engine. Apple's
         // SpeechTranscriber remains the default and needs no dependency at all.
         .package(url: "https://github.com/FluidInference/FluidAudio.git", from: "0.15.6")
     ],

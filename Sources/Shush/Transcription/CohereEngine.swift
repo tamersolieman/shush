@@ -2,14 +2,10 @@ import AVFoundation
 import FluidAudio
 import Foundation
 
-/// Cohere Transcribe, via FluidAudio — the only one of Shush's three engines that covers
+/// Cohere Transcribe, via FluidAudio — the only one of Shush's engines that covers
 /// Arabic (also fr/de/es/it/pt/nl/pl/el/ja/zh/vi/ko — see `CohereAsrConfig.Language`).
-/// Apple's `SpeechTranscriber` and both Parakeet checkpoints don't: v2 is English-only and
-/// v3's "multilingual" is 25 European languages + Japanese, confirmed by querying
-/// `SpeechTranscriber.supportedLocales` and reading FluidAudio's own model docs — neither
-/// includes Arabic.
 ///
-/// Batch, like Parakeet: audio accumulates while the key is held, transcribed on release.
+/// Batch: audio accumulates while the key is held, transcribed on release.
 /// `transcribeLong` handles anything over the encoder's native 35s window via FluidAudio's
 /// own sliding-window chunking, so there's no length cap to enforce here.
 actor CohereEngine: TranscriptionEngine {
@@ -31,7 +27,7 @@ actor CohereEngine: TranscriptionEngine {
         let (stream, continuation) = AsyncThrowingStream<TranscriptionChunk, Error>.makeStream()
         self.continuation = continuation
 
-        // Same reasoning as Parakeet: force the (possibly slow, first-run) load here
+        // As a batch engine, force the (possibly slow, first-run) load here
         // rather than on release, so the wait lands before speaking, not after.
         _ = try await CohereModels.shared.loaded()
 
@@ -83,7 +79,7 @@ actor CohereEngine: TranscriptionEngine {
     }
 }
 
-/// Process-wide model cache, same shape as `ParakeetModels` — loading is expensive
+/// Process-wide model cache, shared — loading is expensive
 /// (download once, then a few seconds from disk per process) and the models are immutable
 /// once loaded.
 actor CohereModels {

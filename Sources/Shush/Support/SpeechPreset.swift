@@ -4,9 +4,8 @@ import Foundation
 /// long a dictation takes and how accurate it is, and nothing else: key, microphone, sounds,
 /// theme, sync, history and language are never touched.
 ///
-/// Measured on an M1 with 8 GB, 20 sentences: speech took 0.23 s (Apple) and 0.31 s
-/// (Parakeet) at the median, with 34 and 29 word errors in 272. AI cleanup took over 3 s,
-/// so neither preset uses it; it stays a choice in Advanced. Change the presets here.
+/// Both use Apple's engine, the one that listens for dictionary words. Accurate adds AI
+/// cleanup, which took over 3 s on an M1 with 8 GB. Change the presets here.
 enum SpeechPreset: String, CaseIterable, Sendable {
     case fast
     case accurate
@@ -39,7 +38,7 @@ enum SpeechPreset: String, CaseIterable, Sendable {
             Values(engine: .apple, cleanupEnabled: true, smartCleanup: false,
                    polishWriting: false, removeFillerWords: true, vadEnabled: true)
         case .accurate:
-            Values(engine: .parakeet, cleanupEnabled: true, smartCleanup: false,
+            Values(engine: .apple, cleanupEnabled: true, smartCleanup: true,
                    polishWriting: false, removeFillerWords: true, vadEnabled: true)
         }
     }
@@ -53,8 +52,8 @@ enum SpeechPreset: String, CaseIterable, Sendable {
 
     var summary: String {
         switch self {
-        case .fast: "Quickest. Text appears as you speak."
-        case .accurate: "Gets a few more words right."
+        case .fast: "Your words, tidied by fixed rules."
+        case .accurate: "AI cleanup on top. Slower."
         }
     }
 
@@ -62,7 +61,7 @@ enum SpeechPreset: String, CaseIterable, Sendable {
     var typicalWait: String {
         switch self {
         case .fast: "≈ 0.2 s"
-        case .accurate: "≈ 0.3 s"
+        case .accurate: "≈ 3.5 s"
         }
     }
 

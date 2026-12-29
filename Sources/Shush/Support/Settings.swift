@@ -62,15 +62,13 @@ enum AutoDeleteInterval: String, CaseIterable, Sendable {
 /// Which speech engine transcribes an utterance.
 enum SpeechEngineChoice: String, CaseIterable, Sendable {
     case apple
-    case parakeet
     /// The only engine that covers Arabic (plus 13 other languages) — Apple's
-    /// `SpeechTranscriber` and both Parakeet checkpoints don't.
+    /// `SpeechTranscriber` doesn't.
     case cohere
 
     var displayName: String {
         switch self {
         case .apple: "Apple (streaming)"
-        case .parakeet: "Parakeet (batch)"
         case .cohere: "Cohere Transcribe (batch)"
         }
     }
@@ -128,11 +126,6 @@ final class Settings {
         removeFillerWords = values.removeFillerWords
         vadEnabled = values.vadEnabled
         lastPreset = preset
-
-        // Load Parakeet now (downloading it the first time) so the next dictation doesn't wait.
-        if values.engine == .parakeet {
-            Task.detached(priority: .utility) { _ = try? await ParakeetModels.shared.manager() }
-        }
     }
 
     /// Run the cleanup pass before injecting. Off = raw engine output.
@@ -187,7 +180,7 @@ final class Settings {
     }
 
     /// A BCP-47 identifier ("en-US", "es-ES", …), or "auto" for the system's current
-    /// locale. Only `AppleSpeechEngine` honors this — Parakeet is English-only.
+    /// locale. Honored by `AppleSpeechEngine` and `CohereEngine`.
     var speechLanguage: String {
         didSet { defaults.set(speechLanguage, forKey: Keys.speechLanguage); markDirtyForSync() }
     }

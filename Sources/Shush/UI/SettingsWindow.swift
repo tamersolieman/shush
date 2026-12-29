@@ -227,12 +227,6 @@ private struct SimpleSection: View {
             customNotice
         }
 
-        if !ParakeetModels.isDownloaded {
-            Text("Accurate downloads its speech model (about 470 MB) the first time you pick it.")
-                .font(DS.Font.meta)
-                .foregroundStyle(DS.Color.textTertiary)
-        }
-
         SettingsCard(title: "Your words") { DictionaryLinkRow(open: openDictionary) }
     }
 
@@ -415,8 +409,6 @@ private struct LanguageSection: View {
                             Button(language.englishName) { settings.speechLanguage = language.rawValue }
                         }
                     }
-                } else if settings.engine == .parakeet {
-                    Text("Not supported").font(DS.Font.value).foregroundStyle(DS.Color.textTertiary)
                 } else {
                     Menu {
                         Button("Auto Detect") { settings.speechLanguage = "auto" }
@@ -437,13 +429,10 @@ private struct LanguageSection: View {
                     .menuStyle(.borderlessButton)
                     .fixedSize()
                 }
-                if settings.speechLanguage != "auto", settings.engine != .parakeet {
+                if settings.speechLanguage != "auto" {
                     ResetButton { settings.speechLanguage = "auto" }
                 }
             }
-        }
-        if settings.engine == .parakeet {
-            RowSubtitle("Parakeet is English only.")
         }
         CardDivider()
 
@@ -555,8 +544,7 @@ private struct SpeedSection: View {
     private func modelNote(_ choice: SpeechEngineChoice) -> String {
         switch choice {
         case .apple: "Apple's on-device transcriber. Streams text while you speak; no download."
-        case .parakeet: "Parakeet on the Neural Engine. Resolves on release; ~470 MB model."
-        case .cohere: "Cohere Transcribe. Covers Arabic and 13 other languages Apple and Parakeet don't. Resolves on release."
+        case .cohere: "Cohere Transcribe. Covers Arabic and 13 other languages Apple doesn't. Resolves on release."
         }
     }
 }
