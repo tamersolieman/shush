@@ -857,6 +857,14 @@ private struct AboutSection: View {
         RowSubtitle("Visit the Shush website")
         CardDivider()
 
+        SettingsRow(title: "Grammar checker") {
+            Text("Harper")
+                .font(DS.Font.value)
+                .foregroundStyle(DS.Color.textTertiary)
+        }
+        RowSubtitle("By Automattic, under the Apache 2.0 licence included in the app")
+        CardDivider()
+
         DirectoryRow(
             title: "App Data Directory",
             subtitle: "Location where Shush stores its data",
