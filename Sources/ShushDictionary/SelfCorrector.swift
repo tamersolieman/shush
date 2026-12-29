@@ -3,59 +3,134 @@ import Foundation
 /// Applies the spoken self-corrections that are safe to decide without a model:
 /// "Monday, sorry, Tuesday" → "Tuesday".
 ///
-/// Deliberately narrow. It only fires when a cue ("sorry", "no wait", "I mean") sits between two
-/// things of the same kind (day, month, number or time), so a genuine apology is never touched.
-/// Names and longer retractions are left to the cleanup model. English only.
+/// Deliberately narrow. A cue ("sorry", "no wait", "I mean", "actually") only counts when what follows
+/// it visibly repeats the shape of what came before, so a genuine apology is never touched:
+/// - the same kind of thing: a day, date, number or time ("three, sorry, four");
+/// - the same opening word: "at three, sorry, at 4:30", "to Ahmed, sorry, to Ali";
+/// - the same ending: "12 open tickets, sorry, 15 open tickets", "the marketing team, sorry, the sales team";
+/// - two names the user has in their dictionary: "Ahmed, sorry, Ali".
+/// Longer retractions are left to the cleanup model. English only.
 public enum SelfCorrector {
-    private static let cue = "(?:sorry(?:,?[ \\t]+sorry)*|\(noWait)|i[ \\t]+mean)"
     /// Speech engines often write "no wait" as "No, wait." or "No weight.".
     private static let noWait = "no[,.]?[ \\t]+(?:wait|weight)"
+    private static let apology = "(?:no,?[ \\t]+)?sorry|\(noWait)|i[ \\t]+mean"
+    /// "actually" is an ordinary word, so it is a cue only after a pause.
+    private static let anyWord = "(?:\(apology)|actually)"
+    private static let pause = "(?:,|—|–|-|…|\\.\\.\\.)"
+    /// The cue itself, repeats ("sorry, I mean") and any filler that follows it.
+    private static let cueTail = "(?:,?[ \\t]+\(anyWord))*\\b[ \\t]*[,.:]?[ \\t]*(?:(?:um|uh|erm)\\b[ \\t]*,?[ \\t]*)*"
+
+    /// Said in one breath, with or without commas.
+    private static let inline =
+        "(?:[ \\t]*\(pause)[ \\t]*(?:\(anyWord))|[ \\t]+(?:\(apology)))\(cueTail)"
+    /// Also across a full stop the engine put at the pause. Only for patterns with a second anchor.
+    private static let anyBreak =
+        "(?:[ \\t]*(?:\(pause)|\\.)[ \\t]*(?:\(anyWord))|[ \\t]+(?:\(apology)))\(cueTail)"
+
     /// Words that show the second item starts a new clause: "see you Monday, sorry, Tuesday is booked".
     private static let newClause =
         "(?![ \\t]+(?:is|was|are|were|i|we|you|will|would|can|cannot|does|doesn|isn|won|works)\\b)(?![’'])"
+    /// The correction ends here: punctuation, the end, or a word that only adds when or where.
+    private static let clauseEnd =
+        "(?=[ \\t]*(?:[.,!?;:]|$)|[ \\t]+(?:by|on|at|before|after|today|tonight|tomorrow|morning|afternoon|evening|instead|please)\\b)"
+    private static let sentenceEnd = "(?=(?:[ \\t]+(?:morning|afternoon|evening|night))?[ \\t]*(?:[.!?]|$))"
 
     private static let unit = "(?:one|two|three|four|five|six|seven|eight|nine)"
-    private static let number =
-        "(?:(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[ -]\(unit))?"
+    private static let unitth = "(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth)"
+    private static let tens = "(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)"
+    private static let simple =
+        "(?:\(tens)(?:[ -](?:\(unitth)|\(unit)))?"
         + "|zero|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|\(unit)"
-        + "|\\d+(?:[.:,]\\d+)*)"
+        + "|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth"
+        + "|twentieth|thirtieth|\(unitth)"
+        + "|\\$?\\d+(?:[.:,]\\d+)*(?:st|nd|rd|th|%)?)"
+    /// "two hundred and fifty", "four thirty".
+    private static let number =
+        "\(simple)(?:[ -](?:hundred|thousand|million)(?:[ -](?:and[ -])?\(simple))?)*"
+        + "(?:[ -](?:fifteen|thirty|forty[ -]five))?"
+        + "(?:[ \\t]*(?:a\\.m\\.|p\\.m\\.|am\\b|pm\\b|o'clock|percent\\b))?"
+
+    private static let weekday = "(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)"
+    // "may" and "march" are ordinary words, so they count only when capitalised.
+    private static let month =
+        "(?:january|february|april|june|july|august|september|october|november|december|(?-i:March|May))"
 
     private static let kinds = [
-        "(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|today|tonight|tomorrow)",
-        // "may" and "march" are ordinary words, so they count only when capitalised.
-        "(?:january|february|april|june|july|august|september|october|november|december|(?-i:March|May))",
-        "\(number)(?:[ \\t]*(?:a\\.m\\.|p\\.m\\.|am\\b|pm\\b|o'clock))?",
+        "(?:(?:next|this|last)[ \\t]+\(weekday)|\(weekday)|today|tonight|tomorrow)",
+        "\(month)(?:[ \\t]+(?:the[ \\t]+)?\(number))?",
+        number,
     ]
 
-    private static let patterns: [NSRegularExpression] = kinds.flatMap { kind -> [String] in
-        let old = "(?<![\\p{L}\\p{N}'’.:,])(\(kind))"
-        let new = "(\(kind))(?![\\p{L}\\p{N}])"
-        return [
-            // Said in one breath: the sentence may carry on after the correction.
-            "\(old)(?:[ \\t]*(?:,|—|–|-|…|\\.\\.\\.)[ \\t]*|[ \\t]+)\(cue)\\b[ \\t]*[,:]?[ \\t]*\(new)\(newClause)",
-            // The engine put a full stop at the pause: only when the correction ends the sentence.
-            "\(old)\\.[ \\t]+\(cue)\\b[ \\t]*[,:]?[ \\t]*\(new)(?=[ \\t]*(?:[.!?]|$))",
-            // "no wait" is never an apology, so full stops on either side of it don't matter.
-            "\(old)[ \\t]*[,.]?[ \\t]*\(noWait)\\b[ \\t]*[,.:]?[ \\t]*\(new)",
-        ]
-    }.compactMap { try? NSRegularExpression(pattern: $0, options: [.caseInsensitive]) }
+    private static let preposition = "(on|at|in|by|to|from|for|until|till|around|with)"
+    private static let determiner = "(the|a|an|my|our|your|their|his|her|this|that|next|last)"
+    private static let word = "[\\p{L}\\p{N}][\\p{L}\\p{N}'’-]*"
+    private static let capitalised = "(?-i:\\p{Lu}[\\p{L}'’-]+)"
+    private static let notBefore = "(?<![\\p{L}\\p{N}'’.:,$])"
+    private static let notAfter = "(?![\\p{L}\\p{N}])"
+
+    /// Each pattern captures what is taken back as "old". Everything from there to the end of the
+    /// match is replaced by "new".
+    private static let patterns: [NSRegularExpression] = compile(
+        // "at three. Sorry, at 4:30", "to Ahmed, sorry, to Ali".
+        kinds.map { kind in
+            "\\b\(preposition)[ \\t]+(?<old>\(kind))\(anyBreak)\\1[ \\t]+(?<new>\(kind))\(notAfter)\(newClause)"
+        }
+            + [
+                "\\b\(preposition)[ \\t]+(?<old>\(capitalised))\(anyBreak)\\1[ \\t]+(?<new>\(capitalised))\(clauseEnd)",
+                // "12 open tickets. Sorry, 15 open tickets".
+                "\(notBefore)(?<old>\(number))(?<tail>(?:[ \\t]+\(word)){1,3})\(anyBreak)(?<new>\(number)\\k<tail>)\(notAfter)\(newClause)",
+                // "the marketing team, sorry, the engineering team".
+                "\\b(?<old>\(determiner)(?:[ \\t]+\(word)){1,2}?[ \\t]+(?<head>\(word)))\(anyBreak)"
+                    + "(?<new>\\2(?:[ \\t]+\(word)){1,2}?[ \\t]+\\k<head>)\(clauseEnd)",
+            ]
+            + kinds.flatMap { kind -> [String] in
+                let old = "\(notBefore)(?<old>\(kind))"
+                let new = "(?<new>\(kind))\(notAfter)"
+                return [
+                    // Said in one breath: the sentence may carry on after the correction.
+                    "\(old)\(inline)\(new)\(newClause)",
+                    // The engine put a full stop at the pause: only when the correction ends the sentence.
+                    "\(old)\\.[ \\t]+\(anyWord)\(cueTail)\(new)\(sentenceEnd)",
+                    // "no wait" is never an apology, so full stops on either side of it don't matter.
+                    "\(old)[ \\t]*[,.]?[ \\t]*\(noWait)\\b[ \\t]*[,.:]?[ \\t]*\(new)",
+                ]
+            })
+
+    /// "Ahmed, sorry, Ali" for names from the dictionary. Without a comma between them, a word
+    /// like "to" or "ask" has to show the first name was part of the sentence, not thanked.
+    private static func namePatterns(_ names: [String]) -> [NSRegularExpression] {
+        let known = names.filter { $0.first?.isUppercase == true }
+        guard known.count > 1 else { return [] }
+        let name = "(?-i:" + known.sorted { $0.count > $1.count }
+            .map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|") + ")"
+        let new = "(?<new>\(name))\(notAfter)\(clauseEnd)"
+        return compile([
+            "\(notBefore)(?<old>\(name))\(inline)\(new)",
+            "\\b(?:to|with|for|from|and|ask|tell|cc|call|email|message|ping)[ \\t]+(?<old>\(name))\(anyBreak)\(new)",
+        ])
+    }
+
+    private static func compile(_ patterns: [String]) -> [NSRegularExpression] {
+        patterns.map { try! NSRegularExpression(pattern: $0, options: [.caseInsensitive]) }
+    }
 
     private static let timeSuffix = try? NSRegularExpression(
         pattern: "[ \\t]*(?:a\\.m\\.|p\\.m\\.|am|pm|o'clock)$", options: [.caseInsensitive])
 
-    public static func apply(to text: String) -> (text: String, count: Int) {
+    public static func apply(to text: String, names: [String] = []) -> (text: String, count: Int) {
+        let all = patterns + namePatterns(names)
         var result = text
         var count = 0
         // One replacement at a time, so "Monday, sorry, Tuesday, no wait, Friday" resolves fully.
         var changed = true
         while changed {
             changed = false
-            for pattern in patterns {
+            for pattern in all {
                 let range = NSRange(result.startIndex..., in: result)
                 guard let match = pattern.firstMatch(in: result, range: range),
                     let whole = Range(match.range, in: result),
-                    let oldRange = Range(match.range(at: 1), in: result),
-                    let newRange = Range(match.range(at: 2), in: result)
+                    let oldRange = Range(match.range(withName: "old"), in: result),
+                    let newRange = Range(match.range(withName: "new"), in: result)
                 else { continue }
 
                 var replacement = String(result[newRange])
@@ -63,7 +138,7 @@ public enum SelfCorrector {
                 if let suffix = suffix(of: String(result[oldRange])), self.suffix(of: replacement) == nil {
                     replacement += suffix
                 }
-                result.replaceSubrange(whole, with: replacement)
+                result.replaceSubrange(oldRange.lowerBound..<whole.upperBound, with: replacement)
                 count += 1
                 changed = true
                 break

@@ -334,7 +334,8 @@ final class DictationController {
                 if Settings.shared.cleanupEnabled {
                     // Clear self-corrections are settled here, so they hold even when the model
                     // times out or is rejected.
-                    let (corrected, fixes) = SelfCorrector.apply(to: heard)
+                    let (corrected, fixes) = SelfCorrector.apply(
+                        to: heard, names: DictionaryStore.shared.biasPhrases)
                     if fixes > 0 { Log.speech.notice("self-correction · \(fixes, privacy: .public) applied") }
                     cleaned = corrected
                 }
