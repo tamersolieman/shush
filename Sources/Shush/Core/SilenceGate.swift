@@ -11,6 +11,10 @@ struct SilenceGate: Sendable {
     let tail: TimeInterval
     private var lastVoiceAt: TimeInterval?
 
+    /// Whether any buffer has been loud enough to be speech. A hold with none is thrown away:
+    /// given only room noise, the engines can still make up a word.
+    var heardVoice: Bool { lastVoiceAt != nil }
+
     init(threshold: Float, tail: TimeInterval) {
         self.threshold = threshold
         self.tail = tail

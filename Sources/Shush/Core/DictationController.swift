@@ -309,7 +309,8 @@ final class DictationController {
                 return
             }
 
-            let raw = transcript
+            // Words made up from room noise are not typed.
+            let raw = capture.heardOnlySilence ? "" : transcript
             guard !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 state = .idle
                 transcript = ""

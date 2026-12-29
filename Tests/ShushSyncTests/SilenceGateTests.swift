@@ -11,6 +11,16 @@ final class SilenceGateTests: XCTestCase {
         }
     }
 
+    func testKnowsWhenNothingWasSaid() {
+        var gate = SilenceGate(threshold: 0.15, tail: 1.5)
+
+        _ = gate.keeps(level: 0.05, at: 1)
+        XCTAssertFalse(gate.heardVoice)
+        _ = gate.keeps(level: 0.2, at: 2)
+        _ = gate.keeps(level: 0.0, at: 9)
+        XCTAssertTrue(gate.heardVoice)
+    }
+
     func testSkipsLongSilenceAfterVoiceAndResumes() {
         var gate = SilenceGate(threshold: 0.15, tail: 1.5)
 

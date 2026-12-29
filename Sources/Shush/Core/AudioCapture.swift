@@ -21,6 +21,10 @@ final class AudioCapture: @unchecked Sendable {
     private nonisolated(unsafe) var vadEnabled = true
     private nonisolated(unsafe) var silenceGate = SilenceGate(threshold: AudioCapture.silenceThreshold, tail: 0.5)
 
+    /// `true` when Skip Silence is on and nothing loud enough to be speech came in. Read it
+    /// after `stop()`.
+    var heardOnlySilence: Bool { vadEnabled && !silenceGate.heardVoice }
+
     /// Called on the audio thread with each converted buffer.
     private nonisolated(unsafe) var onBuffer: (@Sendable (AudioChunk) -> Void)?
     /// Called on the audio thread with a 0…1 RMS level, for the HUD waveform.
