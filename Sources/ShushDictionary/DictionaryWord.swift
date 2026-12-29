@@ -8,12 +8,18 @@ public struct DictionaryWord: Identifiable, Hashable, Sendable {
     public var mishearings: [String]
     public var note: String
     public var isEnabled: Bool
+    /// The mishearings (lowercased) replaced only "When it fits". The rest are "Always".
+    public var whenItFits: Set<String>
 
-    public init(write: String, mishearings: [String] = [], note: String = "", isEnabled: Bool = true) {
+    public init(
+        write: String, mishearings: [String] = [], note: String = "", isEnabled: Bool = true,
+        whenItFits: Set<String> = []
+    ) {
         self.write = write
         self.mishearings = mishearings
         self.note = note
         self.isEnabled = isEnabled
+        self.whenItFits = Set(whenItFits.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() })
     }
 
     /// Groups entries by their correct spelling, keeping the order words first appear in.
@@ -25,7 +31,10 @@ public struct DictionaryWord: Identifiable, Hashable, Sendable {
                 order.append(entry.write)
                 return DictionaryWord(write: entry.write, isEnabled: false)
             }()
-            if entry.kind == .correction { word.mishearings.append(entry.hear) }
+            if entry.kind == .correction {
+                word.mishearings.append(entry.hear)
+                if entry.onlyWhenFits { word.whenItFits.insert(entry.hear.lowercased()) }
+            }
             if word.note.isEmpty { word.note = entry.note }
             word.isEnabled = word.isEnabled || entry.isEnabled
             words[entry.write] = word
@@ -45,7 +54,9 @@ public struct DictionaryWord: Identifiable, Hashable, Sendable {
             return [DictionaryEntry(kind: .term, write: write, isEnabled: isEnabled, note: note)]
         }
         return heard.map {
-            DictionaryEntry(kind: .correction, write: write, hear: $0, isEnabled: isEnabled, note: note)
+            DictionaryEntry(
+                kind: .correction, write: write, hear: $0, isEnabled: isEnabled, note: note,
+                onlyWhenFits: whenItFits.contains($0.lowercased()))
         }
     }
 
@@ -59,6 +70,9 @@ public struct DictionaryWord: Identifiable, Hashable, Sendable {
         let names = [original, merged.write].compactMap { $0?.lowercased() }
         for existing in group(entries) where existing.write.lowercased() == merged.write.lowercased()
             && existing.write != original {
+            // The word being saved decides the mode of any mishearing it also lists.
+            let listed = Set(word.mishearings.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() })
+            merged.whenItFits.formUnion(existing.whenItFits.subtracting(listed))
             merged.mishearings += existing.mishearings
             if merged.note.isEmpty { merged.note = existing.note }
         }

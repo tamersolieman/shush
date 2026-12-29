@@ -32,6 +32,36 @@ enum TextInjector {
         }
     }
 
+    /// Replaces the last `typed` in the focused field with `text`. Does nothing and returns
+    /// `false` unless the field can be read and exactly those characters end up selected.
+    static func replace(_ typed: String, with text: String) -> Bool {
+        var focused: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(
+            AXUIElementCreateSystemWide(), kAXFocusedUIElementAttribute as CFString, &focused
+        ) == .success, let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return false }
+        let element = focused as! AXUIElement
+
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXValueAttribute as CFString, &value) == .success,
+              let current = value as? String
+        else { return false }
+        let found = (current as NSString).range(of: typed, options: .backwards)
+        guard found.location != NSNotFound else { return false }
+
+        var range = CFRange(location: found.location, length: found.length)
+        guard let axRange = AXValueCreate(.cfRange, &range),
+              AXUIElementSetAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, axRange) == .success
+        else { return false }
+
+        var selected: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXSelectedTextAttribute as CFString, &selected) == .success,
+              selected as? String == typed
+        else { return false }
+
+        insert(text)
+        return true
+    }
+
     private enum AXOutcome {
         case inserted
         case unverified(String)

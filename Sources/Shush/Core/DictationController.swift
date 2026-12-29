@@ -60,6 +60,9 @@ final class DictationController {
     private var cancelMonitor: Any?
     private let makeEngine: @Sendable () -> any TranscriptionEngine
 
+    /// Told about "When it fits" replacements after the text is typed, so they can be taken back.
+    var onFitChanges: ((FitNotice) -> Void)?
+
     /// Injected only by tests; production reads the setting per-utterance below.
     private let formatter: (any TextFormatter)?
 
@@ -317,6 +320,7 @@ final class DictationController {
             let snippet = SnippetStore.shared.match(raw)
             var output: String
             var corrections: [AppliedCorrection] = []
+            var fits: [FitChange] = []
 
             if let snippet {
                 Log.speech.info("snippet · cue expanded")
@@ -331,7 +335,12 @@ final class DictationController {
                     // times out or is rejected.
                     let (corrected, fixes) = SelfCorrector.apply(to: heard)
                     if fixes > 0 { Log.speech.notice("self-correction · \(fixes, privacy: .public) applied") }
-                    cleaned = await activeFormatter.format(corrected)
+                    cleaned = corrected
+                }
+                // Before cleanup, so the model sees the right word and its guard accepts it.
+                (cleaned, fits) = await FitChecker.apply(corrector, to: cleaned)
+                if Settings.shared.cleanupEnabled {
+                    cleaned = await activeFormatter.format(cleaned)
                 }
 
                 // And again after it, regardless of the cleanup setting, for anything cleanup
@@ -339,7 +348,8 @@ final class DictationController {
                 // guarantees it, so it must not be something the user can accidentally switch off.
                 let late = corrector.apply(to: cleaned, skipping: Set(earlyCorrections.map(\.to)))
                 output = late.text
-                corrections = earlyCorrections + late.applied
+                corrections = earlyCorrections
+                    + fits.map { AppliedCorrection(from: $0.heard, to: $0.write, count: 1) } + late.applied
                 if !corrections.isEmpty {
                     Log.speech.info("dictionary · \(corrections.count, privacy: .public) correction(s) applied")
                 }
@@ -353,10 +363,13 @@ final class DictationController {
             // non-activating panel, so whatever app is frontmost *now* is the one that's
             // about to receive the text — the one the dashboard should credit.
             let target = NSWorkspace.shared.frontmostApplication
-            recordRun(text: output, corrections: corrections, appName: target?.localizedName, appBundleID: target?.bundleIdentifier)
+            let runID = recordRun(text: output, corrections: corrections, appName: target?.localizedName, appBundleID: target?.bundleIdentifier)
             TextInjector.insert(output)
             if snippet == nil && Settings.shared.learnFromCorrectionsEnabled && Permissions.hasAccessibility {
                 CorrectionWatcher.shared.observe(injected: output, target: target)
+            }
+            if !fits.isEmpty, let original = DictionaryCorrector.reverting(fits, in: output) {
+                onFitChanges?(FitNotice(changes: fits, typed: output, original: original, runID: runID, target: target))
             }
             if Settings.shared.soundEnabled { NSSound(named: "Pop")?.play() }
 
@@ -448,10 +461,9 @@ final class DictationController {
         corrections: [AppliedCorrection] = [],
         appName: String? = nil,
         appBundleID: String? = nil
-    ) {
-        guard let holdStarted, let releasedAt else { return }
-        RunLog.record(
-            DictationRun(
+    ) -> DictationRun.ID? {
+        guard let holdStarted, let releasedAt else { return nil }
+        let run = DictationRun(
                 date: releasedAt,
                 engine: engineName,
                 audioSeconds: releasedAt.timeIntervalSince(holdStarted),
@@ -461,9 +473,10 @@ final class DictationController {
                 appName: appName,
                 appBundleID: appBundleID
             )
-        )
+        RunLog.record(run)
         self.holdStarted = nil
         self.releasedAt = nil
+        return run.id
     }
 
     /// Light smoothing so the waveform glides instead of strobing at buffer rate.
