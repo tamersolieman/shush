@@ -627,6 +627,13 @@ private struct CleanupSection: View {
     @Bindable var settings: Settings
 
     var body: some View {
+        ToggleRow(title: "Icon on Selected Text", isOn: $settings.selectionIcon)
+        RowSubtitle(
+            "Shows a Shush button after you select text in another app, to rewrite it. "
+                + "Control + Command + R works with this off."
+        )
+        CardDivider()
+
         ToggleRow(title: "Clean Up Transcripts", isOn: $settings.cleanupEnabled)
 
         HStack {

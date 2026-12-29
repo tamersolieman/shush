@@ -64,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.servicesProvider = rewriteService
         NSUpdateDynamicServices()
         rewriteHotkey.start()
+        SelectionIcon.shared.setEnabled(Settings.shared.selectionIcon)
 
         hud = HUDPanel(controller: controller)
         setUpStatusItem()
