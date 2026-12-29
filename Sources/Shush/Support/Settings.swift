@@ -320,12 +320,13 @@ final class Settings {
         // Apple by default: no download, no dependency, live text while speaking.
         engine = SpeechEngineChoice(rawValue: defaults.string(forKey: Keys.engine) ?? "") ?? .apple
         cleanupEnabled = defaults.object(forKey: Keys.cleanupEnabled) as? Bool ?? true
-        smartCleanup = defaults.object(forKey: Keys.smartCleanup) as? Bool ?? true
+        // AI cleanup is opt-in: it takes seconds, so neither Fast nor Accurate uses it.
+        smartCleanup = defaults.object(forKey: Keys.smartCleanup) as? Bool ?? false
         selectionIcon = defaults.object(forKey: Keys.selectionIcon) as? Bool ?? false
         soundEnabled = defaults.object(forKey: Keys.soundEnabled) as? Bool ?? true
         vadEnabled = defaults.object(forKey: Keys.vadEnabled) as? Bool ?? true
         removeFillerWords = defaults.object(forKey: Keys.removeFillerWords) as? Bool ?? true
-        polishWriting = defaults.object(forKey: Keys.polishWriting) as? Bool ?? true
+        polishWriting = defaults.object(forKey: Keys.polishWriting) as? Bool ?? false
         learnFromCorrectionsEnabled = defaults.object(forKey: Keys.learnFromCorrectionsEnabled) as? Bool ?? false
         speechLanguage = defaults.string(forKey: Keys.speechLanguage) ?? "auto"
         translateToEnglish = defaults.object(forKey: Keys.translateToEnglish) as? Bool ?? false
