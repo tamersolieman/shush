@@ -894,6 +894,13 @@ private struct ReleaseNote: Identifiable {
 
     static let all: [ReleaseNote] = [
         ReleaseNote(
+            version: "0.11.7",
+            changes: [
+                "New \"Check grammar\" button on a transcript: spelling and grammar checked on your Mac by Harper, with suggested fixes.",
+                "Harper is included in the app, so the download is larger.",
+            ]
+        ),
+        ReleaseNote(
             version: "0.11.6",
             changes: [
                 "Dictionary words can be \"When it fits\": Apple's on-device model reads the sentence before replacing, so an everyday word is left alone when you mean it.",
