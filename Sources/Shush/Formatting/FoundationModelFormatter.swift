@@ -24,7 +24,7 @@ struct FoundationModelFormatter: TextFormatter {
     private var fallback: RuleBasedFormatter { RuleBasedFormatter(removeFillerWords: removeFillerWords) }
 
     /// Past this, taking the raw text beats making the user wait.
-    private let timeout: Duration = .seconds(4)
+    var timeout: Duration = SpeechPreset.customAITimeout
 
     static var isAvailable: Bool {
         SystemLanguageModel.default.availability == .available
