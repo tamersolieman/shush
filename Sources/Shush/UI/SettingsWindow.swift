@@ -886,6 +886,14 @@ private struct ReleaseNote: Identifiable {
 
     static let all: [ReleaseNote] = [
         ReleaseNote(
+            version: "0.11.5",
+            changes: [
+                "Dictionary words can have several \"Heard as\" spellings and a note, and they are now applied before cleanup.",
+                "New \"Fix a word\" button on a transcript: pick one or more misheard words, type the right one, and Shush remembers it.",
+                "Smart Cleanup is faster and catches clear self-corrections such as \"Monday, sorry, Tuesday\".",
+            ]
+        ),
+        ReleaseNote(
             version: "0.11.4",
             changes: [
                 "Smart Cleanup is stricter about replies: a question you dictate has to come back as a question, otherwise the basic cleanup is used instead of typing an answer.",
