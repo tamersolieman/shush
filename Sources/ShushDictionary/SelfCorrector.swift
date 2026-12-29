@@ -7,7 +7,9 @@ import Foundation
 /// things of the same kind (day, month, number or time), so a genuine apology is never touched.
 /// Names and longer retractions are left to the cleanup model. English only.
 public enum SelfCorrector {
-    private static let cue = "(?:sorry|no,?[ \\t]+wait|i[ \\t]+mean)"
+    private static let cue = "(?:sorry(?:,?[ \\t]+sorry)*|\(noWait)|i[ \\t]+mean)"
+    /// Speech engines often write "no wait" as "No, wait." or "No weight.".
+    private static let noWait = "no[,.]?[ \\t]+(?:wait|weight)"
     /// Words that show the second item starts a new clause: "see you Monday, sorry, Tuesday is booked".
     private static let newClause =
         "(?![ \\t]+(?:is|was|are|were|i|we|you|will|would|can|cannot|does|doesn|isn|won|works)\\b)(?![’'])"
@@ -33,6 +35,8 @@ public enum SelfCorrector {
             "\(old)(?:[ \\t]*(?:,|—|–|-|…|\\.\\.\\.)[ \\t]*|[ \\t]+)\(cue)\\b[ \\t]*[,:]?[ \\t]*\(new)\(newClause)",
             // The engine put a full stop at the pause: only when the correction ends the sentence.
             "\(old)\\.[ \\t]+\(cue)\\b[ \\t]*[,:]?[ \\t]*\(new)(?=[ \\t]*(?:[.!?]|$))",
+            // "no wait" is never an apology, so full stops on either side of it don't matter.
+            "\(old)[ \\t]*[,.]?[ \\t]*\(noWait)\\b[ \\t]*[,.:]?[ \\t]*\(new)",
         ]
     }.compactMap { try? NSRegularExpression(pattern: $0, options: [.caseInsensitive]) }
 

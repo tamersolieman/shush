@@ -13,6 +13,10 @@ struct SelfCorrectorTests {
         ("Monday, sorry, Tuesday, no wait, Friday", "Friday"),
         ("Call me at 3 pm, sorry, 4.", "Call me at 4 pm."),
         ("We have twenty five, sorry, twenty six seats.", "We have twenty six seats."),
+        // As the speech engine actually wrote them.
+        ("We need the five. No weight. 6 Testers.", "We need the 6 Testers."),
+        ("The call is at three. Sorry, sorry, four.", "The call is at four."),
+        ("We need five. No, wait. Six testers.", "We need Six testers."),
     ])
     func corrects(input: String, expected: String) {
         #expect(SelfCorrector.apply(to: input).text == expected)
@@ -27,6 +31,7 @@ struct SelfCorrectorTests {
         "I finished it on Monday, sorry for the delay.",
         "There were five. I mean it.",
         "You may sorry march in.",
+        "It has no weight.",
     ])
     func leavesAlone(input: String) {
         #expect(SelfCorrector.apply(to: input).text == input)
