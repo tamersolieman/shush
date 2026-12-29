@@ -62,21 +62,22 @@ enum AutoDeleteInterval: String, CaseIterable, Sendable {
 /// Which speech engine transcribes an utterance.
 enum SpeechEngineChoice: String, CaseIterable, Sendable {
     case apple
-    case parakeet
-    /// The only engine that covers Arabic (plus 13 other languages) — Apple's
-    /// `SpeechTranscriber` and both Parakeet checkpoints don't.
+    /// Apple's dictation engine: hears the dictionary's words, no live text.
+    case appleDictionary
+    /// Arabic and 13 other languages, which `SpeechTranscriber` doesn't cover.
     case cohere
 
     var displayName: String {
         switch self {
         case .apple: "Apple (streaming)"
-        case .parakeet: "Parakeet (batch)"
+        case .appleDictionary: "Apple (hears your dictionary)"
         case .cohere: "Cohere Transcribe (batch)"
         }
     }
 
-    /// Apple shows text while you talk; the batch engines only resolve on release.
-    var showsLiveText: Bool { self == .apple }
+    /// How much silence Skip Silence lets through after speech. Apple's engines recognise as
+    /// you go and need the longer pause for context.
+    var silenceTail: TimeInterval { self == .cohere ? 0.6 : 1.5 }
 }
 
 @MainActor
@@ -112,7 +113,8 @@ final class Settings {
     var presetValues: SpeechPreset.Values {
         SpeechPreset.Values(
             engine: engine, cleanupEnabled: cleanupEnabled, smartCleanup: smartCleanup,
-            polishWriting: polishWriting, removeFillerWords: removeFillerWords, vadEnabled: vadEnabled
+            polishWriting: polishWriting, removeFillerWords: removeFillerWords, vadEnabled: vadEnabled,
+            checkWhenItFits: checkWhenItFits
         )
     }
 
@@ -127,12 +129,8 @@ final class Settings {
         polishWriting = values.polishWriting
         removeFillerWords = values.removeFillerWords
         vadEnabled = values.vadEnabled
+        checkWhenItFits = values.checkWhenItFits
         lastPreset = preset
-
-        // Load Parakeet now (downloading it the first time) so the next dictation doesn't wait.
-        if values.engine == .parakeet {
-            Task.detached(priority: .utility) { _ = try? await ParakeetModels.shared.manager() }
-        }
     }
 
     /// Run the cleanup pass before injecting. Off = raw engine output.
@@ -182,12 +180,18 @@ final class Settings {
         didSet { defaults.set(polishWriting, forKey: Keys.polishWriting) }
     }
 
+    /// Ask Apple's model whether a "When it fits" dictionary word belongs in the sentence.
+    /// Off leaves it as heard. Not synced.
+    var checkWhenItFits: Bool {
+        didSet { defaults.set(checkWhenItFits, forKey: Keys.checkWhenItFits) }
+    }
+
     var learnFromCorrectionsEnabled: Bool {
         didSet { defaults.set(learnFromCorrectionsEnabled, forKey: Keys.learnFromCorrectionsEnabled); markDirtyForSync() }
     }
 
     /// A BCP-47 identifier ("en-US", "es-ES", …), or "auto" for the system's current
-    /// locale. Only `AppleSpeechEngine` honors this — Parakeet is English-only.
+    /// locale. Honored by `AppleSpeechEngine` and `CohereEngine`.
     var speechLanguage: String {
         didSet { defaults.set(speechLanguage, forKey: Keys.speechLanguage); markDirtyForSync() }
     }
@@ -285,6 +289,7 @@ final class Settings {
     private enum Keys {
         static let pushToTalkKey = "pushToTalkKey"
         static let lastPreset = "lastPreset"
+        static let checkWhenItFits = "checkWhenItFits"
         static let pushToTalkEnabled = "pushToTalkEnabled"
         static let cleanupEnabled = "cleanupEnabled"
         static let soundEnabled = "soundEnabled"
@@ -327,6 +332,7 @@ final class Settings {
         vadEnabled = defaults.object(forKey: Keys.vadEnabled) as? Bool ?? true
         removeFillerWords = defaults.object(forKey: Keys.removeFillerWords) as? Bool ?? true
         polishWriting = defaults.object(forKey: Keys.polishWriting) as? Bool ?? false
+        checkWhenItFits = defaults.object(forKey: Keys.checkWhenItFits) as? Bool ?? false
         learnFromCorrectionsEnabled = defaults.object(forKey: Keys.learnFromCorrectionsEnabled) as? Bool ?? false
         speechLanguage = defaults.string(forKey: Keys.speechLanguage) ?? "auto"
         translateToEnglish = defaults.object(forKey: Keys.translateToEnglish) as? Bool ?? false

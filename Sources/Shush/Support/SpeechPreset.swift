@@ -4,9 +4,9 @@ import Foundation
 /// long a dictation takes and how accurate it is, and nothing else: key, microphone, sounds,
 /// theme, sync, history and language are never touched.
 ///
-/// Measured on an M1 with 8 GB, 20 sentences: speech took 0.23 s (Apple) and 0.31 s
-/// (Parakeet) at the median, with 34 and 29 word errors in 272. AI cleanup took over 3 s,
-/// so neither preset uses it; it stays a choice in Advanced. Change the presets here.
+/// Accurate uses Apple's dictation engine, the one that listens for dictionary words, and
+/// checks "When it fits" words against the sentence. Fast keeps the streaming engine. Neither
+/// uses AI cleanup, which took over 3 s. Change the presets here.
 enum SpeechPreset: String, CaseIterable, Sendable {
     case fast
     case accurate
@@ -18,6 +18,7 @@ enum SpeechPreset: String, CaseIterable, Sendable {
         var polishWriting: Bool
         var removeFillerWords: Bool
         var vadEnabled: Bool
+        var checkWhenItFits: Bool
 
         /// The names, as shown in Advanced, of whatever differs from `other`.
         func differences(from other: Values) -> [String] {
@@ -29,6 +30,7 @@ enum SpeechPreset: String, CaseIterable, Sendable {
             if polishWriting != other.polishWriting { names.append("Polish writing") }
             if removeFillerWords != other.removeFillerWords { names.append("Remove filler words") }
             if vadEnabled != other.vadEnabled { names.append("Skip silence") }
+            if checkWhenItFits != other.checkWhenItFits { names.append("Check words in context") }
             return names
         }
     }
@@ -37,10 +39,12 @@ enum SpeechPreset: String, CaseIterable, Sendable {
         switch self {
         case .fast:
             Values(engine: .apple, cleanupEnabled: true, smartCleanup: false,
-                   polishWriting: false, removeFillerWords: true, vadEnabled: true)
+                   polishWriting: false, removeFillerWords: true, vadEnabled: true,
+                   checkWhenItFits: false)
         case .accurate:
-            Values(engine: .parakeet, cleanupEnabled: true, smartCleanup: false,
-                   polishWriting: false, removeFillerWords: true, vadEnabled: true)
+            Values(engine: .appleDictionary, cleanupEnabled: true, smartCleanup: false,
+                   polishWriting: false, removeFillerWords: true, vadEnabled: true,
+                   checkWhenItFits: true)
         }
     }
 
@@ -53,8 +57,8 @@ enum SpeechPreset: String, CaseIterable, Sendable {
 
     var summary: String {
         switch self {
-        case .fast: "Quickest. Text appears as you speak."
-        case .accurate: "Gets a few more words right."
+        case .fast: "Your words, tidied by fixed rules."
+        case .accurate: "Listens for your dictionary words."
         }
     }
 
@@ -62,7 +66,7 @@ enum SpeechPreset: String, CaseIterable, Sendable {
     var typicalWait: String {
         switch self {
         case .fast: "≈ 0.2 s"
-        case .accurate: "≈ 0.3 s"
+        case .accurate: "≈ 0.2 s"
         }
     }
 

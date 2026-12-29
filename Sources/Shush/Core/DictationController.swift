@@ -19,8 +19,9 @@ func engineForCurrentSetting() -> any TranscriptionEngine {
         case .apple:
             let language = Settings.shared.speechLanguage
             return AppleSpeechEngine(locale: language == "auto" ? Locale.current : Locale(identifier: language))
-        case .parakeet:
-            return ParakeetEngine()
+        case .appleDictionary:
+            let language = Settings.shared.speechLanguage
+            return AppleDictationEngine(locale: language == "auto" ? Locale.current : Locale(identifier: language))
         case .cohere:
             let language = Settings.shared.speechLanguage
             let code = String(language.prefix(2)).lowercased()
@@ -223,7 +224,7 @@ final class DictationController {
                     outputFormat: format,
                     microphoneDeviceID: microphoneDeviceID,
                     vadEnabled: Settings.shared.vadEnabled,
-                    vadTailSeconds: Settings.shared.engine.showsLiveText ? 1.5 : 0.6,
+                    vadTailSeconds: Settings.shared.engine.silenceTail,
                     onBuffer: { chunk in
                         audioContinuation.yield(chunk)
                     },
@@ -262,7 +263,7 @@ final class DictationController {
     private func endDictation() {
         // `.finishing` is "active", so without this a second press during processing would
         // run the whole tail again — re-reading `transcript` before the first pass cleared
-        // it and pasting the same utterance twice. The window is wide: Parakeet transcribes
+        // it and pasting the same utterance twice. The window is wide: a batch engine transcribes
         // inside `finish()`, and smart cleanup adds up to 4s on top.
         guard state.isActive, state != .finishing else { return }
         state = .finishing
@@ -308,7 +309,8 @@ final class DictationController {
                 return
             }
 
-            let raw = transcript
+            // Words made up from room noise are not typed.
+            let raw = capture.heardOnlySilence ? "" : transcript
             guard !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 state = .idle
                 transcript = ""
@@ -339,7 +341,9 @@ final class DictationController {
                     cleaned = corrected
                 }
                 // Before cleanup, so the model sees the right word and its guard accepts it.
-                (cleaned, fits) = await FitChecker.apply(corrector, to: cleaned)
+                if Settings.shared.checkWhenItFits {
+                    (cleaned, fits) = await FitChecker.apply(corrector, to: cleaned)
+                }
                 if Settings.shared.cleanupEnabled {
                     cleaned = await activeFormatter.format(cleaned)
                 }

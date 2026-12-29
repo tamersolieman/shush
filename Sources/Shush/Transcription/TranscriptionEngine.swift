@@ -24,8 +24,8 @@ struct TranscriptionChunk: Sendable {
 /// The seam that keeps Shush engine-agnostic.
 ///
 /// Apple's `SpeechAnalyzer` ships with macOS 26 and needs no model download, so it is
-/// the default. Parakeet (FluidAudio, CoreML/ANE) scores better on English and is the
-/// intended upgrade — implementing this protocol is the whole cost of switching.
+/// the default. Cohere Transcribe covers more languages; implementing this protocol is the
+/// whole cost of adding another engine.
 protocol TranscriptionEngine: Actor {
     /// Audio format the engine wants buffers delivered in. `AudioCapture` converts to it.
     func preferredInputFormat() async -> AVAudioFormat?

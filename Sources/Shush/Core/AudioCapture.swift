@@ -19,12 +19,11 @@ final class AudioCapture: @unchecked Sendable {
     private static let silenceThreshold: Float = 0.15
 
     private nonisolated(unsafe) var vadEnabled = true
-    /// How long to keep forwarding audio after the last voiced buffer, so a mid-sentence
-    /// pause doesn't get chopped out from under the speaker.
-    private nonisolated(unsafe) var vadTailSeconds: TimeInterval = 0.5
-    /// Wall-clock time of the last buffer that cleared the silence threshold. Starts at the
-    /// epoch so leading silence before the first word is dropped too.
-    private nonisolated(unsafe) var lastVoiceAt: TimeInterval = 0
+    private nonisolated(unsafe) var silenceGate = SilenceGate(threshold: AudioCapture.silenceThreshold, tail: 0.5)
+
+    /// `true` when Skip Silence is on and nothing loud enough to be speech came in. Read it
+    /// after `stop()`.
+    var heardOnlySilence: Bool { vadEnabled && !silenceGate.heardVoice }
 
     /// Called on the audio thread with each converted buffer.
     private nonisolated(unsafe) var onBuffer: (@Sendable (AudioChunk) -> Void)?
@@ -45,8 +44,7 @@ final class AudioCapture: @unchecked Sendable {
         self.onLevel = onLevel
         self.outputFormat = outputFormat
         self.vadEnabled = vadEnabled
-        self.vadTailSeconds = vadTailSeconds
-        self.lastVoiceAt = 0
+        self.silenceGate = SilenceGate(threshold: Self.silenceThreshold, tail: vadTailSeconds)
 
         let input = engine.inputNode
         // Must happen before reading the native format below — switching devices can
@@ -94,14 +92,7 @@ final class AudioCapture: @unchecked Sendable {
 
         guard let outputFormat else { return }
 
-        if vadEnabled {
-            let now = CFAbsoluteTimeGetCurrent()
-            if level >= Self.silenceThreshold {
-                lastVoiceAt = now
-            } else if now - lastVoiceAt > vadTailSeconds {
-                return
-            }
-        }
+        if vadEnabled, !silenceGate.keeps(level: level, at: CFAbsoluteTimeGetCurrent()) { return }
 
         // AVAudioEngine reuses the tap's buffer as soon as this returns, so the engine
         // must never see it directly — copy when no conversion would otherwise allocate.

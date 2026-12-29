@@ -102,7 +102,7 @@ enum DashboardHTML {
         <footer>
           Process time is release → text ready: the latency you actually feel. RTF is hold
           duration ÷ process time. Apple streams text while you talk, so its felt latency is
-          lower than these numbers suggest; Parakeet resolves everything on release.
+          lower than these numbers suggest; a batch engine resolves everything on release.
         </footer>
         </div></body></html>
         """

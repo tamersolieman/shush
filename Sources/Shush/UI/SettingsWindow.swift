@@ -227,12 +227,6 @@ private struct SimpleSection: View {
             customNotice
         }
 
-        if !ParakeetModels.isDownloaded {
-            Text("Accurate downloads its speech model (about 470 MB) the first time you pick it.")
-                .font(DS.Font.meta)
-                .foregroundStyle(DS.Color.textTertiary)
-        }
-
         SettingsCard(title: "Your words") { DictionaryLinkRow(open: openDictionary) }
     }
 
@@ -415,8 +409,6 @@ private struct LanguageSection: View {
                             Button(language.englishName) { settings.speechLanguage = language.rawValue }
                         }
                     }
-                } else if settings.engine == .parakeet {
-                    Text("Not supported").font(DS.Font.value).foregroundStyle(DS.Color.textTertiary)
                 } else {
                     Menu {
                         Button("Auto Detect") { settings.speechLanguage = "auto" }
@@ -437,21 +429,20 @@ private struct LanguageSection: View {
                     .menuStyle(.borderlessButton)
                     .fixedSize()
                 }
-                if settings.speechLanguage != "auto", settings.engine != .parakeet {
+                if settings.speechLanguage != "auto" {
                     ResetButton { settings.speechLanguage = "auto" }
                 }
             }
-        }
-        if settings.engine == .parakeet {
-            RowSubtitle("Parakeet is English only.")
         }
         CardDivider()
 
         ToggleRow(title: "Translate to English", isOn: $settings.translateToEnglish)
             .disabled(settings.speechLanguage == "auto")
             .opacity(settings.speechLanguage == "auto" ? 0.5 : 1)
-        .task {
-            let locales = await SpeechTranscriber.supportedLocales
+        .task(id: settings.engine) {
+            let locales = settings.engine == .appleDictionary
+                ? await DictationTranscriber.supportedLocales
+                : await SpeechTranscriber.supportedLocales
             availableLocales = locales.sorted { displayName(for: $0.identifier) < displayName(for: $1.identifier) }
         }
     }
@@ -555,8 +546,8 @@ private struct SpeedSection: View {
     private func modelNote(_ choice: SpeechEngineChoice) -> String {
         switch choice {
         case .apple: "Apple's on-device transcriber. Streams text while you speak; no download."
-        case .parakeet: "Parakeet on the Neural Engine. Resolves on release; ~470 MB model."
-        case .cohere: "Cohere Transcribe. Covers Arabic and 13 other languages Apple and Parakeet don't. Resolves on release."
+        case .appleDictionary: "Apple's dictation engine. Listens for your dictionary words; no live text."
+        case .cohere: "Cohere Transcribe. Covers Arabic and 13 other languages. Resolves on release."
         }
     }
 }
@@ -569,6 +560,10 @@ private struct WritingSection: View {
     var body: some View {
         ToggleRow(title: "Polish Writing", isOn: $settings.polishWriting)
         RowSubtitle("Fixes grammar and tightens phrasing. It may reword you. Needs Smart cleanup.")
+        CardDivider()
+
+        ToggleRow(title: "Check Words in Context", isOn: $settings.checkWhenItFits)
+        RowSubtitle("For dictionary words set to \u{201C}When it fits\u{201D}, reads the sentence before replacing. Off leaves them as heard.")
         CardDivider()
 
         ToggleRow(title: "Learn From Corrections", isOn: $settings.learnFromCorrectionsEnabled)
