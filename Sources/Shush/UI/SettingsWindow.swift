@@ -439,8 +439,10 @@ private struct LanguageSection: View {
         ToggleRow(title: "Translate to English", isOn: $settings.translateToEnglish)
             .disabled(settings.speechLanguage == "auto")
             .opacity(settings.speechLanguage == "auto" ? 0.5 : 1)
-        .task {
-            let locales = await SpeechTranscriber.supportedLocales
+        .task(id: settings.engine) {
+            let locales = settings.engine == .appleDictionary
+                ? await DictationTranscriber.supportedLocales
+                : await SpeechTranscriber.supportedLocales
             availableLocales = locales.sorted { displayName(for: $0.identifier) < displayName(for: $1.identifier) }
         }
     }
@@ -544,7 +546,8 @@ private struct SpeedSection: View {
     private func modelNote(_ choice: SpeechEngineChoice) -> String {
         switch choice {
         case .apple: "Apple's on-device transcriber. Streams text while you speak; no download."
-        case .cohere: "Cohere Transcribe. Covers Arabic and 13 other languages Apple doesn't. Resolves on release."
+        case .appleDictionary: "Apple's dictation engine. Listens for your dictionary words; no live text."
+        case .cohere: "Cohere Transcribe. Covers Arabic and 13 other languages. Resolves on release."
         }
     }
 }
@@ -561,10 +564,6 @@ private struct WritingSection: View {
 
         ToggleRow(title: "Check Words in Context", isOn: $settings.checkWhenItFits)
         RowSubtitle("For dictionary words set to \u{201C}When it fits\u{201D}, reads the sentence before replacing. Off leaves them as heard.")
-        CardDivider()
-
-        ToggleRow(title: "Fix Clear Mistakes", isOn: $settings.fixGrammar)
-        RowSubtitle("Harper fixes spelling and grammar it is sure about, on your Mac. Names are left alone.")
         CardDivider()
 
         ToggleRow(title: "Learn From Corrections", isOn: $settings.learnFromCorrectionsEnabled)

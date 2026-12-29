@@ -8,9 +8,11 @@ final class SpeechPresetTests: XCTestCase {
         }
     }
 
-    func testOnlyAccurateChecksContextAndGrammar() {
-        XCTAssertFalse(SpeechPreset.fast.values.checkWhenItFits || SpeechPreset.fast.values.fixGrammar)
-        XCTAssertTrue(SpeechPreset.accurate.values.checkWhenItFits && SpeechPreset.accurate.values.fixGrammar)
+    func testOnlyAccurateListensForTheDictionaryAndChecksContext() {
+        XCTAssertEqual(SpeechPreset.fast.values.engine, .apple)
+        XCTAssertEqual(SpeechPreset.accurate.values.engine, .appleDictionary)
+        XCTAssertFalse(SpeechPreset.fast.values.checkWhenItFits)
+        XCTAssertTrue(SpeechPreset.accurate.values.checkWhenItFits)
         XCTAssertFalse(SpeechPreset.allCases.contains { $0.values.smartCleanup })
     }
 

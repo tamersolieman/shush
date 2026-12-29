@@ -19,9 +19,10 @@ Shush stays out of the way between dictations. Closing its window doesn't close 
 
 ### Speech recognition that fits the moment
 
-Two engines, switchable any time in Settings, so you can trade speed for language coverage as needed:
+Three engines, switchable any time in Settings, so you can trade speed for language coverage as needed:
 
 - **Apple's on-device engine** — starts instantly, shows your words as you speak, no download required.
+- **Apple, hears your dictionary** — Apple's dictation engine, which listens for your dictionary words. No live text.
 - **Cohere Transcribe** — the one to reach for beyond English: covers Arabic along with French, German, Spanish, Italian, Portuguese, Dutch, Polish, Greek, Japanese, Chinese, Vietnamese, and Korean.
 
 Voice activity detection trims silence automatically, and filler words like "um" and "uh" can be stripped out before the text ever reaches you.

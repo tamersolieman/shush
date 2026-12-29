@@ -62,19 +62,22 @@ enum AutoDeleteInterval: String, CaseIterable, Sendable {
 /// Which speech engine transcribes an utterance.
 enum SpeechEngineChoice: String, CaseIterable, Sendable {
     case apple
-    /// The only engine that covers Arabic (plus 13 other languages) — Apple's
-    /// `SpeechTranscriber` doesn't.
+    /// Apple's dictation engine: hears the dictionary's words, no live text.
+    case appleDictionary
+    /// Arabic and 13 other languages, which `SpeechTranscriber` doesn't cover.
     case cohere
 
     var displayName: String {
         switch self {
         case .apple: "Apple (streaming)"
+        case .appleDictionary: "Apple (hears your dictionary)"
         case .cohere: "Cohere Transcribe (batch)"
         }
     }
 
-    /// Apple shows text while you talk; the batch engines only resolve on release.
-    var showsLiveText: Bool { self == .apple }
+    /// How much silence Skip Silence lets through after speech. Apple's engines recognise as
+    /// you go and need the longer pause for context.
+    var silenceTail: TimeInterval { self == .cohere ? 0.6 : 1.5 }
 }
 
 @MainActor
@@ -111,7 +114,7 @@ final class Settings {
         SpeechPreset.Values(
             engine: engine, cleanupEnabled: cleanupEnabled, smartCleanup: smartCleanup,
             polishWriting: polishWriting, removeFillerWords: removeFillerWords, vadEnabled: vadEnabled,
-            checkWhenItFits: checkWhenItFits, fixGrammar: fixGrammar
+            checkWhenItFits: checkWhenItFits
         )
     }
 
@@ -127,7 +130,6 @@ final class Settings {
         removeFillerWords = values.removeFillerWords
         vadEnabled = values.vadEnabled
         checkWhenItFits = values.checkWhenItFits
-        fixGrammar = values.fixGrammar
         lastPreset = preset
     }
 
@@ -182,11 +184,6 @@ final class Settings {
     /// Off leaves it as heard. Not synced.
     var checkWhenItFits: Bool {
         didSet { defaults.set(checkWhenItFits, forKey: Keys.checkWhenItFits) }
-    }
-
-    /// Let Harper fix clear spelling and grammar mistakes before typing. Not synced.
-    var fixGrammar: Bool {
-        didSet { defaults.set(fixGrammar, forKey: Keys.fixGrammar) }
     }
 
     var learnFromCorrectionsEnabled: Bool {
@@ -293,7 +290,6 @@ final class Settings {
         static let pushToTalkKey = "pushToTalkKey"
         static let lastPreset = "lastPreset"
         static let checkWhenItFits = "checkWhenItFits"
-        static let fixGrammar = "fixGrammar"
         static let pushToTalkEnabled = "pushToTalkEnabled"
         static let cleanupEnabled = "cleanupEnabled"
         static let soundEnabled = "soundEnabled"
@@ -337,7 +333,6 @@ final class Settings {
         removeFillerWords = defaults.object(forKey: Keys.removeFillerWords) as? Bool ?? true
         polishWriting = defaults.object(forKey: Keys.polishWriting) as? Bool ?? false
         checkWhenItFits = defaults.object(forKey: Keys.checkWhenItFits) as? Bool ?? false
-        fixGrammar = defaults.object(forKey: Keys.fixGrammar) as? Bool ?? false
         learnFromCorrectionsEnabled = defaults.object(forKey: Keys.learnFromCorrectionsEnabled) as? Bool ?? false
         speechLanguage = defaults.string(forKey: Keys.speechLanguage) ?? "auto"
         translateToEnglish = defaults.object(forKey: Keys.translateToEnglish) as? Bool ?? false

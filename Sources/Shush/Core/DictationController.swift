@@ -19,6 +19,9 @@ func engineForCurrentSetting() -> any TranscriptionEngine {
         case .apple:
             let language = Settings.shared.speechLanguage
             return AppleSpeechEngine(locale: language == "auto" ? Locale.current : Locale(identifier: language))
+        case .appleDictionary:
+            let language = Settings.shared.speechLanguage
+            return AppleDictationEngine(locale: language == "auto" ? Locale.current : Locale(identifier: language))
         case .cohere:
             let language = Settings.shared.speechLanguage
             let code = String(language.prefix(2)).lowercased()
@@ -221,7 +224,7 @@ final class DictationController {
                     outputFormat: format,
                     microphoneDeviceID: microphoneDeviceID,
                     vadEnabled: Settings.shared.vadEnabled,
-                    vadTailSeconds: Settings.shared.engine.showsLiveText ? 1.5 : 0.6,
+                    vadTailSeconds: Settings.shared.engine.silenceTail,
                     onBuffer: { chunk in
                         audioContinuation.yield(chunk)
                     },
@@ -341,9 +344,6 @@ final class DictationController {
                 }
                 if Settings.shared.cleanupEnabled {
                     cleaned = await activeFormatter.format(cleaned)
-                }
-                if Settings.shared.fixGrammar {
-                    cleaned = await GrammarAutoFix.apply(to: cleaned, protected: DictionaryStore.shared.biasPhrases)
                 }
 
                 // And again after it, regardless of the cleanup setting, for anything cleanup
