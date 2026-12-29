@@ -374,6 +374,7 @@ private struct TranscriptCard: View {
     let onDelete: () -> Void
 
     @State private var didCopy = false
+    @State private var isFixing = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.snug) {
@@ -388,6 +389,11 @@ private struct TranscriptCard: View {
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.textTertiary)
                 Spacer()
+                Button("Fix a word") { isFixing = true }
+                    .buttonStyle(.plain)
+                    .font(DS.Font.meta)
+                    .foregroundStyle(DS.Color.primary)
+                    .frame(height: 24)
                 Button {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(run.text, forType: .string)
@@ -416,6 +422,9 @@ private struct TranscriptCard: View {
         .padding(DS.Space.roomy)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.card))
+        .sheet(isPresented: $isFixing) {
+            FixWordSheet(run: run)
+        }
     }
 }
 
