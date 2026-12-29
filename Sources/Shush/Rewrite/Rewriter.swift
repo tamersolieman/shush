@@ -119,10 +119,22 @@ enum Rewriter {
         return result
     }
 
-    /// Matched by name: macOS 26 and 27 report these with different error types.
-    private static func isDecline(_ error: Error) -> Bool {
-        let name = String(describing: error)
-        return name.contains("guardrailViolation") || name.contains("refusal")
+    /// Matched by type: macOS 26 and 27 report these differently, and the error's text
+    /// doesn't name the case.
+    static func isDecline(_ error: Error) -> Bool {
+        if #available(macOS 27, *), let error = error as? LanguageModelError {
+            switch error {
+            case .guardrailViolation, .refusal: return true
+            default: return false
+            }
+        }
+        if let error = error as? LanguageModelSession.GenerationError {
+            switch error {
+            case .guardrailViolation, .refusal: return true
+            default: return false
+            }
+        }
+        return false
     }
 
     static func isRefusal(_ result: String, of original: String) -> Bool {
