@@ -375,6 +375,7 @@ private struct TranscriptCard: View {
 
     @State private var didCopy = false
     @State private var isFixing = false
+    @State private var isChecking = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.snug) {
@@ -389,6 +390,11 @@ private struct TranscriptCard: View {
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.textTertiary)
                 Spacer()
+                Button("Check grammar") { isChecking = true }
+                    .buttonStyle(.plain)
+                    .font(DS.Font.meta)
+                    .foregroundStyle(DS.Color.primary)
+                    .frame(height: 24)
                 Button("Fix a word") { isFixing = true }
                     .buttonStyle(.plain)
                     .font(DS.Font.meta)
@@ -424,6 +430,9 @@ private struct TranscriptCard: View {
         .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.card))
         .sheet(isPresented: $isFixing) {
             FixWordSheet(run: run)
+        }
+        .sheet(isPresented: $isChecking) {
+            GrammarSheet(run: run)
         }
     }
 }

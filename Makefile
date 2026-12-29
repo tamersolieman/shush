@@ -41,6 +41,13 @@ endif
 
 DMG := $(STAGE)/$(EXEC).dmg
 
+## Harper (Apache 2.0) checks spelling and grammar. Change the version and checksum together.
+HARPER_VERSION := 3.4.0
+HARPER_SHA256  := 6ea895b1841801ef93a6fa9bef29c91c287decdd1d5c6b3a073698b2d8d255c1
+HARPER_URL     := https://github.com/Automattic/harper/releases/download/v$(HARPER_VERSION)/harper-ls-aarch64-apple-darwin.tar.gz
+HARPER_DIR     := $(STAGE)/harper-$(HARPER_VERSION)
+HARPER         := $(HARPER_DIR)/harper-ls
+
 ## versions/$(EXEC).dmg is the only DMG pushed to GitHub — anyone can grab the latest
 ## release straight from the repo root of that folder. `make release` archives whatever
 ## was there before under versions/previous versions/, tagged with the version it shipped
@@ -51,7 +58,7 @@ RELEASE_DMG   := $(VERSIONS_DIR)/$(EXEC).dmg
 VERSION_FILE  := $(VERSIONS_DIR)/.current_version
 CURRENT_VER   := $(shell /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)
 
-.PHONY: all build app run install clean icon dmg release
+.PHONY: all build harper app run install clean icon dmg release
 
 all: app
 
@@ -72,11 +79,22 @@ icon:
 	@iconutil -c icns Resources/AppIcon.iconset -o Resources/AppIcon.icns
 	@echo "wrote Resources/AppIcon.icns"
 
+harper: $(HARPER)
+
+## Unpacked only if the download matches the pinned checksum.
+$(HARPER):
+	@mkdir -p "$(HARPER_DIR)"
+	@curl -fsSL -o "$(HARPER_DIR)/harper.tar.gz" "$(HARPER_URL)"
+	@echo "$(HARPER_SHA256)  $(HARPER_DIR)/harper.tar.gz" | shasum -a 256 -c -
+	@tar -xzf "$(HARPER_DIR)/harper.tar.gz" -C "$(HARPER_DIR)"
+
 ## Assemble a real .app bundle. TCC (microphone + Accessibility) keys on bundle identity
 ## and code signature, so the raw SwiftPM binary can't be used directly.
-app: build
+app: build $(HARPER)
 	@rm -rf "$(BUNDLE)"
-	@mkdir -p "$(CONTENTS)/MacOS" "$(CONTENTS)/Resources"
+	@mkdir -p "$(CONTENTS)/MacOS" "$(CONTENTS)/Helpers" "$(CONTENTS)/Resources"
+	@cp "$(HARPER)" "$(CONTENTS)/Helpers/harper-ls"
+	@cp Resources/Harper-LICENSE.txt "$(CONTENTS)/Resources/"
 	@cp $(BUILD) "$(CONTENTS)/MacOS/$(EXEC)"
 	@cp Resources/Info.plist "$(CONTENTS)/Info.plist"
 	@if [ -f Resources/AppIcon.icns ]; then cp Resources/AppIcon.icns "$(CONTENTS)/Resources/"; fi
@@ -89,6 +107,8 @@ app: build
 	@# Belt and braces: the staging dir isn't synced, but the copied binary can still carry
 	@# xattrs inherited from the synced .build directory.
 	@xattr -cr "$(BUNDLE)"
+	@# Nested code is signed first.
+	@codesign --force --sign "$(SIGN_ID)" --options runtime --timestamp=none "$(CONTENTS)/Helpers/harper-ls"
 	@codesign --force --sign "$(SIGN_ID)" \
 		--entitlements Resources/$(EXEC).entitlements \
 		--options runtime \
