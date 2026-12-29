@@ -15,9 +15,10 @@ final class SpeechPresetTests: XCTestCase {
 
     func testAHandChangeIsCustomAndNamed() {
         var values = SpeechPreset.accurate.values
-        values.smartCleanup = false
+        // Not Cleanup: turning AI cleanup off in Accurate is exactly Fast.
+        values.vadEnabled = false
 
         XCTAssertNil(SpeechPreset.matching(values))
-        XCTAssertEqual(values.differences(from: SpeechPreset.accurate.values), ["Cleanup"])
+        XCTAssertEqual(values.differences(from: SpeechPreset.accurate.values), ["Skip silence"])
     }
 }
