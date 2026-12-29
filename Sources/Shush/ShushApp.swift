@@ -48,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Owns the live toast so it isn't deallocated out from under itself — `CorrectionWatcher`
     /// only hands back a detected correction, it doesn't own any UI.
     private var correctionToast: CorrectionToastPanel?
+    private let rewriteService = RewriteService()
     private var statusItem: NSStatusItem?
     /// Set by `ShushApp` once the main window's `onAppear` has fired — AppKit code has no
     /// direct access to SwiftUI's `openWindow`/`openSettings` environment actions.
@@ -59,6 +60,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // non-activating panel, so dictating into another app never steals its focus — that
         // property belongs to the panel, not to the activation policy.
         NSApp.setActivationPolicy(.regular)
+        NSApp.servicesProvider = rewriteService
+        NSUpdateDynamicServices()
 
         hud = HUDPanel(controller: controller)
         setUpStatusItem()
