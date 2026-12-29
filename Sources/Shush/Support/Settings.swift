@@ -113,6 +113,15 @@ final class Settings {
         didSet { defaults.set(smartCleanup, forKey: Keys.smartCleanup); markDirtyForSync() }
     }
 
+    /// Show the rewrite icon beside selected text. Off by default: it watches for selections in
+    /// other apps. Not synced, so turning it on is a choice made on each Mac.
+    var selectionIcon: Bool {
+        didSet {
+            defaults.set(selectionIcon, forKey: Keys.selectionIcon)
+            SelectionIcon.shared.setEnabled(selectionIcon)
+        }
+    }
+
     /// Play a short tick when capture starts and stops.
     var soundEnabled: Bool {
         didSet { defaults.set(soundEnabled, forKey: Keys.soundEnabled); markDirtyForSync() }
@@ -252,6 +261,7 @@ final class Settings {
         static let learnFromCorrectionsEnabled = "learnFromCorrectionsEnabled"
         static let engine = "engine"
         static let smartCleanup = "smartCleanup"
+        static let selectionIcon = "selectionIcon"
         static let speechLanguage = "speechLanguage"
         static let translateToEnglish = "translateToEnglish"
         static let microphoneDeviceID = "microphoneDeviceID"
@@ -278,6 +288,7 @@ final class Settings {
         engine = SpeechEngineChoice(rawValue: defaults.string(forKey: Keys.engine) ?? "") ?? .apple
         cleanupEnabled = defaults.object(forKey: Keys.cleanupEnabled) as? Bool ?? true
         smartCleanup = defaults.object(forKey: Keys.smartCleanup) as? Bool ?? true
+        selectionIcon = defaults.object(forKey: Keys.selectionIcon) as? Bool ?? false
         soundEnabled = defaults.object(forKey: Keys.soundEnabled) as? Bool ?? true
         vadEnabled = defaults.object(forKey: Keys.vadEnabled) as? Bool ?? true
         removeFillerWords = defaults.object(forKey: Keys.removeFillerWords) as? Bool ?? true
