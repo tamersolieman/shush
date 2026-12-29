@@ -19,8 +19,11 @@ final class RewriteHotkey {
             { _, _, context in
                 guard let context else { return noErr }
                 let owner = Unmanaged<RewriteHotkey>.fromOpaque(context).takeUnretainedValue()
-                // Carbon delivers these on the main thread.
-                MainActor.assumeIsolated { owner.open() }
+                // Carbon delivers these on the main thread. Not `MainActor.assumeIsolated`, which has
+                // crashed from a callback like this one (see `HotkeyMonitor`).
+                dispatchPrecondition(condition: .onQueue(.main))
+                let openOnMain: @MainActor () -> Void = { owner.open() }
+                unsafeBitCast(openOnMain, to: (() -> Void).self)()
                 return noErr
             },
             1, &pressed, Unmanaged.passUnretained(self).toOpaque(), &handler)
