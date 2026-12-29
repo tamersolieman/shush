@@ -17,7 +17,8 @@ struct DictationRun: Codable, Sendable, Identifiable {
     let audioSeconds: Double
     /// Release → final text ready. This is the latency you actually feel.
     let processSeconds: Double
-    let text: String
+    /// Editable so a misheard word can be fixed afterwards.
+    var text: String
 
     /// Dictionary corrections that fired on this transcript. Recorded so history can show
     /// whether the dictionary is actually doing anything, rather than leaving it to faith.
@@ -239,6 +240,14 @@ enum RunLog {
             runs: runs,
             key: Settings.shared.pushToTalkKey.displayName
         ).write(to: dashboardURL, atomically: true, encoding: .utf8)
+    }
+
+    /// Rewrites one of this Mac's transcripts.
+    static func update(id: UUID, text: String) {
+        var runs = load()
+        guard let index = runs.firstIndex(where: { $0.id == id }) else { return }
+        runs[index].text = text
+        rewrite(runs)
     }
 
     /// Deletes one run.

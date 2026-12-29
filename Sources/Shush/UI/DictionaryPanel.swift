@@ -10,35 +10,42 @@ import SwiftUI
 struct DictionaryPanel: View {
     @State private var store = DictionaryStore.shared
     @State private var query = ""
-    @State private var editing: DictionaryEntry?
+    @State private var editing: DictionaryWord?
     @State private var isAdding = false
 
-    @State private var justAddedID: UUID?
+    @State private var justAdded: String?
 
-    private var entries: [DictionaryEntry] { store.filtered(by: query) }
+    /// Every word with all its mishearings, narrowed to those with a line matching the search.
+    private var words: [DictionaryWord] {
+        let matching = Set(store.filtered(by: query).map(\.write))
+        return DictionaryWord.group(store.entries).filter { matching.contains($0.write) }
+    }
 
-    /// Clears the search first: an active filter would hide the entry that was just saved,
+    private var wordCount: Int { DictionaryWord.group(store.entries).count }
+
+    /// Clears the search first: an active filter would hide the word that was just saved,
     /// which reads as "it wasn't recorded".
-    private func markAdded(_ entry: DictionaryEntry) {
+    private func markAdded(_ word: DictionaryWord) {
         query = ""
-        store.add(entry)
-        justAddedID = entry.id
+        store.save(word, replacing: nil)
+        let name = word.write.trimmingCharacters(in: .whitespacesAndNewlines)
+        justAdded = name
         Task {
             try? await Task.sleep(for: .seconds(3))
-            if justAddedID == entry.id { withAnimation(DS.Motion.base) { justAddedID = nil } }
+            if justAdded == name { withAnimation(DS.Motion.base) { justAdded = nil } }
         }
     }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: DS.Space.base) {
-                SearchBar(text: $query, placeholder: "Search dictionary")
+                SearchBar(text: $query, placeholder: "Search words, mishearings or notes")
                     .padding(.trailing, 0)
                 Button { isAdding = true } label: {
                     HStack(spacing: DS.Space.tight) {
                         Image(systemName: "plus")
                             .font(.system(size: 11, weight: .semibold))
-                        Text("Add")
+                        Text("Add word")
                             .font(DS.Font.button)
                     }
                     .foregroundStyle(.white)
@@ -51,7 +58,7 @@ struct DictionaryPanel: View {
             }
             .padding(.trailing, DS.Space.panel)
 
-            if entries.isEmpty {
+            if words.isEmpty {
                 EmptyPage(
                     title: store.entries.isEmpty ? "Dictionary is empty" : "No matches",
                     detail: store.entries.isEmpty
@@ -60,39 +67,35 @@ struct DictionaryPanel: View {
                 )
             } else {
                 ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(spacing: DS.Space.base) {
-                        ForEach(entries) { entry in
-                            DictionaryRow(
-                                entry: entry,
-                                isHighlighted: entry.id == justAddedID,
-                                onEdit: { editing = entry },
-                                onToggle: {
-                                    var updated = entry
-                                    updated.isEnabled.toggle()
-                                    store.update(updated)
-                                },
-                                onDelete: { store.delete(entry) }
-                            )
+                    ScrollView {
+                        LazyVStack(spacing: DS.Space.base) {
+                            ForEach(words) { word in
+                                DictionaryRow(
+                                    word: word,
+                                    isHighlighted: word.write == justAdded,
+                                    onEdit: { editing = word },
+                                    onToggle: { store.setEnabled(!word.isEnabled, write: word.write) },
+                                    onDelete: { store.delete(write: word.write) }
+                                )
+                            }
                         }
+                        .padding(DS.Space.panel)
+                        .padding(.top, 0)
                     }
-                    .padding(DS.Space.panel)
-                    .padding(.top, 0)
-                }
-                .onChange(of: justAddedID) { _, id in
-                    guard let id else { return }
-                    withAnimation(DS.Motion.base) { proxy.scrollTo(id, anchor: .top) }
-                }
+                    .onChange(of: justAdded) { _, name in
+                        guard let name else { return }
+                        withAnimation(DS.Motion.base) { proxy.scrollTo(name, anchor: .top) }
+                    }
                 }
             }
 
             footer
         }
         .sheet(isPresented: $isAdding) {
-            DictionaryEditor(entry: nil) { markAdded($0) }
+            DictionaryEditor(word: nil) { markAdded($0) }
         }
-        .sheet(item: $editing) { entry in
-            DictionaryEditor(entry: entry) { store.update($0) }
+        .sheet(item: $editing) { word in
+            DictionaryEditor(word: word) { store.save($0, replacing: word.write) }
         }
     }
 
@@ -100,9 +103,9 @@ struct DictionaryPanel: View {
     /// the UI — which is only true if you can find it.
     private var footer: some View {
         HStack(spacing: DS.Space.snug) {
-            Text(justAddedID == nil ? "\(store.entries.count) entries" : "Saved · \(store.entries.count) entries")
+            Text(justAdded == nil ? "\(wordCount) words" : "Saved · \(wordCount) words")
                 .font(DS.Font.meta)
-                .foregroundStyle(justAddedID == nil ? DS.Color.textTertiary : DS.Color.primary)
+                .foregroundStyle(justAdded == nil ? DS.Color.textTertiary : DS.Color.primary)
             Spacer()
             Button {
                 NSWorkspace.shared.activateFileViewerSelecting([DictionaryStore.fileURL])
@@ -125,7 +128,7 @@ struct DictionaryPanel: View {
 // MARK: - Row
 
 private struct DictionaryRow: View {
-    let entry: DictionaryEntry
+    let word: DictionaryWord
     let isHighlighted: Bool
     let onEdit: () -> Void
     let onToggle: () -> Void
@@ -134,18 +137,16 @@ private struct DictionaryRow: View {
     @State private var isHovering = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.tight) {
+        VStack(alignment: .leading, spacing: DS.Space.snug) {
             HStack(spacing: DS.Space.base) {
-                Text(entry.write)
+                Text(word.write)
                     .font(DS.Font.label)
                     .foregroundStyle(DS.Color.textPrimary)
 
-                Text(entry.kind == .correction ? "Fix" : "Term")
+                Text(word.note)
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.textTertiary)
-                    .padding(.horizontal, DS.Space.snug)
-                    .frame(height: 18)
-                    .background(DS.Color.surfaceSecondary, in: .rect(cornerRadius: DS.Radius.chip))
+                    .lineLimit(1)
 
                 Spacer()
 
@@ -154,19 +155,19 @@ private struct DictionaryRow: View {
                     rowButton("Delete", action: onDelete)
                 }
 
-                Toggle("", isOn: Binding(get: { entry.isEnabled }, set: { _ in onToggle() }))
+                Toggle("", isOn: Binding(get: { word.isEnabled }, set: { _ in onToggle() }))
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .tint(DS.Color.primary)
             }
 
-            if entry.kind == .correction {
-                Text("\(entry.hear) → \(entry.write)")
+            if !word.mishearings.isEmpty {
+                Text("Heard as  " + word.mishearings.joined(separator: "  ·  "))
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.primary)
             }
         }
-        .opacity(entry.isEnabled ? 1 : 0.5)
+        .opacity(word.isEnabled ? 1 : 0.5)
         .padding(DS.Space.roomy)
         .background(isHighlighted ? DS.Color.primaryLight : DS.Color.surface, in: .rect(cornerRadius: DS.Radius.card))
         .onHover { isHovering = $0 }
@@ -184,58 +185,80 @@ private struct DictionaryRow: View {
 
 // MARK: - Editor
 
-/// Add or edit one entry, with the false-positive warning shown live as you type.
+/// Add or edit one word, with the false-positive warnings shown live as you type.
 private struct DictionaryEditor: View {
-    let entry: DictionaryEntry?
-    let onSave: (DictionaryEntry) -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var kind: DictionaryEntry.Kind
-    @State private var hear: String
-    @State private var write: String
-
-    init(entry: DictionaryEntry?, onSave: @escaping (DictionaryEntry) -> Void) {
-        self.entry = entry
-        self.onSave = onSave
-        _kind = State(initialValue: entry?.kind ?? .term)
-        _hear = State(initialValue: entry?.hear ?? "")
-        _write = State(initialValue: entry?.write ?? "")
+    private struct Heard: Identifiable {
+        let id = UUID()
+        var text: String
     }
 
-    private var draft: DictionaryEntry {
-        DictionaryEntry(
-            id: entry?.id ?? UUID(),
-            kind: kind,
+    let original: DictionaryWord?
+    let onSave: (DictionaryWord) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var write: String
+    @State private var note: String
+    @State private var heard: [Heard]
+
+    init(word: DictionaryWord?, onSave: @escaping (DictionaryWord) -> Void) {
+        original = word
+        self.onSave = onSave
+        _write = State(initialValue: word?.write ?? "")
+        _note = State(initialValue: word?.note ?? "")
+        let existing = (word?.mishearings ?? []).map { Heard(text: $0) }
+        _heard = State(initialValue: existing.isEmpty ? [Heard(text: "")] : existing)
+    }
+
+    private var draft: DictionaryWord {
+        DictionaryWord(
             write: write.trimmingCharacters(in: .whitespacesAndNewlines),
-            hear: kind == .correction ? hear.trimmingCharacters(in: .whitespacesAndNewlines) : "",
-            isEnabled: entry?.isEnabled ?? true
+            mishearings: heard.map(\.text),
+            note: note,
+            isEnabled: original?.isEnabled ?? true
         )
     }
 
-    private var warnings: [DictionaryWarning] { DictionaryWarning.check(draft) }
+    private var warnings: [DictionaryWarning] { draft.entries.flatMap(DictionaryWarning.check) }
 
-    private var isValid: Bool {
-        !draft.write.isEmpty && (kind == .term || !draft.hear.isEmpty)
-    }
+    private var isValid: Bool { !draft.write.isEmpty }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.roomy) {
-            Text(entry == nil ? "New entry" : "Edit entry")
+            Text(original == nil ? "Add word" : "Edit word")
                 .font(DS.Font.pageTitle)
                 .foregroundStyle(DS.Color.textPrimary)
 
-            kindPicker
+            field("Should be", text: $write, prompt: "Claude Code")
 
-            VStack(alignment: .leading, spacing: DS.Space.base) {
-                if kind == .correction {
-                    field("When you hear", text: $hear, prompt: "cloud code")
+            VStack(alignment: .leading, spacing: DS.Space.snug) {
+                ScrollView {
+                    VStack(spacing: DS.Space.snug) {
+                        ForEach($heard) { $row in
+                            HStack(alignment: .bottom, spacing: DS.Space.snug) {
+                                field("Heard as", text: $row.text, prompt: "cloth code")
+                                Button {
+                                    heard.removeAll { $0.id == row.id }
+                                } label: {
+                                    Image(systemName: "xmark")
+                                        .frame(width: 24, height: 32)
+                                }
+                                .buttonStyle(.plain)
+                                .foregroundStyle(DS.Color.textTertiary)
+                                .help("Remove")
+                            }
+                        }
+                    }
                 }
-                field(
-                    kind == .correction ? "Write" : "Word or phrase",
-                    text: $write,
-                    prompt: kind == .correction ? "Claude Code" : "Anthropic"
-                )
+                .frame(maxHeight: 220)
+                .fixedSize(horizontal: false, vertical: heard.count <= 4)
+
+                Button("+ Add another") { heard.append(Heard(text: "")) }
+                    .buttonStyle(.plain)
+                    .font(DS.Font.button)
+                    .foregroundStyle(DS.Color.primary)
             }
+
+            field("Note, optional", text: $note, prompt: "What it is, e.g. our AI coding tool")
 
             ForEach(warnings) { warning in
                 HStack(alignment: .top, spacing: DS.Space.snug) {
@@ -278,27 +301,6 @@ private struct DictionaryEditor: View {
         .padding(DS.Space.panel)
         .frame(width: 460)
         .background(DS.Color.background)
-    }
-
-    private var kindPicker: some View {
-        HStack(spacing: DS.Space.snug) {
-            ForEach([DictionaryEntry.Kind.term, .correction], id: \.self) { candidate in
-                Button {
-                    withAnimation(DS.Motion.base) { kind = candidate }
-                } label: {
-                    Text(candidate == .term ? "Term" : "Correction")
-                        .font(DS.Font.label)
-                        .foregroundStyle(kind == candidate ? DS.Color.primary : DS.Color.textSecondary)
-                        .padding(.horizontal, DS.Space.base)
-                        .frame(height: 32)
-                        .background(
-                            kind == candidate ? DS.Color.primaryLight : DS.Color.surface,
-                            in: .rect(cornerRadius: DS.Radius.control)
-                        )
-                }
-                .buttonStyle(.plain)
-            }
-        }
     }
 
     private func field(_ label: String, text: Binding<String>, prompt: String) -> some View {

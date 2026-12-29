@@ -70,12 +70,29 @@ final class DictionaryStore {
         save()
     }
 
-    /// Case- and diacritic-insensitive search across both sides of an entry.
+    /// Adds or edits a word with all its mishearings. `original` is the spelling being edited.
+    func save(_ word: DictionaryWord, replacing original: String?) {
+        entries = DictionaryWord.saving(word, replacing: original, in: entries)
+        save()
+    }
+
+    func setEnabled(_ enabled: Bool, write: String) {
+        for index in entries.indices where entries[index].write == write { entries[index].isEnabled = enabled }
+        save()
+    }
+
+    func delete(write: String) {
+        entries.removeAll { $0.write == write }
+        save()
+    }
+
+    /// Case- and diacritic-insensitive search across both sides of an entry and its note.
     func filtered(by query: String) -> [DictionaryEntry] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return entries }
         return entries.filter {
             $0.write.localizedStandardContains(trimmed) || $0.hear.localizedStandardContains(trimmed)
+                || $0.note.localizedStandardContains(trimmed)
         }
     }
 
@@ -118,7 +135,9 @@ final class DictionaryStore {
     }
 
     static func parse(_ text: String) -> [DictionaryEntry] {
-        text.split(separator: "\n", omittingEmptySubsequences: false).compactMap { rawLine in
+        // Set by a `# note:` line, taken by the entry on the next line.
+        var pendingNote = ""
+        return text.split(separator: "\n", omittingEmptySubsequences: false).compactMap { rawLine in
             var line = rawLine.trimmingCharacters(in: .whitespaces)
             guard !line.isEmpty else { return nil }
 
@@ -126,20 +145,27 @@ final class DictionaryStore {
             var isEnabled = true
             if line.hasPrefix("#") {
                 let stripped = line.dropFirst().trimmingCharacters(in: .whitespaces)
+                if stripped.lowercased().hasPrefix("note:") {
+                    pendingNote = stripped.dropFirst(5).trimmingCharacters(in: .whitespaces)
+                    return nil
+                }
                 guard stripped.lowercased().hasPrefix("off:") else { return nil }
                 line = stripped.dropFirst(4).trimmingCharacters(in: .whitespaces)
                 isEnabled = false
                 guard !line.isEmpty else { return nil }
             }
 
+            let note = pendingNote
+            pendingNote = ""
+
             if let arrow = line.range(of: "->") {
                 let hear = line[..<arrow.lowerBound].trimmingCharacters(in: .whitespaces)
                 let write = line[arrow.upperBound...].trimmingCharacters(in: .whitespaces)
                 guard !hear.isEmpty, !write.isEmpty else { return nil }
-                return DictionaryEntry(kind: .correction, write: write, hear: hear, isEnabled: isEnabled)
+                return DictionaryEntry(kind: .correction, write: write, hear: hear, isEnabled: isEnabled, note: note)
             }
 
-            return DictionaryEntry(kind: .term, write: line, isEnabled: isEnabled)
+            return DictionaryEntry(kind: .term, write: line, isEnabled: isEnabled, note: note)
         }
     }
 
@@ -160,6 +186,7 @@ final class DictionaryStore {
         #   Anthropic                 a term — the engine is told this word exists
         #   cloud code -> Claude Code a correction — when you hear X, write Y
         #   # off: some rule -> Rule  a disabled entry
+        #   # note: our AI tool       what the entry below it means
         #
         # Edit this file directly if you like; the app picks up changes immediately.
 

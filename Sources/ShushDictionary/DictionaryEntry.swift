@@ -28,12 +28,18 @@ public struct DictionaryEntry: Identifiable, Codable, Hashable, Sendable {
     /// whether a rule is helping without deleting it.
     public var isEnabled: Bool
 
-    public init(id: UUID = UUID(), kind: Kind, write: String, hear: String = "", isEnabled: Bool = true) {
+    /// What the word means, in the user's own words. Empty if not given.
+    public var note: String
+
+    public init(
+        id: UUID = UUID(), kind: Kind, write: String, hear: String = "", isEnabled: Bool = true, note: String = ""
+    ) {
         self.id = id
         self.kind = kind
         self.write = write
         self.hear = hear
         self.isEnabled = isEnabled
+        self.note = note
     }
 
     public static func term(_ word: String) -> DictionaryEntry {
@@ -45,9 +51,15 @@ public struct DictionaryEntry: Identifiable, Codable, Hashable, Sendable {
     }
 
     /// How this entry reads in the plain-text file.
+    ///
+    /// A note goes on a comment line above the entry. Older versions of Shush, and the Windows
+    /// app, skip comments, so they read the entry exactly as before (and drop the note if they
+    /// rewrite the file).
     public var fileLine: String {
         let body = kind == .correction ? "\(hear) -> \(write)" : write
-        return isEnabled ? body : "# off: \(body)"
+        let line = isEnabled ? body : "# off: \(body)"
+        let note = note.split(whereSeparator: \.isNewline).joined(separator: " ")
+        return note.isEmpty ? line : "# note: \(note)\n\(line)"
     }
 }
 
