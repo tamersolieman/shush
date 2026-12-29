@@ -559,6 +559,14 @@ private struct WritingSection: View {
         RowSubtitle("Fixes grammar and tightens phrasing. It may reword you. Needs Smart cleanup.")
         CardDivider()
 
+        ToggleRow(title: "Check Words in Context", isOn: $settings.checkWhenItFits)
+        RowSubtitle("For dictionary words set to \u{201C}When it fits\u{201D}, reads the sentence before replacing. Off leaves them as heard.")
+        CardDivider()
+
+        ToggleRow(title: "Fix Clear Mistakes", isOn: $settings.fixGrammar)
+        RowSubtitle("Harper fixes spelling and grammar it is sure about, on your Mac. Names are left alone.")
+        CardDivider()
+
         ToggleRow(title: "Learn From Corrections", isOn: $settings.learnFromCorrectionsEnabled)
         RowSubtitle(
             "After Shush types something, watch briefly for you fixing a word by hand and "

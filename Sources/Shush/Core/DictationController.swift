@@ -336,9 +336,14 @@ final class DictationController {
                     cleaned = corrected
                 }
                 // Before cleanup, so the model sees the right word and its guard accepts it.
-                (cleaned, fits) = await FitChecker.apply(corrector, to: cleaned)
+                if Settings.shared.checkWhenItFits {
+                    (cleaned, fits) = await FitChecker.apply(corrector, to: cleaned)
+                }
                 if Settings.shared.cleanupEnabled {
                     cleaned = await activeFormatter.format(cleaned)
+                }
+                if Settings.shared.fixGrammar {
+                    cleaned = await GrammarAutoFix.apply(to: cleaned, protected: DictionaryStore.shared.biasPhrases)
                 }
 
                 // And again after it, regardless of the cleanup setting, for anything cleanup

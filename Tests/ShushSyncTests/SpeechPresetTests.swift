@@ -8,14 +8,15 @@ final class SpeechPresetTests: XCTestCase {
         }
     }
 
-    func testOnlyAccurateWaitsForAICleanup() {
-        XCTAssertFalse(SpeechPreset.fast.values.smartCleanup)
-        XCTAssertTrue(SpeechPreset.accurate.values.smartCleanup)
+    func testOnlyAccurateChecksContextAndGrammar() {
+        XCTAssertFalse(SpeechPreset.fast.values.checkWhenItFits || SpeechPreset.fast.values.fixGrammar)
+        XCTAssertTrue(SpeechPreset.accurate.values.checkWhenItFits && SpeechPreset.accurate.values.fixGrammar)
+        XCTAssertFalse(SpeechPreset.allCases.contains { $0.values.smartCleanup })
     }
 
     func testAHandChangeIsCustomAndNamed() {
         var values = SpeechPreset.accurate.values
-        values.smartCleanup = false
+        values.smartCleanup = true
 
         XCTAssertNil(SpeechPreset.matching(values))
         XCTAssertEqual(values.differences(from: SpeechPreset.accurate.values), ["Cleanup"])

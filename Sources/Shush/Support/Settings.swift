@@ -110,7 +110,8 @@ final class Settings {
     var presetValues: SpeechPreset.Values {
         SpeechPreset.Values(
             engine: engine, cleanupEnabled: cleanupEnabled, smartCleanup: smartCleanup,
-            polishWriting: polishWriting, removeFillerWords: removeFillerWords, vadEnabled: vadEnabled
+            polishWriting: polishWriting, removeFillerWords: removeFillerWords, vadEnabled: vadEnabled,
+            checkWhenItFits: checkWhenItFits, fixGrammar: fixGrammar
         )
     }
 
@@ -125,6 +126,8 @@ final class Settings {
         polishWriting = values.polishWriting
         removeFillerWords = values.removeFillerWords
         vadEnabled = values.vadEnabled
+        checkWhenItFits = values.checkWhenItFits
+        fixGrammar = values.fixGrammar
         lastPreset = preset
     }
 
@@ -173,6 +176,17 @@ final class Settings {
     /// whatever app you're using right after Shush's own UI loses relevance, so it's opt-in.
     var polishWriting: Bool {
         didSet { defaults.set(polishWriting, forKey: Keys.polishWriting) }
+    }
+
+    /// Ask Apple's model whether a "When it fits" dictionary word belongs in the sentence.
+    /// Off leaves it as heard. Not synced.
+    var checkWhenItFits: Bool {
+        didSet { defaults.set(checkWhenItFits, forKey: Keys.checkWhenItFits) }
+    }
+
+    /// Let Harper fix clear spelling and grammar mistakes before typing. Not synced.
+    var fixGrammar: Bool {
+        didSet { defaults.set(fixGrammar, forKey: Keys.fixGrammar) }
     }
 
     var learnFromCorrectionsEnabled: Bool {
@@ -278,6 +292,8 @@ final class Settings {
     private enum Keys {
         static let pushToTalkKey = "pushToTalkKey"
         static let lastPreset = "lastPreset"
+        static let checkWhenItFits = "checkWhenItFits"
+        static let fixGrammar = "fixGrammar"
         static let pushToTalkEnabled = "pushToTalkEnabled"
         static let cleanupEnabled = "cleanupEnabled"
         static let soundEnabled = "soundEnabled"
@@ -320,6 +336,8 @@ final class Settings {
         vadEnabled = defaults.object(forKey: Keys.vadEnabled) as? Bool ?? true
         removeFillerWords = defaults.object(forKey: Keys.removeFillerWords) as? Bool ?? true
         polishWriting = defaults.object(forKey: Keys.polishWriting) as? Bool ?? false
+        checkWhenItFits = defaults.object(forKey: Keys.checkWhenItFits) as? Bool ?? false
+        fixGrammar = defaults.object(forKey: Keys.fixGrammar) as? Bool ?? false
         learnFromCorrectionsEnabled = defaults.object(forKey: Keys.learnFromCorrectionsEnabled) as? Bool ?? false
         speechLanguage = defaults.string(forKey: Keys.speechLanguage) ?? "auto"
         translateToEnglish = defaults.object(forKey: Keys.translateToEnglish) as? Bool ?? false
