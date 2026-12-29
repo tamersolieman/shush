@@ -20,7 +20,8 @@ final class FitModelEvalTests: XCTestCase {
         "His new boss seems very kind.", "Ask your boss if you can leave early.", "The boss approved the budget.",
         "He was very vocal in the meeting.", "She takes vocal lessons on Monday.",
         "Customers have been vocal about the price.", "The vocal track is too loud.", "I need to rest my vocal cords.",
-        "so i told my boss we need more time", "the beige one looks better on you",
+        "so i told my boss we need more time", "The boss was in the office when the server room flooded.",
+        "Our boss wants the fraud report by Sunday.", "He is a vocal critic of the new fraud policy.", "the beige one looks better on you",
         "we should be more vocal about quality", "my boss is on leave this week",
     ]
 
