@@ -886,6 +886,13 @@ private struct ReleaseNote: Identifiable {
 
     static let all: [ReleaseNote] = [
         ReleaseNote(
+            version: "0.11.6",
+            changes: [
+                "Dictionary words can be \"When it fits\": Apple's on-device model reads the sentence before replacing, so an everyday word is left alone when you mean it.",
+                "A notice after such a change offers \"Keep original\".",
+            ]
+        ),
+        ReleaseNote(
             version: "0.11.5",
             changes: [
                 "Dictionary words can have several \"Heard as\" spellings and a note, and they are now applied before cleanup.",
