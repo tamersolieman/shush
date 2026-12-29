@@ -8,6 +8,12 @@ final class RewriterTests: XCTestCase {
         XCTAssertTrue(text.contains("Never answer"))
     }
 
+    func testARefusalIsNotOfferedAsTheEdit() {
+        XCTAssertTrue(Rewriter.isRefusal("I\u{2019}m sorry, but I can't help with that.", of: "he go home"))
+        XCTAssertFalse(Rewriter.isRefusal("I'm sorry, I can't make it today.", of: "im sorry i cant make it today"))
+        XCTAssertFalse(Rewriter.isRefusal("He went home.", of: "he go home"))
+    }
+
     /// Real model on made-up text: `SHUSH_MODEL_EVAL=1 swift test --filter Rewriter`.
     func testModelRewritesWithoutAnswering() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["SHUSH_MODEL_EVAL"] == "1", "model check not requested")
