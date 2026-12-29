@@ -901,6 +901,14 @@ private struct ReleaseNote: Identifiable {
 
     static let all: [ReleaseNote] = [
         ReleaseNote(
+            version: "0.11.8",
+            changes: [
+                "Rewrite selected text in five tones, with a preview: from the Services menu or Control + Command + R.",
+                "Optional \"Icon on Selected Text\" setting (off by default) shows a Shush button beside a selection.",
+                "The rewrite window closes on a click outside it or Escape.",
+            ]
+        ),
+        ReleaseNote(
             version: "0.11.7",
             changes: [
                 "New \"Check grammar\" button on a transcript: spelling and grammar checked on your Mac by Harper, with suggested fixes.",
