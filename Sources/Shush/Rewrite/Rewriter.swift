@@ -52,6 +52,9 @@ enum Rewriter {
     static let wordLimit = 500
     private static let timeout: Duration = .seconds(20)
 
+    static let declined = "Apple's on-device model won't edit this text, so nothing was changed. "
+        + "Try a smaller part of it."
+
     struct Failure: LocalizedError {
         let message: String
         var errorDescription: String? { message }
@@ -88,7 +91,11 @@ enum Rewriter {
         let instructions = instructions(for: tone, keeping: terms)
         let result = try await withThrowingTaskGroup(of: String.self) { group in
             group.addTask {
-                let session = LanguageModelSession(instructions: instructions)
+                // The default guardrails reject ordinary text now and then. These are Apple's
+                // setting for transforming text the user already has, and only apply to
+                // plain string replies.
+                let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
+                let session = LanguageModelSession(model: model, instructions: instructions)
                 let response = try await session.respond(
                     to: "Edit this text:\n\n\(text)",
                     options: GenerationOptions(temperature: tone.temperature, maximumResponseTokens: 1_500))
@@ -98,11 +105,40 @@ enum Rewriter {
                 try await Task.sleep(for: timeout)
                 throw Failure(message: "The rewrite took too long.")
             }
-            guard let first = try await group.next() else { throw Failure(message: "No result.") }
-            group.cancelAll()
-            return first
+            do {
+                guard let first = try await group.next() else { throw Failure(message: "No result.") }
+                group.cancelAll()
+                return first
+            } catch {
+                throw isDecline(error) ? Failure(message: declined) : error
+            }
         }
         guard !result.isEmpty else { throw Failure(message: "The model returned nothing.") }
+        // The model can still refuse in words, and Replace would put those over the selection.
+        guard !isRefusal(result, of: text) else { throw Failure(message: declined) }
         return result
+    }
+
+    /// Matched by name: macOS 26 and 27 report these with different error types.
+    private static func isDecline(_ error: Error) -> Bool {
+        let name = String(describing: error)
+        return name.contains("guardrailViolation") || name.contains("refusal")
+    }
+
+    static func isRefusal(_ result: String, of original: String) -> Bool {
+        func opening(_ text: String) -> String {
+            text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let openings = [
+            "sorry, i can't", "sorry, but i can", "i'm sorry, i can't", "i'm sorry, but i can",
+            "i apologize, but", "i cannot assist", "i can't assist", "i cannot help with",
+            "i can't help with", "i cannot fulfill", "as an ai",
+        ]
+        let reply = opening(result)
+        let source = opening(original)
+        // A selection that itself says sorry is an edit, not a refusal.
+        return openings.contains { reply.hasPrefix($0) }
+            && !["sorry", "i'm sorry", "im sorry", "i apologi", "i can", "as an ai"].contains { source.hasPrefix($0) }
     }
 }
