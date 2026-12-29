@@ -9,12 +9,14 @@ import SwiftUI
 final class RewritePanel: NSPanel {
     private static var current: RewritePanel?
 
+    private var monitors: [Any] = []
+
     static func show(_ text: String, from app: NSRunningApplication?) {
-        current?.orderOut(nil)
+        current?.dismiss()
         let panel = RewritePanel()
         current = panel
         let host = NSHostingView(rootView: RewriteView(original: text, app: app) { [weak panel] in
-            panel?.orderOut(nil)
+            panel?.dismiss()
         })
         panel.contentView = host
         panel.setContentSize(NSSize(width: 520, height: 420))
@@ -26,6 +28,32 @@ final class RewritePanel: NSPanel {
                 y: min(max(mouse.y - 440, visible.minY + 8), visible.maxY - 428)))
         }
         panel.orderFrontRegardless()
+        panel.watchForDismissal()
+    }
+
+    /// A click anywhere else, or Escape, closes the preview.
+    private func watchForDismissal() {
+        let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        // Clicks in other apps. Escape pressed there reaches this monitor too.
+        let outside = NSEvent.addGlobalMonitorForEvents(matching: clicks.union(.keyDown)) { [weak self] event in
+            guard event.type != .keyDown || event.keyCode == 53 else { return }
+            Task { @MainActor in self?.dismiss() }
+        }
+        // Clicks in Shush's own windows, which a global monitor doesn't see.
+        let inside = NSEvent.addLocalMonitorForEvents(matching: clicks) { [weak self] event in
+            if event.window !== self { self?.dismiss() }
+            return event
+        }
+        monitors = [outside, inside].compactMap { $0 }
+    }
+
+    private func dismiss() {
+        monitors.forEach(NSEvent.removeMonitor)
+        monitors = []
+        orderOut(nil)
+        // Drops the view, which stops a rewrite still running.
+        contentView = nil
+        if Self.current === self { Self.current = nil }
     }
 
     private init() {
