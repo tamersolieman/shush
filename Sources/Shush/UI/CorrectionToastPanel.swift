@@ -17,7 +17,35 @@ final class CorrectionToastPanel: NSPanel {
     /// field" would be nowhere near where the text landed — anchor on the caret line instead.
     private static let tallField: CGFloat = 200
 
-    init(correction: CorrectionDiff.Correction, onSave: @escaping () -> Void, onDismiss: @escaping () -> Void) {
+    convenience init(
+        correction: CorrectionDiff.Correction, onSave: @escaping () -> Void, onDismiss: @escaping () -> Void
+    ) {
+        self.init { dismiss, hover in
+            CorrectionToastView(
+                correction: correction,
+                onSave: {
+                    onSave()
+                    dismiss()
+                },
+                onDismiss: {
+                    onDismiss()
+                    dismiss()
+                },
+                onHoverChange: hover
+            )
+        }
+    }
+
+    /// The "When it fits" notice shares the panel: same size, place and focus rules.
+    convenience init(fit notice: FitNotice) {
+        self.init { dismiss, hover in
+            FitNoticeView(notice: notice, onDismiss: dismiss, onHoverChange: hover)
+        }
+    }
+
+    private init<Content: View>(
+        content: (_ dismiss: @escaping () -> Void, _ hover: @escaping (Bool) -> Void) -> Content
+    ) {
         super.init(
             contentRect: NSRect(origin: .zero, size: Self.size),
             styleMask: [.borderless, .nonactivatingPanel],
@@ -36,19 +64,9 @@ final class CorrectionToastPanel: NSPanel {
         backgroundColor = .clear
         hasShadow = true
 
-        contentView = NSHostingView(rootView: CorrectionToastView(
-            correction: correction,
-            onSave: { [weak self] in
-                onSave()
-                self?.dismiss()
-            },
-            onDismiss: { [weak self] in
-                onDismiss()
-                self?.dismiss()
-            },
-            onHoverChange: { [weak self] hovering in
-                self?.setHovering(hovering)
-            }
+        contentView = NSHostingView(rootView: content(
+            { [weak self] in self?.dismiss() },
+            { [weak self] hovering in self?.setHovering(hovering) }
         ))
     }
 
@@ -70,6 +88,18 @@ final class CorrectionToastPanel: NSPanel {
         }
 
         scheduleAutoDismiss()
+    }
+
+    /// Near whatever has keyboard focus, or the usual fallback spot if that can't be read.
+    func presentNearFocus() {
+        var focused: CFTypeRef?
+        if AXUIElementCopyAttributeValue(
+            AXUIElementCreateSystemWide(), kAXFocusedUIElementAttribute as CFString, &focused
+        ) == .success, let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() {
+            present(near: focused as! AXUIElement)
+        } else {
+            present(near: AXUIElementCreateSystemWide())
+        }
     }
 
     private func setHovering(_ hovering: Bool) {

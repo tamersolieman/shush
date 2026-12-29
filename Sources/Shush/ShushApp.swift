@@ -1,4 +1,5 @@
 import AppKit
+import ShushDictionary
 import SwiftUI
 
 @main
@@ -81,11 +82,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.correctionToast?.dismiss()
             let toast = CorrectionToastPanel(
                 correction: correction,
-                onSave: { DictionaryStore.shared.add(.correction(hear: correction.hear, write: correction.write)) },
+                onSave: {
+                    var entry = DictionaryEntry.correction(hear: correction.hear, write: correction.write)
+                    entry.onlyWhenFits = EverydayWord.matches(correction.hear)
+                    DictionaryStore.shared.add(entry)
+                },
                 onDismiss: {}
             )
             self.correctionToast = toast
             toast.present(near: element)
+        }
+
+        controller.onFitChanges = { [weak self] notice in
+            guard let self else { return }
+            self.correctionToast?.dismiss()
+            let toast = CorrectionToastPanel(fit: notice)
+            self.correctionToast = toast
+            toast.presentNearFocus()
         }
 
         // Parakeet's models take ~20s to load from disk, and that cost lands on whichever

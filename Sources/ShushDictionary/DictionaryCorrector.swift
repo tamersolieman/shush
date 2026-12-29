@@ -30,6 +30,8 @@ public struct AppliedCorrection: Codable, Hashable, Sendable {
 /// rather than a literal space.
 public struct DictionaryCorrector: Sendable {
     private let rules: [Rule]
+    /// "When it fits" rules. `apply` never uses these: each occurrence has to be judged first.
+    private let fitRules: [(regex: NSRegularExpression, write: String, note: String)]
 
     private struct Rule: Sendable {
         let regex: NSRegularExpression
@@ -46,7 +48,10 @@ public struct DictionaryCorrector: Sendable {
             .filter { !$0.hear.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             .sorted { $0.hear.count > $1.hear.count }
 
-        rules = corrections.compactMap { entry in
+        fitRules = corrections.filter(\.onlyWhenFits).compactMap { entry in
+            Self.makeRegex(for: entry.hear).map { ($0, entry.write, entry.note) }
+        }
+        rules = corrections.filter { !$0.onlyWhenFits }.compactMap { entry in
             guard let regex = Self.makeRegex(for: entry.hear) else { return nil }
             return Rule(
                 regex: regex,
@@ -129,6 +134,111 @@ public struct DictionaryCorrector: Sendable {
         let pattern = "(?<![\\p{L}\\p{N}])\(body)(?![\\p{L}\\p{N}])"
 
         return try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+    }
+}
+
+// MARK: - "When it fits"
+
+/// One place in a text where a "When it fits" rule could apply.
+public struct FitCandidate: Sendable, Equatable {
+    /// Where the heard words are, in the text `fitCandidates` was given (NFC).
+    public let range: NSRange
+    public let heard: String
+    public let write: String
+    public let note: String
+    /// The sentence as heard, and the same sentence with the word swapped in.
+    public let sentence: String
+    public let replaced: String
+}
+
+/// A "When it fits" replacement that was made, with enough to take it back later.
+public struct FitChange: Sendable, Equatable {
+    public let heard: String
+    public let write: String
+    /// Which occurrence of `write` in the rewritten text is ours, and how many there were.
+    public let ordinal: Int
+    public let total: Int
+}
+
+public extension DictionaryCorrector {
+    /// Every place a "When it fits" rule matches, in reading order, longest rule winning overlaps.
+    func fitCandidates(in text: String) -> [FitCandidate] {
+        let text = text.precomposedStringWithCanonicalMapping
+        let string = text as NSString
+        var found: [FitCandidate] = []
+
+        for rule in fitRules {
+            for match in rule.regex.matches(in: text, range: NSRange(location: 0, length: string.length)) {
+                let range = match.range
+                guard !found.contains(where: { NSIntersectionRange($0.range, range).length > 0 }) else { continue }
+                let heard = string.substring(with: range)
+                // Already written the right way.
+                guard heard != rule.write else { continue }
+
+                // The sentence around the match, capped so a long unpunctuated dictation stays small.
+                let ends = CharacterSet(charactersIn: ".?!\n")
+                let before = string.rangeOfCharacter(
+                    from: ends, options: .backwards, range: NSRange(location: 0, length: range.location))
+                let after = string.rangeOfCharacter(
+                    from: ends, range: NSRange(location: NSMaxRange(range), length: string.length - NSMaxRange(range)))
+                var start = before.location == NSNotFound ? 0 : NSMaxRange(before)
+                var end = after.location == NSNotFound ? string.length : NSMaxRange(after)
+                start = max(start, range.location - 150)
+                end = min(end, NSMaxRange(range) + 150)
+
+                let head = string.substring(with: NSRange(location: start, length: range.location - start))
+                let tail = string.substring(with: NSRange(location: NSMaxRange(range), length: end - NSMaxRange(range)))
+                found.append(FitCandidate(
+                    range: range, heard: heard, write: rule.write, note: rule.note,
+                    sentence: (head + heard + tail).trimmingCharacters(in: .whitespacesAndNewlines),
+                    replaced: (head + rule.write + tail).trimmingCharacters(in: .whitespacesAndNewlines)))
+            }
+        }
+        return found.sorted { $0.range.location < $1.range.location }
+    }
+
+    /// Makes the accepted replacements. `accepted` must come from `fitCandidates(in: text)`.
+    static func replacing(_ accepted: [FitCandidate], in text: String) -> (text: String, changes: [FitChange]) {
+        let result = NSMutableString(string: text.precomposedStringWithCanonicalMapping)
+        let ordered = accepted.sorted { $0.range.location < $1.range.location }
+        for candidate in ordered.reversed() { result.replaceCharacters(in: candidate.range, with: candidate.write) }
+
+        var shift = 0
+        let changes = ordered.map { candidate in
+            let location = candidate.range.location + shift
+            shift += (candidate.write as NSString).length - candidate.range.length
+            let matches = occurrences(of: candidate.write, in: result as String)
+            return FitChange(
+                heard: candidate.heard, write: candidate.write,
+                ordinal: matches.firstIndex { $0.location == location } ?? 0, total: matches.count)
+        }
+        return (result as String, changes)
+    }
+
+    /// `text` with the changes taken back, or nil if it can't be said which words were changed
+    /// (cleanup removed or added one in the meantime).
+    static func reverting(_ changes: [FitChange], in text: String) -> String? {
+        var edits: [(range: NSRange, heard: String)] = []
+        for (write, group) in Dictionary(grouping: changes, by: \.write) {
+            let matches = occurrences(of: write, in: text)
+            if let total = group.first?.total, matches.count == total {
+                edits += group.filter { $0.ordinal < matches.count }.map { (matches[$0.ordinal], $0.heard) }
+            } else if matches.count == group.count {
+                edits += zip(matches, group).map { ($0, $1.heard) }
+            } else {
+                return nil
+            }
+        }
+        let result = NSMutableString(string: text)
+        for edit in edits.sorted(by: { $0.range.location > $1.range.location }) {
+            result.replaceCharacters(in: edit.range, with: edit.heard)
+        }
+        return result as String
+    }
+
+    private static func occurrences(of word: String, in text: String) -> [NSRange] {
+        guard let regex = makeRegex(for: word) else { return [] }
+        return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).map(\.range)
     }
 }
 

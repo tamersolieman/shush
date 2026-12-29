@@ -11,6 +11,8 @@ struct FixWordSheet: View {
     @State private var write = ""
     @State private var heard = ""
     @State private var note = ""
+    /// `nil` until chosen: an everyday word then starts as "When it fits".
+    @State private var fits: Bool?
 
     private var transcript: TranscriptWords { TranscriptWords(run.text) }
 
@@ -21,7 +23,8 @@ struct FixWordSheet: View {
         DictionaryWord(
             write: write.trimmingCharacters(in: .whitespacesAndNewlines),
             mishearings: [heard.trimmingCharacters(in: .whitespacesAndNewlines)],
-            note: note
+            note: note,
+            whenItFits: (fits ?? EverydayWord.matches(heard)) ? [heard] : []
         )
     }
 
@@ -55,6 +58,12 @@ struct FixWordSheet: View {
 
             field("Should be", text: $write, prompt: "What you said")
             field("Heard as", text: $heard, prompt: "Pick words above")
+            HStack(spacing: DS.Space.base) {
+                FitPicker(heard: heard, choice: $fits)
+                Text("“When it fits” reads the sentence first.")
+                    .font(DS.Font.meta)
+                    .foregroundStyle(DS.Color.textTertiary)
+            }
             field("Note, optional", text: $note, prompt: "What it is, e.g. our AI coding tool")
 
             ForEach(draft.entries.flatMap(DictionaryWarning.check)) { warning in

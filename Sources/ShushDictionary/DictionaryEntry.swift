@@ -31,8 +31,13 @@ public struct DictionaryEntry: Identifiable, Codable, Hashable, Sendable {
     /// What the word means, in the user's own words. Empty if not given.
     public var note: String
 
+    /// For `.correction` only: replace only when the sentence calls for the new word
+    /// ("When it fits"), instead of every time ("Always").
+    public var onlyWhenFits: Bool
+
     public init(
-        id: UUID = UUID(), kind: Kind, write: String, hear: String = "", isEnabled: Bool = true, note: String = ""
+        id: UUID = UUID(), kind: Kind, write: String, hear: String = "", isEnabled: Bool = true, note: String = "",
+        onlyWhenFits: Bool = false
     ) {
         self.id = id
         self.kind = kind
@@ -40,6 +45,7 @@ public struct DictionaryEntry: Identifiable, Codable, Hashable, Sendable {
         self.hear = hear
         self.isEnabled = isEnabled
         self.note = note
+        self.onlyWhenFits = onlyWhenFits
     }
 
     public static func term(_ word: String) -> DictionaryEntry {
@@ -55,9 +61,15 @@ public struct DictionaryEntry: Identifiable, Codable, Hashable, Sendable {
     /// A note goes on a comment line above the entry. Older versions of Shush, and the Windows
     /// app, skip comments, so they read the entry exactly as before (and drop the note if they
     /// rewrite the file).
+    ///
+    /// A "When it fits" rule is written as a comment too (`# fits:`), so an app that can't judge
+    /// the sentence leaves the word alone instead of replacing it every time.
     public var fileLine: String {
         let body = kind == .correction ? "\(hear) -> \(write)" : write
-        let line = isEnabled ? body : "# off: \(body)"
+        var line = isEnabled ? body : "# off: \(body)"
+        if onlyWhenFits && kind == .correction {
+            line = isEnabled ? "# fits: \(body)" : "# fits: off: \(body)"
+        }
         let note = note.split(whereSeparator: \.isNewline).joined(separator: " ")
         return note.isEmpty ? line : "# note: \(note)\n\(line)"
     }
@@ -99,6 +111,8 @@ public struct DictionaryWarning: Identifiable, Sendable {
 
         let trigger = entry.hear.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trigger.isEmpty else { return [] }
+        // A "When it fits" rule reads the sentence first, so an ordinary word is fine there.
+        guard !entry.onlyWhenFits else { return [] }
 
         var warnings: [DictionaryWarning] = []
         let words = trigger.lowercased().split(whereSeparator: { $0 == " " || $0 == "-" })

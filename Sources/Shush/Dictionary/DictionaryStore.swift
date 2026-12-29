@@ -143,15 +143,25 @@ final class DictionaryStore {
 
             // `# off:` is a disabled entry; any other comment is just a comment.
             var isEnabled = true
+            var onlyWhenFits = false
             if line.hasPrefix("#") {
-                let stripped = line.dropFirst().trimmingCharacters(in: .whitespaces)
+                var stripped = line.dropFirst().trimmingCharacters(in: .whitespaces)
                 if stripped.lowercased().hasPrefix("note:") {
                     pendingNote = stripped.dropFirst(5).trimmingCharacters(in: .whitespaces)
                     return nil
                 }
-                guard stripped.lowercased().hasPrefix("off:") else { return nil }
-                line = stripped.dropFirst(4).trimmingCharacters(in: .whitespaces)
-                isEnabled = false
+                if stripped.lowercased().hasPrefix("fits:") {
+                    onlyWhenFits = true
+                    stripped = stripped.dropFirst(5).trimmingCharacters(in: .whitespaces)
+                }
+                if stripped.lowercased().hasPrefix("off:") {
+                    line = stripped.dropFirst(4).trimmingCharacters(in: .whitespaces)
+                    isEnabled = false
+                } else if onlyWhenFits {
+                    line = stripped
+                } else {
+                    return nil
+                }
                 guard !line.isEmpty else { return nil }
             }
 
@@ -162,9 +172,13 @@ final class DictionaryStore {
                 let hear = line[..<arrow.lowerBound].trimmingCharacters(in: .whitespaces)
                 let write = line[arrow.upperBound...].trimmingCharacters(in: .whitespaces)
                 guard !hear.isEmpty, !write.isEmpty else { return nil }
-                return DictionaryEntry(kind: .correction, write: write, hear: hear, isEnabled: isEnabled, note: note)
+                return DictionaryEntry(
+                    kind: .correction, write: write, hear: hear, isEnabled: isEnabled, note: note,
+                    onlyWhenFits: onlyWhenFits)
             }
 
+            // "When it fits" only means something for a correction.
+            guard !onlyWhenFits else { return nil }
             return DictionaryEntry(kind: .term, write: line, isEnabled: isEnabled, note: note)
         }
     }
@@ -187,6 +201,7 @@ final class DictionaryStore {
         #   cloud code -> Claude Code a correction — when you hear X, write Y
         #   # off: some rule -> Rule  a disabled entry
         #   # note: our AI tool       what the entry below it means
+        #   # fits: boss -> BAUS      only when the sentence calls for it
         #
         # Edit this file directly if you like; the app picks up changes immediately.
 

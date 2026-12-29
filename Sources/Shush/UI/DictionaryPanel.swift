@@ -162,7 +162,9 @@ private struct DictionaryRow: View {
             }
 
             if !word.mishearings.isEmpty {
-                Text("Heard as  " + word.mishearings.joined(separator: "  ·  "))
+                Text("Heard as  " + word.mishearings.map {
+                    word.whenItFits.contains($0.lowercased()) ? "\($0) (when it fits)" : $0
+                }.joined(separator: "  ·  "))
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.primary)
             }
@@ -190,6 +192,8 @@ private struct DictionaryEditor: View {
     private struct Heard: Identifiable {
         let id = UUID()
         var text: String
+        /// `nil` until chosen: an everyday word then starts as "When it fits".
+        var fits: Bool?
     }
 
     let original: DictionaryWord?
@@ -205,7 +209,9 @@ private struct DictionaryEditor: View {
         self.onSave = onSave
         _write = State(initialValue: word?.write ?? "")
         _note = State(initialValue: word?.note ?? "")
-        let existing = (word?.mishearings ?? []).map { Heard(text: $0) }
+        let existing = (word?.mishearings ?? []).map {
+            Heard(text: $0, fits: word?.whenItFits.contains($0.lowercased()) == true)
+        }
         _heard = State(initialValue: existing.isEmpty ? [Heard(text: "")] : existing)
     }
 
@@ -214,7 +220,8 @@ private struct DictionaryEditor: View {
             write: write.trimmingCharacters(in: .whitespacesAndNewlines),
             mishearings: heard.map(\.text),
             note: note,
-            isEnabled: original?.isEnabled ?? true
+            isEnabled: original?.isEnabled ?? true,
+            whenItFits: Set(heard.filter { $0.fits ?? EverydayWord.matches($0.text) }.map(\.text))
         )
     }
 
@@ -236,6 +243,9 @@ private struct DictionaryEditor: View {
                         ForEach($heard) { $row in
                             HStack(alignment: .bottom, spacing: DS.Space.snug) {
                                 field("Heard as", text: $row.text, prompt: "cloth code")
+                                FitPicker(
+                                    heard: row.text,
+                                    choice: $row.fits)
                                 Button {
                                     heard.removeAll { $0.id == row.id }
                                 } label: {
@@ -257,6 +267,10 @@ private struct DictionaryEditor: View {
                     .font(DS.Font.button)
                     .foregroundStyle(DS.Color.primary)
             }
+
+            Text("“When it fits” reads the sentence first. “Always” replaces every time.")
+                .font(DS.Font.meta)
+                .foregroundStyle(DS.Color.textTertiary)
 
             field("Note, optional", text: $note, prompt: "What it is, e.g. our AI coding tool")
 
@@ -299,12 +313,32 @@ private struct DictionaryEditor: View {
             }
         }
         .padding(DS.Space.panel)
-        .frame(width: 460)
+        .frame(width: 520)
         .background(DS.Color.background)
     }
 
     private func field(_ label: String, text: Binding<String>, prompt: String) -> some View {
         FormField(label) { TextField(prompt, text: text).frame(height: 32) }
+    }
+}
+
+/// "When it fits" or "Always" for one mishearing.
+struct FitPicker: View {
+    let heard: String
+    @Binding var choice: Bool?
+
+    var body: some View {
+        Picker("Replace", selection: Binding(
+            get: { choice ?? EverydayWord.matches(heard) },
+            set: { choice = $0 }
+        )) {
+            Text("When it fits").tag(true)
+            Text("Always").tag(false)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        .frame(height: 32)
     }
 }
 
