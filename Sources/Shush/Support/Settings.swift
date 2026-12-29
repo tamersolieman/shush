@@ -103,6 +103,38 @@ final class Settings {
         didSet { defaults.set(engine.rawValue, forKey: Keys.engine); markDirtyForSync() }
     }
 
+    /// The preset the settings last matched, so the simple page can offer a way back after a
+    /// change by hand. Not synced: it is only a convenience for this Mac.
+    var lastPreset: SpeechPreset? {
+        didSet { defaults.set(lastPreset?.rawValue, forKey: Keys.lastPreset) }
+    }
+
+    var presetValues: SpeechPreset.Values {
+        SpeechPreset.Values(
+            engine: engine, cleanupEnabled: cleanupEnabled, smartCleanup: smartCleanup,
+            polishWriting: polishWriting, removeFillerWords: removeFillerWords, vadEnabled: vadEnabled
+        )
+    }
+
+    /// `nil` means the settings were changed by hand ("Custom").
+    var preset: SpeechPreset? { .matching(presetValues) }
+
+    func apply(_ preset: SpeechPreset) {
+        let values = preset.values
+        engine = values.engine
+        cleanupEnabled = values.cleanupEnabled
+        smartCleanup = values.smartCleanup
+        polishWriting = values.polishWriting
+        removeFillerWords = values.removeFillerWords
+        vadEnabled = values.vadEnabled
+        lastPreset = preset
+
+        // Load Parakeet now (downloading it the first time) so the next dictation doesn't wait.
+        if values.engine == .parakeet {
+            Task.detached(priority: .utility) { _ = try? await ParakeetModels.shared.manager() }
+        }
+    }
+
     /// Run the cleanup pass before injecting. Off = raw engine output.
     var cleanupEnabled: Bool {
         didSet { defaults.set(cleanupEnabled, forKey: Keys.cleanupEnabled); markDirtyForSync() }
@@ -252,6 +284,7 @@ final class Settings {
 
     private enum Keys {
         static let pushToTalkKey = "pushToTalkKey"
+        static let lastPreset = "lastPreset"
         static let pushToTalkEnabled = "pushToTalkEnabled"
         static let cleanupEnabled = "cleanupEnabled"
         static let soundEnabled = "soundEnabled"
@@ -287,12 +320,13 @@ final class Settings {
         // Apple by default: no download, no dependency, live text while speaking.
         engine = SpeechEngineChoice(rawValue: defaults.string(forKey: Keys.engine) ?? "") ?? .apple
         cleanupEnabled = defaults.object(forKey: Keys.cleanupEnabled) as? Bool ?? true
-        smartCleanup = defaults.object(forKey: Keys.smartCleanup) as? Bool ?? true
+        // AI cleanup is opt-in: it takes seconds, so neither Fast nor Accurate uses it.
+        smartCleanup = defaults.object(forKey: Keys.smartCleanup) as? Bool ?? false
         selectionIcon = defaults.object(forKey: Keys.selectionIcon) as? Bool ?? false
         soundEnabled = defaults.object(forKey: Keys.soundEnabled) as? Bool ?? true
         vadEnabled = defaults.object(forKey: Keys.vadEnabled) as? Bool ?? true
         removeFillerWords = defaults.object(forKey: Keys.removeFillerWords) as? Bool ?? true
-        polishWriting = defaults.object(forKey: Keys.polishWriting) as? Bool ?? true
+        polishWriting = defaults.object(forKey: Keys.polishWriting) as? Bool ?? false
         learnFromCorrectionsEnabled = defaults.object(forKey: Keys.learnFromCorrectionsEnabled) as? Bool ?? false
         speechLanguage = defaults.string(forKey: Keys.speechLanguage) ?? "auto"
         translateToEnglish = defaults.object(forKey: Keys.translateToEnglish) as? Bool ?? false
@@ -309,6 +343,7 @@ final class Settings {
         lastSyncDate = defaults.object(forKey: Keys.lastSyncDate) as? Date
         lastSyncError = defaults.string(forKey: Keys.lastSyncError)
         settingsLastModified = defaults.object(forKey: Keys.settingsLastModified) as? Date ?? .distantPast
+        lastPreset = defaults.string(forKey: Keys.lastPreset).flatMap(SpeechPreset.init(rawValue:))
     }
 
     /// Called from every syncable property's `didSet`. Skipped while `SyncEngine` is applying a

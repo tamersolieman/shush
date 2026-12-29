@@ -11,7 +11,8 @@ struct MainWindow: View {
     @State private var settings = Settings.shared
 
     @State private var section: Section = .dashboard
-    @State private var settingsSection: SettingsSection = .general
+    @State private var settingsSection: SettingsSection = .simple
+    @State private var router = AppRouter.shared
     @State private var sidebarVisible = true
 
     enum Section: String, CaseIterable, Identifiable {
@@ -41,7 +42,10 @@ struct MainWindow: View {
     var body: some View {
         HStack(spacing: 0) {
             Sidebar(section: $section, settingsSection: $settingsSection, isCollapsed: !sidebarVisible)
-            ContentArea(controller: controller, section: section, settingsSection: settingsSection)
+            ContentArea(
+                controller: controller, section: section, settingsSection: settingsSection,
+                openDictionary: { section = .dictionary }
+            )
         }
         .animation(DS.Motion.base, value: sidebarVisible)
         // 960 was enough for the dashboard's old 3-card layout; the 5-tile KPI strip plus a
@@ -49,6 +53,11 @@ struct MainWindow: View {
         .frame(minWidth: 1100, minHeight: 640)
         .background(DS.Color.background)
         .preferredColorScheme(settings.appearance.colorScheme)
+        .onChange(of: router.showDictionary, initial: true) { _, show in
+            guard show else { return }
+            section = .dictionary
+            router.showDictionary = false
+        }
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button {
@@ -107,9 +116,7 @@ private struct Sidebar: View {
     }
 }
 
-/// The "Settings" nav row, expandable into one sub-row per `SettingsSection` — so picking
-/// "which part of Settings to change" happens in the sidebar instead of scrolling a long
-/// page of stacked cards.
+/// The "Settings" nav row: Simple, then an "Advanced" group holding the three detailed pages.
 private struct SettingsNavGroup: View {
     let isGroupSelected: Bool
     @Binding var settingsSection: SettingsSection
@@ -117,6 +124,7 @@ private struct SettingsNavGroup: View {
     let onSelectGroup: () -> Void
 
     @State private var isExpanded = true
+    @State private var isAdvancedExpanded = false
 
     var body: some View {
         VStack(alignment: isCollapsed ? .center : .leading, spacing: DS.Space.tight) {
@@ -136,15 +144,13 @@ private struct SettingsNavGroup: View {
                             .font(DS.Font.navLabel)
                             .foregroundStyle(isGroupSelected ? DS.Color.primary : DS.Color.textPrimary)
                         Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(DS.Color.textSecondary)
-                            .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        NavChevron(isExpanded: isExpanded)
                     }
                 }
                 .padding(.horizontal, DS.Space.base)
                 .frame(height: 40)
                 .frame(maxWidth: isCollapsed ? nil : .infinity)
+                .contentShape(Rectangle())
                 .background(isGroupSelected && isCollapsed ? DS.Color.primaryLight : .clear, in: .rect(cornerRadius: DS.Radius.control))
             }
             .buttonStyle(.plain)
@@ -152,19 +158,67 @@ private struct SettingsNavGroup: View {
 
             if isExpanded, !isCollapsed {
                 VStack(alignment: .leading, spacing: DS.Space.tight) {
-                    ForEach(SettingsSection.allCases) { candidate in
-                        SettingsSubNavRow(
-                            settingsSection: candidate,
-                            isSelected: isGroupSelected && settingsSection == candidate
-                        ) {
-                            settingsSection = candidate
-                            onSelectGroup()
+                    row(.simple)
+
+                    Button {
+                        withAnimation(DS.Motion.fast) {
+                            if isGroupSelected, settingsSection.isAdvanced {
+                                isAdvancedExpanded.toggle()
+                            } else {
+                                settingsSection = .general
+                                isAdvancedExpanded = true
+                                onSelectGroup()
+                            }
                         }
+                    } label: {
+                        HStack(spacing: DS.Space.snug) {
+                            Image(systemName: "slider.horizontal.3")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(DS.Color.textSecondary)
+                                .frame(width: 14)
+                            Text("Advanced")
+                                .font(DS.Font.navLabel)
+                                .foregroundStyle(DS.Color.textPrimary)
+                            Spacer(minLength: 0)
+                            NavChevron(isExpanded: isAdvancedExpanded)
+                        }
+                        .padding(.horizontal, DS.Space.base)
+                        .frame(height: 32)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+
+                    if isAdvancedExpanded {
+                        VStack(alignment: .leading, spacing: DS.Space.tight) {
+                            ForEach(SettingsSection.allCases.filter(\.isAdvanced)) { row($0) }
+                        }
+                        .padding(.leading, DS.Space.roomy)
                     }
                 }
                 .padding(.leading, DS.Space.roomy)
             }
         }
+    }
+
+    private func row(_ candidate: SettingsSection) -> some View {
+        SettingsSubNavRow(
+            settingsSection: candidate,
+            isSelected: isGroupSelected && settingsSection == candidate
+        ) {
+            settingsSection = candidate
+            onSelectGroup()
+        }
+    }
+}
+
+private struct NavChevron: View {
+    let isExpanded: Bool
+
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(DS.Color.textSecondary)
+            .rotationEffect(.degrees(isExpanded ? 90 : 0))
     }
 }
 
@@ -188,6 +242,7 @@ private struct SettingsSubNavRow: View {
             .padding(.horizontal, DS.Space.base)
             .frame(height: 32)
             .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
             .background(isSelected ? DS.Color.primaryLight : .clear, in: .rect(cornerRadius: DS.Radius.control))
         }
         .buttonStyle(.plain)
@@ -230,6 +285,7 @@ private struct ContentArea: View {
     @Bindable var controller: DictationController
     let section: MainWindow.Section
     let settingsSection: SettingsSection
+    let openDictionary: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -240,7 +296,8 @@ private struct ContentArea: View {
             case .transcripts: TranscriptionsPage(controller: controller)
             case .dictionary: DictionaryPanel()
             case .snippets: SnippetsPanel()
-            case .settings: SettingsSectionPage(controller: controller, section: settingsSection)
+            case .settings:
+                SettingsSectionPage(controller: controller, section: settingsSection, openDictionary: openDictionary)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

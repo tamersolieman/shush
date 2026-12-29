@@ -5,118 +5,98 @@ import ShushDictionary
 import Speech
 import SwiftUI
 
-/// One settings section, as a destination in the main window's sidebar. Order here is the
-/// order sub-items appear under the sidebar's "Settings" group.
+/// One settings page, as a destination under the sidebar's "Settings" group: the simple page,
+/// then the three under "Advanced".
 enum SettingsSection: String, CaseIterable, Identifiable {
-    case general, account, appearance, dictation, model, speechRecognition, transcription, audio, cleanup, history, about
+    case simple, general, dictation, writing
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .simple: "Simple"
         case .general: "General"
-        case .account: "Account"
-        case .appearance: "Appearance"
         case .dictation: "Dictation"
-        case .model: "Model"
-        case .speechRecognition: "Speech Recognition"
-        case .transcription: "Transcription"
-        case .audio: "Audio"
-        case .cleanup: "Cleanup"
-        case .history: "History"
-        case .about: "About"
+        case .writing: "Writing"
         }
     }
 
     var icon: String {
         switch self {
+        case .simple: "bolt"
         case .general: "switch.2"
-        case .account: "person.crop.circle"
-        case .appearance: "paintbrush"
         case .dictation: "keyboard"
-        case .model: "cpu"
-        case .speechRecognition: "waveform"
-        case .transcription: "text.bubble"
-        case .audio: "speaker.wave.2"
-        case .cleanup: "sparkles"
-        case .history: "clock.arrow.circlepath"
-        case .about: "info.circle"
+        case .writing: "sparkles"
+        }
+    }
+
+    var isAdvanced: Bool { self != .simple }
+}
+
+/// The cards on one settings page.
+private struct SettingsSectionContent: View {
+    @Bindable var controller: DictationController
+    let section: SettingsSection
+    let openDictionary: () -> Void
+    @State private var settings = Settings.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Space.roomy) {
+            switch section {
+            case .simple:
+                SimpleSection(settings: settings, openDictionary: openDictionary)
+            case .general:
+                SettingsCard(title: "App") { AppSection(settings: settings) }
+                SettingsCard(title: "Account") { AccountSection(settings: settings) }
+                SettingsCard(title: "History") { HistorySection(settings: settings) }
+                SettingsCard(title: "About") { AboutSection() }
+            case .dictation:
+                SettingsCard(title: "How you dictate") {
+                    DictationSection(controller: controller, settings: settings)
+                }
+                SettingsCard(title: "Speed and accuracy") { SpeedSection(settings: settings) }
+                SettingsCard(title: "Sound") { AudioSection(settings: settings) }
+                SettingsCard(title: "Language") { LanguageSection(settings: settings) }
+            case .writing:
+                SettingsCard(title: "While dictating") { WritingSection(settings: settings) }
+                SettingsCard(title: "In other apps") { OtherAppsSection(settings: settings) }
+                SettingsCard(title: "Your words") { DictionaryLinkRow(open: openDictionary) }
+            }
         }
     }
 }
 
-/// One section's settings, shown as a single always-open card — the main window's sidebar
-/// already picked this section, so there's nothing left to collapse.
 struct SettingsSectionPage: View {
     @Bindable var controller: DictationController
     let section: SettingsSection
-    @State private var settings = Settings.shared
+    let openDictionary: () -> Void
 
     var body: some View {
         ScrollView {
-            SettingsCard(title: section.title) {
-                switch section {
-                case .general: GeneralSection(settings: settings)
-                case .account: AccountSection(settings: settings)
-                case .appearance: AppearanceSection(settings: settings)
-                case .dictation: DictationSection(controller: controller, settings: settings)
-                case .model: ModelSection(settings: settings)
-                case .speechRecognition: SpeechRecognitionSection(settings: settings)
-                case .transcription: TranscriptionSection(settings: settings)
-                case .audio: AudioSection(settings: settings)
-                case .cleanup: CleanupSection(settings: settings)
-                case .history: HistorySection(settings: settings)
-                case .about: AboutSection(settings: settings)
-                }
-            }
-            .padding(DS.Space.panel)
+            SettingsSectionContent(controller: controller, section: section, openDictionary: openDictionary)
+                .padding(DS.Space.panel)
         }
     }
 }
 
-/// Settings, embedded both as a sidebar page in the main window and — for the standard
-/// ⌘, shortcut — its own window. Each section is its own collapsible card (background,
-/// border, tappable header) rather than a flat run of rows, so a screen with this many
-/// sections stays scannable instead of blurring into one long list.
+/// The separate ⌘, window: the same four pages, one under the other.
 struct SettingsPageView: View {
     @Bindable var controller: DictationController
-    @State private var settings = Settings.shared
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: DS.Space.base) {
-                CollapsibleSection(title: "General", id: "general") {
-                    GeneralSection(settings: settings)
-                }
-                CollapsibleSection(title: "Account", id: "account") {
-                    AccountSection(settings: settings)
-                }
-                CollapsibleSection(title: "Appearance", id: "appearance") {
-                    AppearanceSection(settings: settings)
-                }
-                CollapsibleSection(title: "Dictation", id: "dictation") {
-                    DictationSection(controller: controller, settings: settings)
-                }
-                CollapsibleSection(title: "Model", id: "model") {
-                    ModelSection(settings: settings)
-                }
-                CollapsibleSection(title: "Speech Recognition", id: "speechRecognition") {
-                    SpeechRecognitionSection(settings: settings)
-                }
-                CollapsibleSection(title: "Transcription", id: "transcription") {
-                    TranscriptionSection(settings: settings)
-                }
-                CollapsibleSection(title: "Audio", id: "audio") {
-                    AudioSection(settings: settings)
-                }
-                CollapsibleSection(title: "Cleanup", id: "cleanup") {
-                    CleanupSection(settings: settings)
-                }
-                CollapsibleSection(title: "History", id: "history") {
-                    HistorySection(settings: settings)
-                }
-                CollapsibleSection(title: "About", id: "about") {
-                    AboutSection(settings: settings)
+            VStack(alignment: .leading, spacing: DS.Space.section) {
+                ForEach(SettingsSection.allCases) { section in
+                    VStack(alignment: .leading, spacing: DS.Space.base) {
+                        Text(section.title)
+                            .font(DS.Font.pageTitle)
+                            .foregroundStyle(DS.Color.textPrimary)
+                        SettingsSectionContent(controller: controller, section: section) {
+                            AppRouter.shared.showDictionary = true
+                            openWindow(id: "main")
+                        }
+                    }
                 }
             }
             .padding(DS.Space.panel)
@@ -141,60 +121,7 @@ struct SettingsWindow: View {
 
 // MARK: - Shared row scaffolding
 
-/// A collapsible, highlighted card for one settings section — background, border, and a
-/// tappable header (title + chevron) that toggles the body. Expansion state persists per
-/// section across launches (`@AppStorage`), defaulting to expanded so nothing looks hidden the
-/// first time someone opens Settings.
-private struct CollapsibleSection<Content: View>: View {
-    let title: String
-    @ViewBuilder var content: Content
-    @AppStorage private var isExpanded: Bool
-
-    init(title: String, id: String, @ViewBuilder content: () -> Content) {
-        self.title = title
-        self.content = content()
-        self._isExpanded = AppStorage(wrappedValue: true, "settingsSectionExpanded.\(id)")
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                withAnimation(DS.Motion.fast) { isExpanded.toggle() }
-            } label: {
-                HStack(spacing: DS.Space.snug) {
-                    Text(title.uppercased())
-                        .font(DS.Font.sectionHeader)
-                        .foregroundStyle(DS.Color.textPrimary)
-                    Spacer(minLength: DS.Space.roomy)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(DS.Color.textSecondary)
-                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                }
-                .padding(.horizontal, DS.Space.base)
-                .frame(height: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            if isExpanded {
-                CardDivider()
-                VStack(alignment: .leading, spacing: 0) {
-                    content
-                }
-            }
-        }
-        .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.card))
-        .overlay(
-            RoundedRectangle(cornerRadius: DS.Radius.card)
-                .strokeBorder(DS.Color.border, lineWidth: DS.Border.hairline)
-        )
-    }
-}
-
-/// Same card chrome as `CollapsibleSection` but always open and without the tappable
-/// header — used where navigation (the sidebar) already identifies the section, so
-/// collapsing it would just hide the thing you came here to see.
+/// A titled, bordered card holding a few related rows.
 private struct SettingsCard<Content: View>: View {
     let title: String
     @ViewBuilder var content: Content
@@ -277,39 +204,138 @@ private struct ToggleRow: View {
     }
 }
 
-// MARK: - General
+// MARK: - Simple
 
-private struct GeneralSection: View {
+private struct SimpleSection: View {
+    @Bindable var settings: Settings
+    let openDictionary: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: DS.Space.roomy) {
+            ForEach(SpeechPreset.allCases, id: \.self) { preset in
+                PresetButton(preset: preset, isSelected: settings.preset == preset) {
+                    settings.apply(preset)
+                }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .onAppear {
+            if let preset = settings.preset { settings.lastPreset = preset }
+        }
+
+        if settings.preset == nil {
+            customNotice
+        }
+
+        if !ParakeetModels.isDownloaded {
+            Text("Accurate downloads its speech model (about 470 MB) the first time you pick it.")
+                .font(DS.Font.meta)
+                .foregroundStyle(DS.Color.textTertiary)
+        }
+
+        SettingsCard(title: "Your words") { DictionaryLinkRow(open: openDictionary) }
+    }
+
+    private var customNotice: some View {
+        HStack(spacing: DS.Space.roomy) {
+            Text(customMessage)
+                .font(DS.Font.body)
+                .foregroundStyle(DS.Color.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            if let last = settings.lastPreset {
+                Button("Back to \(last.title)") { settings.apply(last) }
+                    .buttonStyle(.plain)
+                    .font(DS.Font.button)
+                    .foregroundStyle(DS.Color.primary)
+            }
+        }
+        .padding(DS.Space.roomy)
+        .background(DS.Color.warning.opacity(0.15), in: .rect(cornerRadius: DS.Radius.card))
+    }
+
+    private var customMessage: String {
+        guard let last = settings.lastPreset else {
+            return "Custom. Your current settings match neither Fast nor Accurate."
+        }
+        let changed = settings.presetValues.differences(from: last.values).joined(separator: ", ")
+        return "Custom. You changed \(changed) in Advanced."
+    }
+}
+
+private struct PresetButton: View {
+    let preset: SpeechPreset
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: DS.Space.snug) {
+                HStack {
+                    Text(preset.title)
+                        .font(DS.Font.semibold(15))
+                        .foregroundStyle(DS.Color.textPrimary)
+                    Spacer()
+                    Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+                        .foregroundStyle(isSelected ? DS.Color.primary : DS.Color.textTertiary)
+                }
+                Text(preset.summary)
+                    .font(DS.Font.body)
+                    .foregroundStyle(DS.Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(preset.typicalWait)
+                    .font(DS.Font.bold(24))
+                    .foregroundStyle(DS.Color.textPrimary)
+                Text("typical wait after you release the key")
+                    .font(DS.Font.meta)
+                    .foregroundStyle(DS.Color.textTertiary)
+            }
+            .padding(DS.Space.roomy)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .contentShape(Rectangle())
+            .overlay(
+                RoundedRectangle(cornerRadius: DS.Radius.card)
+                    .strokeBorder(isSelected ? DS.Color.primary : DS.Color.border, lineWidth: 2)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+private struct DictionaryLinkRow: View {
+    let open: () -> Void
+
+    var body: some View {
+        SettingsRow(title: "Dictionary") {
+            Button(action: open) {
+                HStack(spacing: DS.Space.tight) {
+                    Text("Open")
+                        .font(DS.Font.value)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                }
+                .foregroundStyle(DS.Color.textSecondary)
+            }
+            .buttonStyle(.plain)
+        }
+        RowSubtitle("Words and replacements. The same list in Fast and Accurate.")
+    }
+}
+
+// MARK: - App
+
+private struct AppSection: View {
     @Bindable var settings: Settings
 
     var body: some View {
         ToggleRow(title: "Launch at Login", isOn: $settings.launchAtLogin)
-    }
-}
+        CardDivider()
 
-// MARK: - Appearance
-
-private struct AppearanceSection: View {
-    @Bindable var settings: Settings
-
-    var body: some View {
-        SettingsRow(title: "Theme") {
-            Menu {
-                ForEach(AppearanceMode.allCases, id: \.self) { mode in
-                    Button(mode.displayName) { settings.appearance = mode }
-                }
-            } label: {
-                HStack(spacing: DS.Space.tight) {
-                    Text(settings.appearance.displayName)
-                        .font(DS.Font.value)
-                        .foregroundStyle(DS.Color.textTertiary)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(DS.Color.textSecondary)
-                }
+        MenuRow(title: "Theme", value: settings.appearance.displayName) {
+            ForEach(AppearanceMode.allCases, id: \.self) { mode in
+                Button(mode.displayName) { settings.appearance = mode }
             }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
         }
     }
 }
@@ -324,7 +350,7 @@ private struct DictationSection: View {
     @State private var isRecording = false
 
     var body: some View {
-        SettingsRow(title: "Transcribe Shortcut") {
+        SettingsRow(title: "Dictation Key") {
             HStack(spacing: DS.Space.snug) {
                 Button {
                     beginRecording()
@@ -342,15 +368,12 @@ private struct DictationSection: View {
                 }
             }
         }
+        RowSubtitle("Escape cancels a recording.")
         CardDivider()
 
-        ToggleRow(title: "Push To Talk", isOn: $settings.pushToTalkEnabled)
-        CardDivider()
-
-        SettingsRow(title: "Cancel Shortcut") {
-            Text("Escape")
-                .font(DS.Font.value)
-                .foregroundStyle(DS.Color.textTertiary)
+        MenuRow(title: "Recording", value: settings.pushToTalkEnabled ? "Hold the key" : "Press to start and stop") {
+            Button("Hold the key") { settings.pushToTalkEnabled = true }
+            Button("Press to start and stop") { settings.pushToTalkEnabled = false }
         }
     }
 
@@ -365,9 +388,9 @@ private struct DictationSection: View {
     }
 }
 
-// MARK: - Speech recognition
+// MARK: - Language
 
-private struct SpeechRecognitionSection: View {
+private struct LanguageSection: View {
     @Bindable var settings: Settings
     @State private var availableLocales: [Locale] = []
 
@@ -419,6 +442,9 @@ private struct SpeechRecognitionSection: View {
                 }
             }
         }
+        if settings.engine == .parakeet {
+            RowSubtitle("Parakeet is English only.")
+        }
         CardDivider()
 
         ToggleRow(title: "Translate to English", isOn: $settings.translateToEnglish)
@@ -432,101 +458,6 @@ private struct SpeechRecognitionSection: View {
 
     private func displayName(for identifier: String) -> String {
         Locale.current.localizedString(forIdentifier: identifier)?.capitalized ?? identifier
-    }
-}
-
-// MARK: - Transcription
-
-private struct TranscriptionSection: View {
-    @Bindable var settings: Settings
-    @State private var store = DictionaryStore.shared
-    @State private var newWord = ""
-    @State private var lastAdded: String?
-
-    var body: some View {
-        ToggleRow(title: "Voice Activity Detection", isOn: $settings.vadEnabled)
-        RowSubtitle(
-            "Filter silence from recordings. Streaming-capable models use a longer VAD "
-                + "tail; disabling VAD records raw audio."
-        )
-        CardDivider()
-
-        ToggleRow(title: "Polish Writing", isOn: $settings.polishWriting)
-        RowSubtitle(
-            "Fixes grammar and run-on sentences and tightens phrasing, keeping your meaning "
-                + "and voice. Needs Smart Cleanup. Turn off for punctuation-only cleanup."
-        )
-        CardDivider()
-
-        ToggleRow(title: "Remove Filler Words", isOn: $settings.removeFillerWords)
-        RowSubtitle("Removes common hesitation words from transcriptions. Turn off to keep them.")
-        CardDivider()
-
-        ToggleRow(title: "Learn From Corrections", isOn: $settings.learnFromCorrectionsEnabled)
-        RowSubtitle(
-            "After Shush types something, watch briefly for you fixing a word by hand and "
-                + "offer to save it as a dictionary correction. Off by default — this reads "
-                + "text from whatever app you're typing in right after dictation."
-        )
-        CardDivider()
-
-        VStack(alignment: .leading, spacing: DS.Space.tight) {
-            Text("Custom Words")
-                .font(DS.Font.label)
-                .foregroundStyle(DS.Color.textPrimary)
-            Text(
-                "Help supported models recognize names and specialized terms. Fuzzy "
-                    + "correction is currently limited to words using A–Z and numbers."
-            )
-            .font(DS.Font.meta)
-            .foregroundStyle(DS.Color.textTertiary)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.horizontal, DS.Space.base)
-        .padding(.top, DS.Space.base)
-
-        HStack(spacing: DS.Space.snug) {
-            TextField("Add a word", text: $newWord)
-                .textFieldStyle(.plain)
-                .font(DS.Font.body)
-                .foregroundStyle(DS.Color.textPrimary)
-                .padding(.horizontal, DS.Space.base)
-                .frame(height: 32)
-                .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.control))
-                .overlay(
-                    RoundedRectangle(cornerRadius: DS.Radius.control)
-                        .strokeBorder(DS.Color.border, lineWidth: DS.Border.hairline)
-                )
-                .onSubmit(addWord)
-
-            Button("Add", action: addWord)
-                .buttonStyle(.plain)
-                .padding(.horizontal, DS.Space.roomy)
-                .frame(height: 32)
-                .background(DS.Color.surfaceSecondary, in: .rect(cornerRadius: DS.Radius.control))
-                .foregroundStyle(DS.Color.textPrimary)
-                .disabled(newWord.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
-        .padding(.horizontal, DS.Space.base)
-        .padding(.vertical, DS.Space.base)
-
-        if let lastAdded {
-            Text("Saved “\(lastAdded)” · \(store.entries.count) in dictionary")
-                .font(DS.Font.meta)
-                .foregroundStyle(DS.Color.primary)
-                .padding(.horizontal, DS.Space.base)
-                .padding(.bottom, DS.Space.base)
-        }
-    }
-
-    private func addWord() {
-        let word = newWord.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !word.isEmpty else { return }
-        if !store.entries.contains(where: { $0.kind == .term && $0.write.caseInsensitiveCompare(word) == .orderedSame }) {
-            store.add(.term(word))
-        }
-        newWord = ""
-        lastAdded = word
     }
 }
 
@@ -577,39 +508,48 @@ private struct AudioSection: View {
     }
 }
 
-// MARK: - Model
+// MARK: - Speed and accuracy
 
-private struct ModelSection: View {
+private struct SpeedSection: View {
     @Bindable var settings: Settings
 
+    private var cleanupName: String {
+        if !settings.cleanupEnabled { return "Off" }
+        return settings.smartCleanup ? "Smart (AI)" : "Basic"
+    }
+
     var body: some View {
-        SettingsRow(title: "Speech Engine") {
-            Menu {
-                ForEach(SpeechEngineChoice.allCases, id: \.self) { choice in
-                    Button(choice.displayName) { settings.engine = choice }
-                }
-            } label: {
-                HStack(spacing: DS.Space.tight) {
-                    Text(settings.engine.displayName).font(DS.Font.value).foregroundStyle(DS.Color.textTertiary)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(DS.Color.textSecondary)
-                }
+        MenuRow(title: "Speech Engine", value: settings.engine.displayName) {
+            ForEach(SpeechEngineChoice.allCases, id: \.self) { choice in
+                Button(choice.displayName) { settings.engine = choice }
             }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
         }
+        RowSubtitle(modelNote(settings.engine))
         CardDivider()
 
-        HStack {
-            Text(modelNote(settings.engine))
-                .font(DS.Font.meta)
-                .foregroundStyle(DS.Color.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+        MenuRow(title: "Cleanup", value: cleanupName) {
+            Button("Smart (AI)") {
+                settings.cleanupEnabled = true
+                settings.smartCleanup = true
+            }
+            .disabled(!FoundationModelFormatter.isAvailable)
+            Button("Basic") {
+                settings.cleanupEnabled = true
+                settings.smartCleanup = false
+            }
+            Button("Off") { settings.cleanupEnabled = false }
         }
-        .padding(.horizontal, DS.Space.base)
-        .padding(.vertical, DS.Space.base)
+        RowSubtitle(
+            FoundationModelFormatter.unavailableReason
+                ?? "Smart uses Apple Intelligence on this Mac. Basic uses fixed rules. The dictionary runs either way."
+        )
+        CardDivider()
+
+        ToggleRow(title: "Remove Filler Words", isOn: $settings.removeFillerWords)
+        CardDivider()
+
+        ToggleRow(title: "Skip Silence", isOn: $settings.vadEnabled)
+        RowSubtitle("Filters silence out of recordings.")
     }
 
     private func modelNote(_ choice: SpeechEngineChoice) -> String {
@@ -621,9 +561,25 @@ private struct ModelSection: View {
     }
 }
 
-// MARK: - Cleanup
+// MARK: - Writing
 
-private struct CleanupSection: View {
+private struct WritingSection: View {
+    @Bindable var settings: Settings
+
+    var body: some View {
+        ToggleRow(title: "Polish Writing", isOn: $settings.polishWriting)
+        RowSubtitle("Fixes grammar and tightens phrasing. It may reword you. Needs Smart cleanup.")
+        CardDivider()
+
+        ToggleRow(title: "Learn From Corrections", isOn: $settings.learnFromCorrectionsEnabled)
+        RowSubtitle(
+            "After Shush types something, watch briefly for you fixing a word by hand and "
+                + "offer to save it. This reads text from the app you dictated into."
+        )
+    }
+}
+
+private struct OtherAppsSection: View {
     @Bindable var settings: Settings
 
     var body: some View {
@@ -631,28 +587,6 @@ private struct CleanupSection: View {
         RowSubtitle(
             "Shows a Shush button after you select text in another app, to rewrite it. "
                 + "Control + Command + R works with this off."
-        )
-        CardDivider()
-
-        ToggleRow(title: "Clean Up Transcripts", isOn: $settings.cleanupEnabled)
-
-        HStack {
-            Text("Strips fillers, fixes spacing and punctuation. The dictionary's corrections run either way.")
-                .font(DS.Font.meta)
-                .foregroundStyle(DS.Color.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, DS.Space.base)
-        .padding(.vertical, DS.Space.base)
-
-        CardDivider()
-
-        ToggleRow(title: "Smart Cleanup (On-Device AI)", isOn: $settings.smartCleanup)
-            .disabled(!FoundationModelFormatter.isAvailable)
-        RowSubtitle(
-            FoundationModelFormatter.unavailableReason
-                ?? "Uses Apple Intelligence on-device to remove pause commas, apply \"sorry\" self-corrections, and rephrase broken speech."
         )
     }
 }
@@ -663,6 +597,14 @@ private struct HistorySection: View {
     @Bindable var settings: Settings
 
     var body: some View {
+        MenuRow(title: "Keep Transcripts For", value: settings.autoDeleteInterval.displayName) {
+            ForEach(AutoDeleteInterval.allCases, id: \.self) { interval in
+                Button(interval.displayName) { settings.autoDeleteInterval = interval }
+            }
+        }
+        RowSubtitle("Only the text is saved, never the audio.")
+        CardDivider()
+
         SettingsRow(title: "History Limit") {
             HStack(spacing: DS.Space.snug) {
                 Stepper(value: $settings.historyLimit, in: 1...1000) {
@@ -676,45 +618,6 @@ private struct HistorySection: View {
                     .foregroundStyle(DS.Color.textTertiary)
             }
         }
-        CardDivider()
-
-        HStack {
-            Text("Maximum number of history entries to keep")
-                .font(DS.Font.meta)
-                .foregroundStyle(DS.Color.textTertiary)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, DS.Space.base)
-        .padding(.bottom, DS.Space.snug)
-        CardDivider()
-
-        SettingsRow(title: "Auto-Delete Recordings") {
-            Menu {
-                ForEach(AutoDeleteInterval.allCases, id: \.self) { interval in
-                    Button(interval.displayName) { settings.autoDeleteInterval = interval }
-                }
-            } label: {
-                HStack(spacing: DS.Space.tight) {
-                    Text(settings.autoDeleteInterval.displayName)
-                        .font(DS.Font.value)
-                        .foregroundStyle(DS.Color.textTertiary)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(DS.Color.textSecondary)
-                }
-            }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
-        }
-
-        HStack {
-            Text("Automatically delete old recordings to save space")
-                .font(DS.Font.meta)
-                .foregroundStyle(DS.Color.textTertiary)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, DS.Space.base)
-        .padding(.vertical, DS.Space.base)
     }
 }
 
@@ -807,7 +710,6 @@ private struct AccountSection: View {
 // MARK: - About
 
 private struct AboutSection: View {
-    @Bindable var settings: Settings
     @State private var showChangelog = false
 
     private var appVersion: String {
@@ -815,82 +717,43 @@ private struct AboutSection: View {
     }
 
     var body: some View {
-        // No localization exists yet — English is the only option, kept here as the slot
-        // this setting will live in once Shush ships more than one language.
-        SettingsRow(title: "Application Language") {
-            Text("English")
-                .font(DS.Font.value)
-                .foregroundStyle(DS.Color.textTertiary)
-        }
-        RowSubtitle("Change the language of the Shush interface")
-        CardDivider()
-
         SettingsRow(title: "Version") {
-            Button {
-                showChangelog = true
-            } label: {
-                HStack(spacing: DS.Space.tight) {
-                    Text("v\(appVersion)")
-                        .font(DS.Font.button)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
-                }
+            Button("v\(appVersion) ›") { showChangelog = true }
+                .buttonStyle(.plain)
+                .font(DS.Font.button)
                 .foregroundStyle(DS.Color.primary)
-                .padding(.horizontal, DS.Space.base)
-                .frame(height: 28)
-                .background(DS.Color.primaryLight, in: .rect(cornerRadius: DS.Radius.pill))
-            }
-            .buttonStyle(.plain)
-            .sheet(isPresented: $showChangelog) {
-                ChangelogSheet(currentVersion: appVersion)
-            }
+                .help("View the changelog")
+                .sheet(isPresented: $showChangelog) {
+                    ChangelogSheet(currentVersion: appVersion)
+                }
         }
-        RowSubtitle("Current version of Shush — click to view changelog")
         CardDivider()
 
         SettingsRow(title: "Website") {
-            Button {
+            Button("Visit website") {
                 NSWorkspace.shared.open(URL(string: "https://www.tamersolieman.com")!)
-            } label: {
-                Text("Visit Website")
-                    .font(DS.Font.button)
-                    .foregroundStyle(DS.Color.textPrimary)
-                    .padding(.horizontal, DS.Space.roomy)
-                    .frame(height: 32)
-                    .background(DS.Color.surfaceSecondary, in: .rect(cornerRadius: DS.Radius.pill))
             }
             .buttonStyle(.plain)
+            .font(DS.Font.button)
+            .foregroundStyle(DS.Color.primary)
         }
-        RowSubtitle("Visit the Shush website")
         CardDivider()
 
-        SettingsRow(title: "Grammar checker") {
-            Text("Harper")
+        SettingsRow(title: "App Data Folder") {
+            Button("Open") { NSWorkspace.shared.activateFileViewerSelecting([RunLog.directory]) }
+                .buttonStyle(.plain)
+                .font(DS.Font.button)
+                .foregroundStyle(DS.Color.primary)
+                .help(RunLog.directory.path)
+        }
+        CardDivider()
+
+        SettingsRow(title: "Grammar Checker") {
+            Text("Harper (Apache 2.0)")
                 .font(DS.Font.value)
                 .foregroundStyle(DS.Color.textTertiary)
         }
-        RowSubtitle("By Automattic, under the Apache 2.0 licence included in the app")
-        CardDivider()
-
-        DirectoryRow(
-            title: "App Data Directory",
-            subtitle: "Location where Shush stores its data",
-            path: RunLog.directory.path
-        ) {
-            NSWorkspace.shared.activateFileViewerSelecting([RunLog.directory])
-        }
-        CardDivider()
-
-        // Shush logs through the unified logging system rather than plain files, so there's
-        // no directory to open — Console is the equivalent "Open" destination, prefiltered
-        // to Shush's own subsystem.
-        DirectoryRow(
-            title: "Log Directory",
-            subtitle: "Shush logs to Console, not a file — no on-disk log directory",
-            path: "log stream --predicate 'subsystem == \"ai.pivotstudio.shush\"'"
-        ) {
-            NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Console.app"))
-        }
+        RowSubtitle("By Automattic. The licence is included in the app.")
     }
 }
 
@@ -1064,50 +927,6 @@ private struct RowSubtitle: View {
                 .font(DS.Font.meta)
                 .foregroundStyle(isError ? DS.Color.danger : DS.Color.textTertiary)
             Spacer(minLength: 0)
-        }
-        .padding(.horizontal, DS.Space.base)
-        .padding(.bottom, DS.Space.base)
-    }
-}
-
-private struct DirectoryRow: View {
-    let title: String
-    let subtitle: String
-    let path: String
-    let action: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.tight) {
-            Text(title)
-                .font(DS.Font.label)
-                .foregroundStyle(DS.Color.textPrimary)
-            Text(subtitle)
-                .font(DS.Font.meta)
-                .foregroundStyle(DS.Color.textTertiary)
-        }
-        .padding(.horizontal, DS.Space.base)
-        .padding(.top, DS.Space.base)
-
-        HStack(spacing: DS.Space.snug) {
-            Text(path)
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(DS.Color.textSecondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, DS.Space.base)
-                .frame(height: 36)
-                .background(DS.Color.surfaceSecondary, in: .rect(cornerRadius: DS.Radius.control))
-
-            Button(action: action) {
-                Text("Open")
-                    .font(DS.Font.button)
-                    .foregroundStyle(DS.Color.textPrimary)
-                    .padding(.horizontal, DS.Space.roomy)
-                    .frame(height: 32)
-                    .background(DS.Color.surfaceSecondary, in: .rect(cornerRadius: DS.Radius.pill))
-            }
-            .buttonStyle(.plain)
         }
         .padding(.horizontal, DS.Space.base)
         .padding(.bottom, DS.Space.base)
