@@ -61,7 +61,11 @@ public struct DictionaryCorrector: Sendable {
     /// Applies every rule in order.
     ///
     /// - Returns: the rewritten text, plus one `AppliedCorrection` per rule that fired.
-    public func apply(to text: String) -> (text: String, applied: [AppliedCorrection]) {
+    /// - Parameter skipping: correct spellings already written by an earlier pass, so a second
+    ///   pass can't expand them again ("Claude" → "Claude Code" → "Claude Code Code").
+    public func apply(
+        to text: String, skipping: Set<String> = []
+    ) -> (text: String, applied: [AppliedCorrection]) {
         guard !rules.isEmpty, !text.isEmpty else { return (text, []) }
 
         // Normalize to NFC before matching. macOS hands back decomposed (NFC vs NFD) strings
@@ -72,7 +76,7 @@ public struct DictionaryCorrector: Sendable {
         var result = text.precomposedStringWithCanonicalMapping
         var applied: [AppliedCorrection] = []
 
-        for rule in rules {
+        for rule in rules where !skipping.contains(rule.replacement.replacingOccurrences(of: "\\", with: "")) {
             let range = NSRange(result.startIndex..., in: result)
             let matches = rule.regex.numberOfMatches(in: result, range: range)
             guard matches > 0 else { continue }

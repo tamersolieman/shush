@@ -322,19 +322,24 @@ final class DictationController {
                 Log.speech.info("snippet · cue expanded")
                 output = snippet.text
             } else {
-                var cleaned = raw
+                // The dictionary reads what the engine heard before cleanup can reword it.
+                let corrector = DictionaryStore.shared.corrector
+                let (heard, earlyCorrections) = corrector.apply(to: raw)
+                var cleaned = heard
                 if Settings.shared.cleanupEnabled {
                     // Clear self-corrections are settled here, so they hold even when the model
                     // times out or is rejected.
-                    let (corrected, fixes) = SelfCorrector.apply(to: raw)
+                    let (corrected, fixes) = SelfCorrector.apply(to: heard)
                     if fixes > 0 { Log.speech.notice("self-correction · \(fixes, privacy: .public) applied") }
                     cleaned = await activeFormatter.format(corrected)
                 }
 
-                // The dictionary runs last, and runs regardless of the cleanup setting. Biasing
-                // only raises the odds of the right word; this is the pass that guarantees it,
-                // so it must not be something the user can accidentally switch off.
-                (output, corrections) = DictionaryStore.shared.corrector.apply(to: cleaned)
+                // And again after it, regardless of the cleanup setting, for anything cleanup
+                // brought together. Biasing only raises the odds of the right word; this is what
+                // guarantees it, so it must not be something the user can accidentally switch off.
+                let late = corrector.apply(to: cleaned, skipping: Set(earlyCorrections.map(\.to)))
+                output = late.text
+                corrections = earlyCorrections + late.applied
                 if !corrections.isEmpty {
                     Log.speech.info("dictionary · \(corrections.count, privacy: .public) correction(s) applied")
                 }
