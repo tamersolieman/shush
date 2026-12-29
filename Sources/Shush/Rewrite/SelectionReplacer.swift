@@ -36,7 +36,7 @@ enum SelectionReplacer {
     }
 
     /// Presses ⌘C, reads the result and puts the clipboard back as it was.
-    private static func copiedSelection() async -> String? {
+    static func copiedSelection() async -> String? {
         let pasteboard = NSPasteboard.general
         let saved = pasteboard.pasteboardItems?.map { item in
             item.types.compactMap { type in item.data(forType: type).map { (type, $0) } }

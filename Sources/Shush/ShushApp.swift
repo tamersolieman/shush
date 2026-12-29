@@ -49,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// only hands back a detected correction, it doesn't own any UI.
     private var correctionToast: CorrectionToastPanel?
     private let rewriteService = RewriteService()
+    private let rewriteHotkey = RewriteHotkey()
     private var statusItem: NSStatusItem?
     /// Set by `ShushApp` once the main window's `onAppear` has fired — AppKit code has no
     /// direct access to SwiftUI's `openWindow`/`openSettings` environment actions.
@@ -62,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.regular)
         NSApp.servicesProvider = rewriteService
         NSUpdateDynamicServices()
+        rewriteHotkey.start()
 
         hud = HUDPanel(controller: controller)
         setUpStatusItem()
