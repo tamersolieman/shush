@@ -236,6 +236,9 @@ final class DictationController {
                 }
 
                 self.state = .listening
+                if Settings.shared.cleanupEnabled, let model = self.activeFormatter as? FoundationModelFormatter {
+                    Task { await model.prewarm() }
+                }
                 if Settings.shared.soundEnabled { NSSound(named: "Tink")?.play() }
 
                 self.consumeTask = Task { @MainActor in
@@ -319,9 +322,14 @@ final class DictationController {
                 Log.speech.info("snippet · cue expanded")
                 output = snippet.text
             } else {
-                let cleaned = Settings.shared.cleanupEnabled
-                    ? await activeFormatter.format(raw)
-                    : raw
+                var cleaned = raw
+                if Settings.shared.cleanupEnabled {
+                    // Clear self-corrections are settled here, so they hold even when the model
+                    // times out or is rejected.
+                    let (corrected, fixes) = SelfCorrector.apply(to: raw)
+                    if fixes > 0 { Log.speech.notice("self-correction · \(fixes, privacy: .public) applied") }
+                    cleaned = await activeFormatter.format(corrected)
+                }
 
                 // The dictionary runs last, and runs regardless of the cleanup setting. Biasing
                 // only raises the odds of the right word; this is the pass that guarantees it,

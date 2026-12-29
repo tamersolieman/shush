@@ -28,6 +28,34 @@ struct FoundationModelFormatterTests {
         ))
     }
 
+    @Test("accepts a short apology without failing length ratio")
+    func acceptsShortApology() {
+        #expect(FoundationModelFormatter.isPlausibleCleanup(
+            original: "im sorry i missed your call",
+            cleaned: "I'm sorry I missed your call."
+        ))
+    }
+
+    @Test("treats a number word and its digit as the same word")
+    func acceptsDigitForNumberWord() {
+        #expect(FoundationModelFormatter.isPlausibleCleanup(
+            original: "we need six testers",
+            cleaned: "We need 6 testers."
+        ))
+    }
+
+    @Test("rejects a cleanup that drops 'I think'")
+    func rejectsDroppedHedge() {
+        #expect(!FoundationModelFormatter.isPlausibleCleanup(
+            original: "um so i think we should you know test it again",
+            cleaned: "We should test it again."
+        ))
+        #expect(FoundationModelFormatter.isPlausibleCleanup(
+            original: "um so i think we should you know test it again",
+            cleaned: "So I think we should test it again."
+        ))
+    }
+
     @Test("rejects invented content words")
     func rejectsInventedWords() {
         #expect(!FoundationModelFormatter.isPlausibleCleanup(
