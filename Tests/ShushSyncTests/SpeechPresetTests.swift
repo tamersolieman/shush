@@ -8,9 +8,13 @@ final class SpeechPresetTests: XCTestCase {
         }
     }
 
+    func testNeitherPresetWaitsForAICleanup() {
+        XCTAssertFalse(SpeechPreset.allCases.contains { $0.values.smartCleanup })
+    }
+
     func testAHandChangeIsCustomAndNamed() {
         var values = SpeechPreset.accurate.values
-        values.smartCleanup = false
+        values.smartCleanup = true
 
         XCTAssertNil(SpeechPreset.matching(values))
         XCTAssertEqual(values.differences(from: SpeechPreset.accurate.values), ["Cleanup"])

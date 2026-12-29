@@ -283,10 +283,10 @@ private struct PresetButton: View {
                     .font(DS.Font.body)
                     .foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(preset.targetWait)
+                Text(preset.typicalWait)
                     .font(DS.Font.bold(24))
                     .foregroundStyle(DS.Color.textPrimary)
-                Text("wait after you release the key (target)")
+                Text("typical wait after you release the key")
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.textTertiary)
             }

@@ -74,9 +74,7 @@ final class DictationController {
             ? FoundationModelFormatter(
                 removeFillerWords: removeFillerWords,
                 polish: Settings.shared.polishWriting,
-                terms: DictionaryStore.shared.biasPhrases,
-                timeout: Settings.shared.preset == .accurate
-                    ? SpeechPreset.accurateAITimeout : SpeechPreset.customAITimeout
+                terms: DictionaryStore.shared.biasPhrases
             )
             : RuleBasedFormatter(removeFillerWords: removeFillerWords)
     }
