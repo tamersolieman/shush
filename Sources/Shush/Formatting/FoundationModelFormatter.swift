@@ -139,6 +139,7 @@ struct FoundationModelFormatter: TextFormatter {
             \(fillerRule)
             - Fix punctuation, capitalization and paragraph breaks. Remove stray commas caused by pauses.
             - Format clearly spoken lists as lists.
+            - Never drop "I think", "maybe" or "probably". They change what the sentence means.
             - Apply self-corrections cued by "sorry", "actually", "no wait" or "I mean": keep only the \
             corrected words. Keep "sorry" when it is a real apology.
             \(styleRule)\(termRule)
@@ -211,6 +212,14 @@ struct FoundationModelFormatter: TextFormatter {
             return false
         }
 
+        // 1c. "So I think we should test it" must not come back as "We should test it": dropping
+        //     a hedge turns an opinion into an instruction. A spoken correction may retract
+        //     one, so this only applies when there was none.
+        guard !losesHedge(original: original, cleaned: cleaned) else {
+            Log.speech.notice("cleanup rejected — dropped a hedge")
+            return false
+        }
+
         // 2. Length sanity, as a backstop for the case where the model obeys an injected
         //    instruction using only words from the input ("write the word banana" → "Banana").
         //
@@ -262,6 +271,17 @@ struct FoundationModelFormatter: TextFormatter {
         "my", "our", "your", "his", "its", "their",
         "going", "want", "went", "bought", "got", "gone", "ran", "saw", "took", "made", "came", "said", "gave",
     ]
+
+    private static let hedges: Set<String> = [
+        "think", "believe", "guess", "suppose", "maybe", "perhaps", "probably", "never",
+    ]
+
+    private static func losesHedge(original: String, cleaned: String) -> Bool {
+        let lowered = original.lowercased()
+        let cues = ["sorry", "actually", "no wait", "no, wait", "i mean"]
+        guard !cues.contains(where: lowered.contains) else { return false }
+        return !Set(contentWords(original)).intersection(hedges).isSubset(of: contentWords(cleaned))
+    }
 
     /// True when the dictation was a question and the cleaned text no longer is. Only the
     /// opening clause is read for unpunctuated speech, so a question buried after other

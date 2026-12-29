@@ -44,6 +44,18 @@ struct FoundationModelFormatterTests {
         ))
     }
 
+    @Test("rejects a cleanup that drops 'I think'")
+    func rejectsDroppedHedge() {
+        #expect(!FoundationModelFormatter.isPlausibleCleanup(
+            original: "um so i think we should you know test it again",
+            cleaned: "We should test it again."
+        ))
+        #expect(FoundationModelFormatter.isPlausibleCleanup(
+            original: "um so i think we should you know test it again",
+            cleaned: "So I think we should test it again."
+        ))
+    }
+
     @Test("rejects invented content words")
     func rejectsInventedWords() {
         #expect(!FoundationModelFormatter.isPlausibleCleanup(
