@@ -5,31 +5,24 @@ import FluidAudio
 import Foundation
 import Observation
 
-/// Builds the engine named by the current setting.
+/// Builds the engine for a language: TinyASR for Arabic, else the one named in Settings.
 ///
-/// Deliberately at file scope rather than a static on `DictationController`: the class is
-/// `@MainActor`, which would make a static method main-actor-isolated and therefore
-/// ineligible to be `@Sendable`. Reading the setting per-utterance is what lets the menu's
-/// engine picker take effect on the very next hold instead of needing a restart.
-@Sendable
-func engineForCurrentSetting() -> any TranscriptionEngine {
-    // Always invoked from `beginDictation`, which runs on the main actor.
-    MainActor.assumeIsolated {
-        if Settings.shared.arabicDictation {
-            return TinyASREngine(hints: DictionaryStore.shared.biasPhrases)
-        }
-        switch Settings.shared.engine {
-        case .apple:
-            let language = Settings.shared.speechLanguage
-            return AppleSpeechEngine(locale: language == "auto" ? Locale.current : Locale(identifier: language))
-        case .appleDictionary:
-            let language = Settings.shared.speechLanguage
-            return AppleDictationEngine(locale: language == "auto" ? Locale.current : Locale(identifier: language))
-        case .cohere:
-            let language = Settings.shared.speechLanguage
-            let code = String(language.prefix(2)).lowercased()
-            return CohereEngine(language: CohereAsrConfig.Language(rawValue: code) ?? .english)
-        }
+/// Reading the setting per-utterance is what lets the menu's engine picker take effect on the
+/// very next hold instead of needing a restart.
+@MainActor
+func engineForCurrentSetting(_ language: DictationLanguage) -> any TranscriptionEngine {
+    if language == .arabic {
+        return TinyASREngine(hints: DictionaryStore.shared.biasPhrases)
+    }
+    let chosen = Settings.shared.speechLanguage
+    switch Settings.shared.engine {
+    case .apple:
+        return AppleSpeechEngine(locale: chosen == "auto" ? Locale.current : Locale(identifier: chosen))
+    case .appleDictionary:
+        return AppleDictationEngine(locale: chosen == "auto" ? Locale.current : Locale(identifier: chosen))
+    case .cohere:
+        let code = String(chosen.prefix(2)).lowercased()
+        return CohereEngine(language: CohereAsrConfig.Language(rawValue: code) ?? .english)
     }
 }
 
@@ -41,15 +34,13 @@ final class DictationController {
         case starting
         case listening
         case finishing
-        /// The Arabic model is arriving, as a percentage.
-        case downloading(Int)
         /// Something to read in the HUD while nothing is being recorded.
         case notice(String)
         case error(String)
 
         var isActive: Bool {
             switch self {
-            case .starting, .listening, .finishing, .downloading: true
+            case .starting, .listening, .finishing: true
             case .idle, .notice, .error: false
             }
         }
@@ -68,8 +59,13 @@ final class DictationController {
     }
 
     private(set) var state: State = .idle
-    /// Whether the current recording is Arabic, fixed when it starts.
-    private(set) var isArabic = false
+    /// The language of the current recording. It can change while the key is held.
+    private(set) var language: DictationLanguage = .english
+    var isArabic: Bool { language == .arabic }
+    /// How much of the Arabic model has arrived, as a percentage, while it is downloading.
+    private(set) var arabicDownload: Int?
+    /// Said once the current recording is over.
+    private var pendingNotice: String?
     private var downloadTask: Task<Void, Never>?
     /// Live transcript, updated as the engine revises it. Drives the HUD.
     private(set) var transcript = ""
@@ -81,7 +77,7 @@ final class DictationController {
     /// Escape, watched only while a recording is active — a passive observer, so it never
     /// swallows Escape presses that belong to whatever app has focus.
     private var cancelMonitor: Any?
-    private let makeEngine: @Sendable () -> any TranscriptionEngine
+    private let makeEngine: DictationSession.EngineMaker
 
     /// Told about "When it fits" replacements after the text is typed, so they can be taken back.
     var onFitChanges: ((FitNotice) -> Void)?
@@ -102,10 +98,8 @@ final class DictationController {
             : RuleBasedFormatter(removeFillerWords: removeFillerWords)
     }
 
-    private var engine: (any TranscriptionEngine)?
+    private var session: DictationSession?
     private var consumeTask: Task<Void, Never>?
-    private var feedTask: Task<Void, Never>?
-    private var audioContinuation: AsyncStream<AudioChunk>.Continuation?
 
     /// Timestamps for the dashboard: when the key went down, and when it came up.
     private var holdStarted: Date?
@@ -119,7 +113,7 @@ final class DictationController {
 
     init(
         formatter: (any TextFormatter)? = nil,
-        makeEngine: @escaping @Sendable () -> any TranscriptionEngine = engineForCurrentSetting
+        makeEngine: @escaping DictationSession.EngineMaker = engineForCurrentSetting
     ) {
         self.formatter = formatter
         self.makeEngine = makeEngine
@@ -148,6 +142,7 @@ final class DictationController {
             guard let self, Settings.shared.pushToTalkEnabled else { return }
             self.endDictation()
         }
+        hotkey.onSpace = { [weak self] in self?.toggleLanguage() ?? false }
         installCancelMonitor()
         return hotkey.start()
     }
@@ -155,6 +150,10 @@ final class DictationController {
     func deactivate() {
         hotkey.stop()
         removeCancelMonitor()
+        downloadTask?.cancel()
+        downloadTask = nil
+        arabicDownload = nil
+        pendingNotice = nil
         cancelDictation()
     }
 
@@ -169,11 +168,7 @@ final class DictationController {
         guard cancelMonitor == nil else { return }
         cancelMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard event.keyCode == 53 /* Escape */ else { return }
-            Task { @MainActor in
-                // Escape meant for another app should not stop a download.
-                if case .downloading = self?.state { return }
-                self?.cancelCurrentRecording()
-            }
+            Task { @MainActor in self?.cancelCurrentRecording() }
         }
     }
 
@@ -203,21 +198,42 @@ final class DictationController {
 
     // MARK: - Dictation
 
+    /// Switches between English and Arabic during a recording: the HUD button, or Space while
+    /// the key is held. The choice is kept for the next dictation.
+    ///
+    /// - Returns: `false` when there is no recording to switch.
+    @discardableResult
+    func toggleLanguage() -> Bool {
+        guard state == .starting || state == .listening, let session else { return false }
+        if !isArabic && !ArabicModel.isInstalled() {
+            // English carries on while the model arrives.
+            downloadArabicModel()
+            return true
+        }
+        language = isArabic ? .english : .arabic
+        Settings.shared.arabicDictation = isArabic
+        transcript = ""
+        session.use(language)
+        return true
+    }
+
     private func beginDictation() {
         guard state.acceptsNewRecording else { return }
-        isArabic = Settings.shared.arabicDictation
+        language = Settings.shared.arabicDictation ? .arabic : .english
         if isArabic && !ArabicModel.isInstalled() {
+            language = .english
             downloadArabicModel()
-            return
         }
         state = .starting
         transcript = ""
         holdStarted = Date()
-        engineName = isArabic ? "TinyASR (Arabic)" : Settings.shared.engine.displayName
 
         if Settings.shared.muteWhileRecording {
             mutedForRecording = SystemAudio.setOutputMuted(true)
         }
+
+        let session = DictationSession(language: language, makeEngine: makeEngine)
+        self.session = session
 
         Task { @MainActor in
             do {
@@ -226,26 +242,12 @@ final class DictationController {
                     return
                 }
 
-                let engine = makeEngine()
-                self.engine = engine
+                let format = try await session.start()
 
-                let chunks = try await engine.start()
-
-                guard let format = await engine.preferredInputFormat() else {
-                    throw TranscriptionError.noAudioFormat
-                }
-
-                // Audio must reach the engine in capture order. A stream plus a single
-                // draining task guarantees that; spawning a Task per buffer would not.
-                let (audioStream, audioContinuation) = AsyncStream<AudioChunk>.makeStream(
-                    bufferingPolicy: .bufferingNewest(64)
-                )
-                self.audioContinuation = audioContinuation
-
-                self.feedTask = Task.detached(priority: .userInitiated) {
-                    for await chunk in audioStream {
-                        await engine.feed(chunk)
-                    }
+                // Bail out if the user already let go while we were spinning up.
+                guard self.session === session, case .starting = self.state else {
+                    session.cancel()
+                    return
                 }
 
                 let microphoneDeviceID = Settings.shared.microphoneDeviceID
@@ -254,23 +256,15 @@ final class DictationController {
                 try capture.start(
                     outputFormat: format,
                     microphoneDeviceID: microphoneDeviceID,
-                    // TinyASR finds the speech itself; cutting silence first can clip
-                    // quiet opening words.
-                    vadEnabled: Settings.shared.vadEnabled && !self.isArabic,
+                    vadEnabled: Settings.shared.vadEnabled,
                     vadTailSeconds: Settings.shared.engine.silenceTail,
                     onBuffer: { chunk in
-                        audioContinuation.yield(chunk)
+                        session.feed(chunk)
                     },
                     onLevel: { [weak self] level in
                         Task { @MainActor in self?.updateLevel(level) }
                     }
                 )
-
-                // Bail out if the user already let go while we were spinning up.
-                guard case .starting = self.state else {
-                    await self.teardown()
-                    return
-                }
 
                 self.state = .listening
                 if Settings.shared.cleanupEnabled, !self.isArabic, let model = self.activeFormatter as? FoundationModelFormatter {
@@ -280,14 +274,15 @@ final class DictationController {
 
                 self.consumeTask = Task { @MainActor in
                     do {
-                        for try await chunk in chunks {
-                            self.transcript = chunk.text
+                        for try await update in session.updates where update.language == self.language {
+                            self.transcript = update.text
                         }
                     } catch {
                         self.fail(error.localizedDescription)
                     }
                 }
             } catch {
+                guard self.session === session else { return }
                 self.fail(error.localizedDescription)
             }
         }
@@ -299,8 +294,11 @@ final class DictationController {
         // it and pasting the same utterance twice. The window is wide: a batch engine transcribes
         // inside `finish()`, and smart cleanup adds up to 4s on top.
         guard state.isActive, state != .finishing else { return }
-        // Letting go of the key leaves the download running.
-        if case .downloading = state { return }
+        // Let go before anything was captured.
+        if state == .starting {
+            cancelDictation()
+            return
+        }
         state = .finishing
         capture.stop()
         level = 0
@@ -308,11 +306,6 @@ final class DictationController {
         unmuteIfNeeded()
 
         Task { @MainActor in
-            // Drain every captured buffer into the engine before asking it to finalize,
-            // or the tail of the utterance gets dropped.
-            audioContinuation?.finish()
-            audioContinuation = nil
-
             // A wedged engine call (native model code stuck, `finalizeAndFinishThroughEndOfInput`
             // never returning) used to leave `state` parked at `.finishing` forever — the HUD
             // stuck on "Transcribing…" and every further hold a no-op, since `endDictation`
@@ -324,7 +317,7 @@ final class DictationController {
                 // region-isolation-checker bug ("pattern the checker does not understand").
                 // Routing through a plain `Task { @MainActor in }.value` from a non-isolated
                 // addTask closure sidesteps it.
-                group.addTask { await Task { @MainActor in await self.drainFeedFinishAndConsume() }.value }
+                group.addTask { await Task { @MainActor in await self.finishSession() }.value }
                 group.addTask {
                     try? await Task.sleep(for: .seconds(30))
                     return nil
@@ -334,9 +327,9 @@ final class DictationController {
                 return first
             }
 
-            feedTask = nil
             consumeTask = nil
-            engine = nil
+            session = nil
+            engineName = isArabic ? "TinyASR (Arabic)" : Settings.shared.engine.displayName
 
             guard outcome != nil else {
                 Log.speech.error("dictation finalize timed out after 30s — resetting to idle")
@@ -345,10 +338,9 @@ final class DictationController {
             }
 
             // Words made up from room noise are not typed.
-            let raw = capture.heardOnlySilence ? "" : transcript
+            let raw = capture.heardOnlySilence && !isArabic ? "" : transcript
             guard !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                state = .idle
-                transcript = ""
+                becomeIdle()
                 return
             }
 
@@ -420,29 +412,31 @@ final class DictationController {
             }
             if Settings.shared.soundEnabled { NSSound(named: "Pop")?.play() }
 
-            state = .idle
-            transcript = ""
+            becomeIdle()
         }
     }
 
-    /// Fetches the Arabic model, showing progress in the HUD. Nothing is recorded meanwhile.
+    /// Fetches the Arabic model. Dictating in English works meanwhile.
     private func downloadArabicModel() {
-        state = .downloading(0)
+        guard downloadTask == nil else { return }
+        arabicDownload = 0
         downloadTask = Task { @MainActor in
+            var notice = "Arabic is ready. Tap Space while holding your key to switch."
             do {
                 try await ArabicModel.install { fraction in
                     Task { @MainActor in
-                        guard case .downloading = self.state else { return }
-                        self.state = .downloading(Int(fraction * 100))
+                        guard self.arabicDownload != nil else { return }
+                        self.arabicDownload = Int(fraction * 100)
                     }
                 }
-                guard !Task.isCancelled else { return }
-                show(notice: "Arabic is ready. Hold your key and speak.")
             } catch {
-                guard !Task.isCancelled else { return }
                 Log.speech.error("Arabic model download failed: \(error.localizedDescription, privacy: .public)")
-                show(notice: "Couldn’t get the Arabic model. Check your connection and try again.")
+                notice = "Couldn’t get the Arabic model. Check your connection and try again."
             }
+            guard !Task.isCancelled else { return }
+            downloadTask = nil
+            arabicDownload = nil
+            if state.acceptsNewRecording { show(notice: notice) } else { pendingNotice = notice }
         }
     }
 
@@ -454,70 +448,29 @@ final class DictationController {
         }
     }
 
-    private func cancelDictation() {
-        downloadTask?.cancel()
-        downloadTask = nil
-        capture.stop()
-        unmuteIfNeeded()
-        audioContinuation?.finish()
-        audioContinuation = nil
-        feedTask?.cancel()
-        feedTask = nil
-        consumeTask?.cancel()
-        consumeTask = nil
-
-        let engine = self.engine
-        self.engine = nil
-        Task { await engine?.finish() }
-
+    private func becomeIdle() {
         state = .idle
         transcript = ""
-        level = 0
+        if let notice = pendingNotice {
+            pendingNotice = nil
+            show(notice: notice)
+        }
     }
 
-    private func teardown() async {
+    private func cancelDictation() {
         capture.stop()
-        audioContinuation?.finish()
-        audioContinuation = nil
-
-        // Same wedged-engine risk as `endDictation`'s finalize race — bound the wait so an
-        // early release during startup can't strand `state` at `.finishing` either.
-        let finished: Bool? = await withTaskGroup(of: Bool?.self) { group in
-            group.addTask { await Task { @MainActor in await self.drainFeedAndFinish() }.value }
-            group.addTask {
-                try? await Task.sleep(for: .seconds(30))
-                return nil
-            }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
-        }
-        if finished == nil {
-            Log.speech.error("dictation teardown timed out after 30s — resetting to idle")
-        }
-
-        feedTask = nil
-        engine = nil
+        unmuteIfNeeded()
         consumeTask?.cancel()
         consumeTask = nil
-        state = .idle
+        session?.cancel()
+        session = nil
+        level = 0
+        becomeIdle()
     }
 
-    /// The `.finishing`-tail work shared by `endDictation` and `teardown`, factored out so
-    /// each can race it against a timeout — a bare `TaskGroup.addTask { @MainActor in ... }`
-    /// closure that both awaits actor calls *and* mutates `self` in the same body trips a
-    /// Swift region-isolation-checker bug ("pattern the checker does not understand"), so the
-    /// work has to live in its own method and the child task just calls it.
-    private func drainFeedFinishAndConsume() async -> Bool {
-        await feedTask?.value
-        await engine?.finish()
+    private func finishSession() async -> Bool {
+        await session?.finish()
         await consumeTask?.value
-        return true
-    }
-
-    private func drainFeedAndFinish() async -> Bool {
-        _ = await feedTask?.value
-        await engine?.finish()
         return true
     }
 
@@ -565,11 +518,8 @@ final class DictationController {
     private func fail(_ message: String) {
         Log.app.error("\(message)")
         capture.stop()
-        audioContinuation?.finish()
-        audioContinuation = nil
-        feedTask?.cancel()
-        feedTask = nil
-        engine = nil
+        session?.cancel()
+        session = nil
         consumeTask?.cancel()
         consumeTask = nil
         state = .error(message)
@@ -577,7 +527,7 @@ final class DictationController {
 
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(3))
-            if case .error = state { state = .idle }
+            if case .error = state { becomeIdle() }
         }
     }
 }

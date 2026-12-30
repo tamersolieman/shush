@@ -158,6 +158,15 @@ actor TinyASREngine: TranscriptionEngine {
         samples = []
     }
 
+    /// Ends without the second pass, whose text nobody would read.
+    func discard() async {
+        if let session { tinyasr_session_free(session) }
+        session = nil
+        continuation?.finish()
+        continuation = nil
+        samples = []
+    }
+
     private func secondPass() -> String? {
         guard let models, !samples.isEmpty else { return nil }
         var error = [CChar](repeating: 0, count: 512)

@@ -123,3 +123,64 @@ final class TinyASREngineTests: XCTestCase {
         }
     }
 }
+
+/// Runs only when asked, like the test above: switching part way through real audio gives
+/// the same text as Arabic from the start.
+final class ArabicSwitchTests: XCTestCase {
+    func testSwitchingPartWayKeepsEveryWord() async throws {
+        guard let folder = ProcessInfo.processInfo.environment["SHUSH_ARABIC_AUDIO"] else {
+            throw XCTSkip("set SHUSH_ARABIC_AUDIO to a folder of WAV files")
+        }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("shush-arabic-test")
+        try await ArabicModel.install(in: directory) { _ in }
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder)
+            .filter { $0.hasSuffix(".wav") }.sorted()
+
+        for name in names {
+            let url = URL(fileURLWithPath: folder).appendingPathComponent(name)
+            func run(from first: DictationLanguage) async throws -> String {
+                let session = DictationSession(language: first) { language in
+                    if language == .arabic { return TinyASREngine(hints: [], directory: directory) }
+                    return SilentEngine()
+                }
+                let format = try await session.start()
+                let file = try AVAudioFile(
+                    forReading: url, commonFormat: format.commonFormat, interleaved: format.isInterleaved)
+                while file.framePosition < file.length {
+                    let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 1600)!
+                    try file.read(into: buffer)
+                    session.feed(AudioChunk(buffer: buffer))
+                    if first == .english && file.framePosition >= file.length / 2 { session.use(.arabic) }
+                }
+                await session.finish()
+                var text = ""
+                for try await update in session.updates { text = update.text }
+                return text
+            }
+            let straight = try await run(from: .arabic)
+            let switched = try await run(from: .english)
+            XCTAssertEqual(switched, straight, name)
+        }
+    }
+}
+
+/// Stands in for an English engine, which takes 16-bit audio.
+private actor SilentEngine: TranscriptionEngine {
+    private var continuation: AsyncThrowingStream<TranscriptionChunk, Error>.Continuation?
+
+    func preferredInputFormat() async -> AVAudioFormat? {
+        AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16_000, channels: 1, interleaved: false)
+    }
+
+    func start() async throws -> AsyncThrowingStream<TranscriptionChunk, Error> {
+        let (stream, continuation) = AsyncThrowingStream<TranscriptionChunk, Error>.makeStream()
+        self.continuation = continuation
+        return stream
+    }
+
+    func feed(_ chunk: AudioChunk) async {}
+
+    func finish() async {
+        continuation?.finish()
+    }
+}
