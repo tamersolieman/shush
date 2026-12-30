@@ -9,7 +9,10 @@ import Foundation
 /// - the same opening word: "at three, sorry, at 4:30", "to Ahmed, sorry, to Ali";
 /// - the same ending: "12 open tickets, sorry, 15 open tickets", "the marketing team, sorry, the sales team";
 /// - two names the user has in their dictionary: "Ahmed, sorry, Ali".
-/// Longer retractions are left to the cleanup model. English only.
+/// Longer retractions are left to the cleanup model.
+///
+/// Arabic follows the same idea with fewer shapes: a time, number or day said again after "قصدي",
+/// "لأ" or "آسف", optionally with the same opening word ("الساعة 3، قصدي الساعة 4").
 public enum SelfCorrector {
     /// Speech engines often write "no wait" as "No, wait." or "No weight.".
     private static let noWait = "no[,.]?[ \\t]+(?:wait|weight)"
@@ -96,6 +99,34 @@ public enum SelfCorrector {
                 ]
             })
 
+    // "قصدي" says it is a correction. "لأ" and "آسف" are everyday words ("ولا لأ"), so they
+    // count only after a pause.
+    private static let arabicMeaning = "(?:قصدي|أقصد|اقصد)"
+    private static let arabicNo = "(?:لأ|لا|آسف|اسف|معلش)"
+    private static let arabicPause = "(?:،|,|…|\\.\\.\\.|\\.|—|–)"
+    private static let arabicCue =
+        "(?:[ \\t]*\(arabicPause)[ \\t]*(?:\(arabicNo)[،,]?[ \\t]+)*(?:\(arabicMeaning)|\(arabicNo))"
+        + "|[ \\t]+(?:\(arabicNo)[،,]?[ \\t]+)?\(arabicMeaning))(?![\\p{L}])[ \\t]*[،,:]?[ \\t]*"
+
+    private static let arabicCount =
+        "(?:واحد|اتنين|تلاتة|ثلاثة|أربعة|اربعة|خمسة|ستة|سبعة|تمانية|ثمانية|تسعة|عشرة|حداشر|اتناشر"
+        + "|تلتاشر|أربعتاشر|خمستاشر|ستاشر|سبعتاشر|تمنتاشر|تسعتاشر|عشرين|تلاتين|أربعين|خمسين|مية|ألف)"
+    private static let arabicNumber =
+        "(?:\\d+(?:[.:,]\\d+)*%?|\(arabicCount)(?:[ \\t]+و\(arabicCount))*)"
+        + "(?:[ \\t]+(?:ونص|ونصف|وربع|وتلت|إلا ربع|الا ربع|الصبح|الضهر|العصر|بالليل))?"
+    private static let arabicDay =
+        "(?:الحد|الأحد|الاتنين|الإثنين|الاثنين|التلات|الثلاثاء|الأربعاء|الأربع|الخميس|الجمعة|السبت"
+        + "|بعد بكرة|بكرة|النهاردة|النهارده)"
+    private static let arabicHead = "(الساعة|يوم|رقم|على|في|مع|من|إلى|الى|لحد)"
+
+    private static let arabicPatterns: [NSRegularExpression] = compile(
+        [arabicNumber, arabicDay].flatMap { kind in
+            [
+                "(?<![\\p{L}\\p{N}])\(arabicHead)[ \\t]+(?<old>\(kind))\(arabicCue)\\1[ \\t]+(?<new>\(kind))\(notAfter)",
+                "(?<![\\p{L}\\p{N}.:,])(?<old>\(kind))\(arabicCue)(?<new>\(kind))\(notAfter)",
+            ]
+        })
+
     /// "Ahmed, sorry, Ali" for names from the dictionary. Without a comma between them, a word
     /// like "to" or "ask" has to show the first name was part of the sentence, not thanked.
     private static func namePatterns(_ names: [String]) -> [NSRegularExpression] {
@@ -118,7 +149,7 @@ public enum SelfCorrector {
         pattern: "[ \\t]*(?:a\\.m\\.|p\\.m\\.|am|pm|o'clock)$", options: [.caseInsensitive])
 
     public static func apply(to text: String, names: [String] = []) -> (text: String, count: Int) {
-        let all = patterns + namePatterns(names)
+        let all = patterns + arabicPatterns + namePatterns(names)
         var result = text
         var count = 0
         // One replacement at a time, so "Monday, sorry, Tuesday, no wait, Friday" resolves fully.

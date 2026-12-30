@@ -355,9 +355,12 @@ final class DictationController {
                 Log.speech.info("snippet · cue expanded")
                 output = snippet.text
             } else if isArabic {
-                // Self-corrections, cleanup, "When it fits" and translation are written for
-                // English, so Arabic gets the dictionary only.
+                // Cleanup, "When it fits" and translation are written for English, so Arabic gets
+                // the dictionary and the self-corrections only.
                 (output, corrections) = DictionaryStore.shared.corrector.apply(to: raw)
+                if Settings.shared.cleanupEnabled {
+                    output = SelfCorrector.apply(to: output).text
+                }
                 if !corrections.isEmpty {
                     Log.speech.info("dictionary · \(corrections.count, privacy: .public) correction(s) applied")
                 }
