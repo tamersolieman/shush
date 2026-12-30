@@ -759,6 +759,12 @@ private struct ReleaseNote: Identifiable {
 
     static let all: [ReleaseNote] = [
         ReleaseNote(
+            version: "0.11.10",
+            changes: [
+                "Shush now tells you when a newer version is out, with a Download button in the main window and the menu bar menu.",
+            ]
+        ),
+        ReleaseNote(
             version: "0.11.9",
             changes: [
                 "Simpler Settings: choose Fast or Accurate, with the rest on three Advanced pages.",
