@@ -759,6 +759,17 @@ private struct ReleaseNote: Identifiable {
 
     static let all: [ReleaseNote] = [
         ReleaseNote(
+            version: "0.11.9",
+            changes: [
+                "Simpler Settings: choose Fast or Accurate, with the rest on three Advanced pages.",
+                "Accurate uses Apple's dictation engine, which listens for your dictionary words. It shows no live text.",
+                "More spoken \"sorry\" corrections are applied without AI.",
+                "The start of a recording is no longer cut off.",
+                "Parakeet is removed. Smart cleanup and Polish are now off unless you turn them on.",
+                "Fixed a false \"unsafe\" error when rewriting selected text.",
+            ]
+        ),
+        ReleaseNote(
             version: "0.11.8",
             changes: [
                 "Rewrite selected text in five tones, with a preview: from the Services menu or Control + Command + R.",
