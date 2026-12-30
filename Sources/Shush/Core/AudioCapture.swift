@@ -92,13 +92,15 @@ final class AudioCapture: @unchecked Sendable {
 
         guard let outputFormat else { return }
 
-        if vadEnabled, !silenceGate.keeps(level: level, at: CFAbsoluteTimeGetCurrent()) { return }
+        // Silence is marked rather than dropped: the language can still change to Arabic,
+        // which hears all of it.
+        let isSilence = vadEnabled && !silenceGate.keeps(level: level, at: CFAbsoluteTimeGetCurrent())
 
         // AVAudioEngine reuses the tap's buffer as soon as this returns, so the engine
         // must never see it directly — copy when no conversion would otherwise allocate.
         guard let converter else {
             if let copy = Self.copy(buffer) {
-                onBuffer?(AudioChunk(buffer: copy))
+                onBuffer?(AudioChunk(buffer: copy, isSkippedSilence: isSilence))
             }
             return
         }
@@ -126,7 +128,7 @@ final class AudioCapture: @unchecked Sendable {
             return
         }
         guard status != .error, converted.frameLength > 0 else { return }
-        onBuffer?(AudioChunk(buffer: converted))
+        onBuffer?(AudioChunk(buffer: converted, isSkippedSilence: isSilence))
     }
 
     /// Deep-copies a tap buffer into storage we own.

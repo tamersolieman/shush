@@ -104,8 +104,9 @@ final class Settings {
         didSet { defaults.set(engine.rawValue, forKey: Keys.engine); markDirtyForSync() }
     }
 
-    /// Dictate in Arabic, with TinyASR, instead of in the engine and language chosen for
-    /// everything else, which are left as they are. Not synced: the model is per Mac.
+    /// The language last dictated in, which the next recording starts in: Arabic, with
+    /// TinyASR, or the engine and language chosen for everything else, which are left as
+    /// they are. Changed from the HUD. Not synced: the model is per Mac.
     var arabicDictation: Bool {
         didSet { defaults.set(arabicDictation, forKey: Keys.arabicDictation) }
     }

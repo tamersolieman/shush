@@ -34,10 +34,18 @@ struct HUDView: View {
             }
             .padding(.horizontal, DS.Space.section)
             .padding(.vertical, DS.Space.roomy)
-            .padding(.trailing, DS.Space.wide)
+            // Room for the language button, which is wider while Arabic downloads.
+            .padding(.trailing, DS.Space.wide + (controller.arabicDownload == nil ? 34 : 68))
 
-            CloseButton { controller.cancelCurrentRecording() }
-                .padding(8)
+            HStack(spacing: 6) {
+                if controller.state.isActive {
+                    LanguageChip(isArabic: controller.isArabic, download: controller.arabicDownload) {
+                        controller.toggleLanguage()
+                    }
+                }
+                CloseButton { controller.cancelCurrentRecording() }
+            }
+            .padding(8)
         }
         .frame(width: 420, height: 76)
         // `.background(Material, in: Shape)` is the form that actually clips the material's
@@ -75,7 +83,6 @@ struct HUDView: View {
         // A batch engine transcribes in one pass on release, so there's nothing to show until
         // it lands — say what's happening instead of leaving an empty pill.
         case .finishing: controller.transcript.isEmpty ? "Transcribing…" : controller.transcript
-        case .downloading(let percent): "Downloading Arabic… \(percent)%"
         case .notice(let message): message
         case .error(let message): message
         case .idle: ""
@@ -83,7 +90,33 @@ struct HUDView: View {
     }
 
     private var listening: String {
-        controller.isArabic ? "Listening in Arabic…" : "Listening…"
+        if let percent = controller.arabicDownload { return "Downloading Arabic… \(percent)%" }
+        return controller.isArabic ? "Listening in Arabic…" : "Listening…"
+    }
+}
+
+/// The language being heard. Clicking it switches, as does tapping Space while the key is held.
+private struct LanguageChip: View {
+    let isArabic: Bool
+    let download: Int?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(DS.Font.medium(11))
+                .foregroundStyle(isArabic ? Color.white : DS.Color.textSecondary)
+                .padding(.horizontal, 7)
+                .frame(minWidth: 26, minHeight: 18)
+                .background(isArabic ? DS.Color.primary : DS.Color.surfaceSecondary, in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .help("Switch between English and Arabic (Space while holding the dictation key)")
+    }
+
+    private var title: String {
+        if isArabic { return "ع" }
+        return download.map { "EN · \($0)%" } ?? "EN"
     }
 }
 

@@ -62,6 +62,10 @@ final class HotkeyMonitor {
     var key: PushToTalkKey = .default
     var onPress: (() -> Void)?
     var onRelease: (() -> Void)?
+    /// Space tapped while the key is held. Returning `true` keeps the Space from being typed.
+    var onSpace: (() -> Bool)?
+    /// A Space was swallowed, so its release is too.
+    private var swallowedSpace = false
 
     /// - Returns: `false` if the tap couldn't be created — almost always missing Accessibility permission.
     @discardableResult
@@ -119,16 +123,21 @@ final class HotkeyMonitor {
         tap = nil
         runLoopSource = nil
         isPressed = false
+        swallowedSpace = false
     }
 
     // MARK: - Tap callback
 
     /// - Returns: `true` if the event should be swallowed rather than passed along.
-    private func handle(type: CGEventType, keyCode: Int64, flags: CGEventFlags, isRepeat: Bool) -> Bool {
+    func handle(type: CGEventType, keyCode: Int64, flags: CGEventFlags, isRepeat: Bool) -> Bool {
         // The system disables a tap that runs too slowly or is interrupted; re-arm it.
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             return false
+        }
+
+        if keyCode == Int64(kVK_Space), key.keyCode != keyCode {
+            return handleSpace(type: type, isRepeat: isRepeat)
         }
 
         guard keyCode == key.keyCode else { return false }
@@ -156,6 +165,20 @@ final class HotkeyMonitor {
             isPressed = false
             onRelease?()
             return true
+        default:
+            return false
+        }
+    }
+
+    private func handleSpace(type: CGEventType, isRepeat: Bool) -> Bool {
+        switch type {
+        case .keyDown:
+            if isRepeat { return swallowedSpace }
+            swallowedSpace = isPressed && onSpace?() == true
+            return swallowedSpace
+        case .keyUp:
+            defer { swallowedSpace = false }
+            return swallowedSpace
         default:
             return false
         }

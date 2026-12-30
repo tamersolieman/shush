@@ -9,6 +9,8 @@ import Foundation
 /// it again after handing it over — don't construct one of these around a borrowed buffer.
 struct AudioChunk: @unchecked Sendable {
     let buffer: AVAudioPCMBuffer
+    /// Silence that Skip Silence keeps from the engines that don't find speech themselves.
+    var isSkippedSilence = false
 }
 
 /// A snapshot of the running transcript.
@@ -38,6 +40,13 @@ protocol TranscriptionEngine: Actor {
 
     /// Close the session and flush any pending final results.
     func finish() async
+
+    /// Close the session when its text is no longer wanted.
+    func discard() async
+}
+
+extension TranscriptionEngine {
+    func discard() async { await finish() }
 }
 
 enum TranscriptionError: LocalizedError {
