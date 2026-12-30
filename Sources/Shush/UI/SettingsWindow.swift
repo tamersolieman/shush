@@ -759,6 +759,13 @@ private struct ReleaseNote: Identifiable {
 
     static let all: [ReleaseNote] = [
         ReleaseNote(
+            version: "0.12.0",
+            changes: [
+                "Arabic dictation with live text, on your Mac. The model (33 MB) downloads the first time.",
+                "Switch language while dictating: click EN or ع in the floating bar, or tap Space while holding your key.",
+            ]
+        ),
+        ReleaseNote(
             version: "0.11.10",
             changes: [
                 "Shush now tells you when a newer version is out, with a Download button in the main window and the menu bar menu.",
