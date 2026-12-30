@@ -739,6 +739,15 @@ struct ReleaseNote: Identifiable {
 
     static let all: [ReleaseNote] = [
         ReleaseNote(
+            version: "0.13.0",
+            changes: [
+                "A new logo and look on every screen, in light and dark.",
+                "A much smaller panel for rewriting selected text.",
+                "The floating bar shows its messages in Arabic while you dictate Arabic.",
+                "Long Arabic dictations are ready much sooner after you release the key.",
+            ]
+        ),
+        ReleaseNote(
             version: "0.12.1",
             changes: [
                 "Arabic: dictionary words are matched with attached letters and any alef form.",
