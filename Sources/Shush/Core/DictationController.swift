@@ -15,6 +15,9 @@ import Observation
 func engineForCurrentSetting() -> any TranscriptionEngine {
     // Always invoked from `beginDictation`, which runs on the main actor.
     MainActor.assumeIsolated {
+        if Settings.shared.arabicDictation {
+            return TinyASREngine(hints: DictionaryStore.shared.biasPhrases)
+        }
         switch Settings.shared.engine {
         case .apple:
             let language = Settings.shared.speechLanguage
@@ -38,17 +41,36 @@ final class DictationController {
         case starting
         case listening
         case finishing
+        /// The Arabic model is arriving, as a percentage.
+        case downloading(Int)
+        /// Something to read in the HUD while nothing is being recorded.
+        case notice(String)
         case error(String)
 
         var isActive: Bool {
             switch self {
-            case .starting, .listening, .finishing: true
-            case .idle, .error: false
+            case .starting, .listening, .finishing, .downloading: true
+            case .idle, .notice, .error: false
+            }
+        }
+
+        var showsHUD: Bool {
+            if case .notice = self { return true }
+            return isActive
+        }
+
+        var acceptsNewRecording: Bool {
+            switch self {
+            case .idle, .notice: true
+            default: false
             }
         }
     }
 
     private(set) var state: State = .idle
+    /// Whether the current recording is Arabic, fixed when it starts.
+    private(set) var isArabic = false
+    private var downloadTask: Task<Void, Never>?
     /// Live transcript, updated as the engine revises it. Drives the HUD.
     private(set) var transcript = ""
     /// Smoothed 0…1 mic level for the waveform.
@@ -147,7 +169,11 @@ final class DictationController {
         guard cancelMonitor == nil else { return }
         cancelMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard event.keyCode == 53 /* Escape */ else { return }
-            Task { @MainActor in self?.cancelCurrentRecording() }
+            Task { @MainActor in
+                // Escape meant for another app should not stop a download.
+                if case .downloading = self?.state { return }
+                self?.cancelCurrentRecording()
+            }
         }
     }
 
@@ -167,7 +193,7 @@ final class DictationController {
 
     /// Starts a recording from a Record button rather than the hotkey.
     func startButtonRecording() {
-        guard case .idle = state else { return }
+        guard state.acceptsNewRecording else { return }
         beginDictation()
     }
 
@@ -178,11 +204,16 @@ final class DictationController {
     // MARK: - Dictation
 
     private func beginDictation() {
-        guard case .idle = state else { return }
+        guard state.acceptsNewRecording else { return }
+        isArabic = Settings.shared.arabicDictation
+        if isArabic && !ArabicModel.isInstalled() {
+            downloadArabicModel()
+            return
+        }
         state = .starting
         transcript = ""
         holdStarted = Date()
-        engineName = Settings.shared.engine.displayName
+        engineName = isArabic ? "TinyASR (Arabic)" : Settings.shared.engine.displayName
 
         if Settings.shared.muteWhileRecording {
             mutedForRecording = SystemAudio.setOutputMuted(true)
@@ -223,7 +254,9 @@ final class DictationController {
                 try capture.start(
                     outputFormat: format,
                     microphoneDeviceID: microphoneDeviceID,
-                    vadEnabled: Settings.shared.vadEnabled,
+                    // TinyASR finds the speech itself; cutting silence first can clip
+                    // quiet opening words.
+                    vadEnabled: Settings.shared.vadEnabled && !self.isArabic,
                     vadTailSeconds: Settings.shared.engine.silenceTail,
                     onBuffer: { chunk in
                         audioContinuation.yield(chunk)
@@ -240,7 +273,7 @@ final class DictationController {
                 }
 
                 self.state = .listening
-                if Settings.shared.cleanupEnabled, let model = self.activeFormatter as? FoundationModelFormatter {
+                if Settings.shared.cleanupEnabled, !self.isArabic, let model = self.activeFormatter as? FoundationModelFormatter {
                     Task { await model.prewarm() }
                 }
                 if Settings.shared.soundEnabled { NSSound(named: "Tink")?.play() }
@@ -266,6 +299,8 @@ final class DictationController {
         // it and pasting the same utterance twice. The window is wide: a batch engine transcribes
         // inside `finish()`, and smart cleanup adds up to 4s on top.
         guard state.isActive, state != .finishing else { return }
+        // Letting go of the key leaves the download running.
+        if case .downloading = state { return }
         state = .finishing
         capture.stop()
         level = 0
@@ -327,6 +362,13 @@ final class DictationController {
             if let snippet {
                 Log.speech.info("snippet · cue expanded")
                 output = snippet.text
+            } else if isArabic {
+                // Self-corrections, cleanup, "When it fits" and translation are written for
+                // English, so Arabic gets the dictionary only.
+                (output, corrections) = DictionaryStore.shared.corrector.apply(to: raw)
+                if !corrections.isEmpty {
+                    Log.speech.info("dictionary · \(corrections.count, privacy: .public) correction(s) applied")
+                }
             } else {
                 // The dictionary reads what the engine heard before cleanup can reword it.
                 let corrector = DictionaryStore.shared.corrector
@@ -383,7 +425,38 @@ final class DictationController {
         }
     }
 
+    /// Fetches the Arabic model, showing progress in the HUD. Nothing is recorded meanwhile.
+    private func downloadArabicModel() {
+        state = .downloading(0)
+        downloadTask = Task { @MainActor in
+            do {
+                try await ArabicModel.install { fraction in
+                    Task { @MainActor in
+                        guard case .downloading = self.state else { return }
+                        self.state = .downloading(Int(fraction * 100))
+                    }
+                }
+                guard !Task.isCancelled else { return }
+                show(notice: "Arabic is ready. Hold your key and speak.")
+            } catch {
+                guard !Task.isCancelled else { return }
+                Log.speech.error("Arabic model download failed: \(error.localizedDescription, privacy: .public)")
+                show(notice: "Couldn’t get the Arabic model. Check your connection and try again.")
+            }
+        }
+    }
+
+    private func show(notice: String) {
+        state = .notice(notice)
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(4))
+            if state == .notice(notice) { state = .idle }
+        }
+    }
+
     private func cancelDictation() {
+        downloadTask?.cancel()
+        downloadTask = nil
         capture.stop()
         unmuteIfNeeded()
         audioContinuation?.finish()

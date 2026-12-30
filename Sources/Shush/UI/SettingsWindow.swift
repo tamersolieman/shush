@@ -227,6 +227,11 @@ private struct SimpleSection: View {
             customNotice
         }
 
+        SettingsCard(title: "Language") {
+            ToggleRow(title: "Dictate in Arabic", isOn: $settings.arabicDictation)
+            RowSubtitle("Egyptian and standard Arabic, with live text. The first use downloads 33 MB. Off dictates as before.")
+        }
+
         SettingsCard(title: "Your words") { DictionaryLinkRow(open: openDictionary) }
     }
 
