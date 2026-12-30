@@ -41,7 +41,7 @@ struct ShushApp: App {
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let controller = DictationController()
     private var hud: HUDPanel?
     private var stateObservation: NSObjectProtocol?
@@ -51,6 +51,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let rewriteService = RewriteService()
     private let rewriteHotkey = RewriteHotkey()
     private var statusItem: NSStatusItem?
+    /// Hidden until there is a newer version to download.
+    private let updateMenuItem = NSMenuItem(title: "", action: #selector(downloadUpdate), keyEquivalent: "")
     /// Set by `ShushApp` once the main window's `onAppear` has fired — AppKit code has no
     /// direct access to SwiftUI's `openWindow`/`openSettings` environment actions.
     var openMainWindow: (() -> Void)?
@@ -82,6 +84,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // No-ops until the user has signed in and turned sync on.
         SyncEngine.shared.start()
+
+        UpdateChecker.shared.start()
 
         CorrectionWatcher.shared.onCorrectionDetected = { [weak self] correction, element in
             guard let self else { return }
@@ -186,6 +190,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// controls live in the main window, not buried in a menu-bar dropdown.
     private func buildStatusMenu() -> NSMenu {
         let menu = NSMenu()
+        menu.delegate = self
+
+        updateMenuItem.target = self
+        updateMenuItem.isHidden = true
+        menu.addItem(updateMenuItem)
 
         let open = NSMenuItem(title: "Open Shush", action: #selector(openShush), keyEquivalent: "")
         open.target = self
@@ -201,6 +210,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(quit)
 
         return menu
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        let version = UpdateChecker.shared.availableVersion
+        updateMenuItem.title = version.map { "Download Shush \($0)…" } ?? ""
+        updateMenuItem.isHidden = version == nil
+    }
+
+    @objc private func downloadUpdate() {
+        UpdateChecker.shared.download()
     }
 
     @objc private func openShush() {
