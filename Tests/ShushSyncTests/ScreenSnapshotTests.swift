@@ -31,6 +31,7 @@ struct ScreenSnapshotTests {
                     size: NSSize(width: 1100, height: height), name: "\(name)-\(mode)", dark: dark)
             }
             try await shoot(popups, size: NSSize(width: 960, height: 760), name: "popups-\(mode)", dark: dark)
+            try await shoot(rewrites, size: NSSize(width: 380, height: 760), name: "rewrite-\(mode)", dark: dark)
             try await shoot(dialogs, size: NSSize(width: 1640, height: 700), name: "dialogs-\(mode)", dark: dark)
         }
     }
@@ -66,14 +67,32 @@ struct ScreenSnapshotTests {
                 CorrectionToastView(correction: correction, onSave: {}, onDismiss: {})
                 FitNoticeView(notice: fit, onDismiss: {})
                 UpdateNotice(version: "0.13.0", download: {}).frame(width: 440)
-                RewriteView(
-                    original: "The data team need one more day to finish.", app: nil, close: {},
-                    sample: "The data team needs one more day to finish.")
+                rewrite("The data team needs one more day to finish.", nil)
             }
         }
         .padding(30)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(DS.Color.background)
+    }
+
+    private var rewrites: some View {
+        VStack(spacing: 24) {
+            rewrite("The data team needs one more day to finish.", nil)
+            rewrite(nil, nil)
+            rewrite("The data team needs one more day to finish.", "Could not replace it. Copy and paste instead.")
+            rewrite(String(repeating: "The data team needs one more day to finish the report. ", count: 14), nil)
+        }
+        .padding(30)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(DS.Color.background)
+    }
+
+    private func rewrite(_ result: String?, _ problem: String?) -> some View {
+        RewriteView(
+            original: "The data team need one more day to finish.", app: nil, close: {},
+            sample: (result, problem)
+        )
+        .frame(height: result?.count ?? 0 > 200 ? RewriteView.maxHeight : problem != nil ? 130 : 100)
     }
 
     private func pill(

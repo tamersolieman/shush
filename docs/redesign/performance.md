@@ -27,8 +27,8 @@ the run log, never transcript text.
 | App bundle, release build | 87,040 KB | 84,872 KB |
 | Program inside the bundle | 22,188 KB | 22,236 KB |
 | Key release to text ready | 0.23 s English, 0.14 s Arabic | not measured; that code did not change |
-| Idle memory and CPU | 156 MB, about 0.25% | not measured; needs the new build to be running |
-| App launch time | not measured | not measured |
+| Idle memory and CPU | 156 MB, about 0.25% | see the last table |
+| App launch time | not measured | see the last table |
 
 The single "before" window timing is too few to claim a speed-up; read it as no slower.
 
@@ -44,3 +44,24 @@ To repeat the timings and draw every screen with made-up data:
 ```bash
 SHUSH_BENCH=1 SHUSH_SHOTS=/tmp/shush-shots CFFIXED_USER_HOME=$(mktemp -d) make test
 ```
+
+## The new build running on the Mac
+
+Installed over the old app on 30 Dec 2026 (branch at 212cad6). The machine was busy while
+measuring (load average 6 to 16), so treat small differences as noise.
+
+| What | Old app, 0.12.0 | New build |
+| --- | --- | --- |
+| Launch, six runs | 221, 232, 327, 700, 782, 794 ms | 220, 276, 732, 787, 1082 ms, plus 3302 ms on the very first run |
+| Idle CPU | about 0.25% of a core | 0.3 to 0.7% of a core |
+| Memory, just launched | not measured | 63 MB |
+| Memory, after dictating | 156 MB | 164 MB |
+| Key release to text ready, English, 12 to 30 s of speech | 0.40 s median (4 runs, 0.16 to 0.47) | 0.38 and 0.27 s (2 runs) |
+| The same, Arabic | 0.28 s median (2 runs, 0.25 to 0.31) | 0.48 s (1 run) |
+
+Neither launch time nor dictation speed shows a clear difference; there are too few runs.
+The redesign did not change the dictation code.
+
+How: launch is from asking macOS to open the app until it reports it has finished launching,
+with the app quit between runs. CPU is the process's CPU time over a quiet 60 s; memory is
+`footprint`. Dictation times are `processSeconds` from the run log, numbers only.
