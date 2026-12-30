@@ -59,11 +59,18 @@ RELEASE_DMG   := $(VERSIONS_DIR)/$(EXEC).dmg
 VERSION_FILE  := $(VERSIONS_DIR)/.current_version
 CURRENT_VER   := $(shell /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)
 
-.PHONY: all build harper app run install clean icon dmg release
+.PHONY: all build test tinyasr harper app run install clean icon dmg release
 
 all: app
 
-build:
+## TinyASR (Apache 2.0) hears Arabic. The pinned commit is in the script.
+tinyasr:
+	@Scripts/build-tinyasr.sh
+
+test: tinyasr
+	swift test --scratch-path "$(SCRATCH)"
+
+build: tinyasr
 	swift build -c $(CONFIG) --scratch-path "$(SCRATCH)"
 
 ## Regenerates AppIcon.icns from Resources/AppIcon-source.png (1024x1024). Not a
@@ -95,7 +102,7 @@ app: build $(HARPER)
 	@rm -rf "$(BUNDLE)"
 	@mkdir -p "$(CONTENTS)/MacOS" "$(CONTENTS)/Helpers" "$(CONTENTS)/Resources"
 	@cp "$(HARPER)" "$(CONTENTS)/Helpers/harper-ls"
-	@cp Resources/Harper-LICENSE.txt "$(CONTENTS)/Resources/"
+	@cp Resources/Harper-LICENSE.txt Resources/TinyASR-LICENSE.txt "$(CONTENTS)/Resources/"
 	@cp $(BUILD) "$(CONTENTS)/MacOS/$(EXEC)"
 	@cp Resources/Info.plist "$(CONTENTS)/Info.plist"
 	@if [ -f Resources/AppIcon.icns ]; then cp Resources/AppIcon.icns "$(CONTENTS)/Resources/"; fi
@@ -160,4 +167,4 @@ release: dmg
 	@echo "commit $(RELEASE_DMG) and $(VERSIONS_DIR)/latest.txt together: the app reads latest.txt to announce updates"
 
 clean:
-	@rm -rf .build "$(STAGE)" "$(SCRATCH)"
+	@rm -rf .build .tinyasr "$(STAGE)" "$(SCRATCH)"

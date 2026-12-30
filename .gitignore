@@ -10,3 +10,6 @@ Sources/Shush/Sync/GoogleOAuthSecret.swift
 # Local release bookkeeping written by `make release` — only versions/Shush.dmg (the latest) ships to GitHub.
 versions/previous versions/
 versions/.current_version
+
+# TinyASR library, built by Scripts/build-tinyasr.sh
+.tinyasr/

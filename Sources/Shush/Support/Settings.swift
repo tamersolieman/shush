@@ -104,6 +104,12 @@ final class Settings {
         didSet { defaults.set(engine.rawValue, forKey: Keys.engine); markDirtyForSync() }
     }
 
+    /// Dictate in Arabic, with TinyASR, instead of in the engine and language chosen for
+    /// everything else, which are left as they are. Not synced: the model is per Mac.
+    var arabicDictation: Bool {
+        didSet { defaults.set(arabicDictation, forKey: Keys.arabicDictation) }
+    }
+
     /// The preset the settings last matched, so the simple page can offer a way back after a
     /// change by hand. Not synced: it is only a convenience for this Mac.
     var lastPreset: SpeechPreset? {
@@ -289,6 +295,7 @@ final class Settings {
     private enum Keys {
         static let pushToTalkKey = "pushToTalkKey"
         static let lastPreset = "lastPreset"
+        static let arabicDictation = "arabicDictation"
         static let checkWhenItFits = "checkWhenItFits"
         static let pushToTalkEnabled = "pushToTalkEnabled"
         static let cleanupEnabled = "cleanupEnabled"
@@ -324,6 +331,7 @@ final class Settings {
         pushToTalkEnabled = defaults.object(forKey: Keys.pushToTalkEnabled) as? Bool ?? true
         // Apple by default: no download, no dependency, live text while speaking.
         engine = SpeechEngineChoice(rawValue: defaults.string(forKey: Keys.engine) ?? "") ?? .apple
+        arabicDictation = defaults.object(forKey: Keys.arabicDictation) as? Bool ?? false
         cleanupEnabled = defaults.object(forKey: Keys.cleanupEnabled) as? Bool ?? true
         // AI cleanup is opt-in: it takes seconds, so neither Fast nor Accurate uses it.
         smartCleanup = defaults.object(forKey: Keys.smartCleanup) as? Bool ?? false

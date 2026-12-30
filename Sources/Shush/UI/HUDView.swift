@@ -28,6 +28,8 @@ struct HUDView: View {
                     .lineLimit(2)
                     .truncationMode(.head)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    // Leading means the right edge for Arabic words.
+                    .environment(\.layoutDirection, showsArabicWords ? .rightToLeft : .leftToRight)
                     .animation(.easeOut(duration: 0.12), value: controller.transcript)
             }
             .padding(.horizontal, DS.Space.section)
@@ -61,16 +63,27 @@ struct HUDView: View {
         return false
     }
 
+    private var showsArabicWords: Bool {
+        guard controller.isArabic, !controller.transcript.isEmpty else { return false }
+        return controller.state == .listening || controller.state == .finishing
+    }
+
     private var label: String {
         switch controller.state {
-        case .starting: "Listening…"
-        case .listening: controller.transcript.isEmpty ? "Listening…" : controller.transcript
+        case .starting: listening
+        case .listening: controller.transcript.isEmpty ? listening : controller.transcript
         // A batch engine transcribes in one pass on release, so there's nothing to show until
         // it lands — say what's happening instead of leaving an empty pill.
         case .finishing: controller.transcript.isEmpty ? "Transcribing…" : controller.transcript
+        case .downloading(let percent): "Downloading Arabic… \(percent)%"
+        case .notice(let message): message
         case .error(let message): message
         case .idle: ""
         }
+    }
+
+    private var listening: String {
+        controller.isArabic ? "Listening in Arabic…" : "Listening…"
     }
 }
 

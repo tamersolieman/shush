@@ -23,6 +23,7 @@ Three engines, switchable any time in Settings, so you can trade speed for langu
 
 - **Apple's on-device engine** — starts instantly, shows your words as you speak, no download required.
 - **Apple, hears your dictionary** — Apple's dictation engine, which listens for your dictionary words. No live text.
+- **Arabic** — turn on "Dictate in Arabic" in Settings. TinyASR shows Arabic as you speak; its model (33 MB) downloads on first use and runs on your Mac.
 - **Cohere Transcribe** — the one to reach for beyond English: covers Arabic along with French, German, Spanish, Italian, Portuguese, Dutch, Polish, Greek, Japanese, Chinese, Vietnamese, and Korean.
 
 Voice activity detection trims silence automatically, and filler words like "um" and "uh" can be stripped out before the text ever reaches you.
@@ -60,6 +61,8 @@ Shush needs **Accessibility** and **Microphone** permission to type into other a
 
 - macOS 26 or later
 - Apple Silicon (for the Cohere Transcribe engine)
+
+Building needs Rust 1.85 or later, for the Arabic speech library. Run tests with `make test`.
 
 ```sh
 make install   # build, sign, and install to /Applications
