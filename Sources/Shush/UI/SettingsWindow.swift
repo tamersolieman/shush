@@ -759,6 +759,13 @@ private struct ReleaseNote: Identifiable {
 
     static let all: [ReleaseNote] = [
         ReleaseNote(
+            version: "0.12.1",
+            changes: [
+                "Arabic: dictionary words are matched with attached letters and any alef form.",
+                "Arabic: spoken corrections of times, numbers and days are applied.",
+            ]
+        ),
+        ReleaseNote(
             version: "0.12.0",
             changes: [
                 "Arabic dictation with live text, on your Mac. The model (33 MB) downloads the first time.",
