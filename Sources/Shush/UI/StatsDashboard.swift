@@ -325,20 +325,24 @@ private struct KPIStrip: View {
         HStack(spacing: DS.Space.base) {
             KPITile(
                 value: stats.totalWords.formatted(), label: "Total words",
-                sub: trendSubtitle, subColor: trendColor
+                sub: trendSubtitle, tint: DS.Color.wordsTint, subColor: trendColor
             )
             KPITile(
                 value: stats.wordsPerMinute > 0 ? "\(Int(stats.wordsPerMinute.rounded()))" : "—",
-                label: "Words per minute", sub: "avg \(stats.avgWordsPerSession) / session"
+                label: "Words per minute", sub: "avg \(stats.avgWordsPerSession) / session",
+                tint: DS.Color.speedTint
             )
             KPITile(
                 value: stats.totalTimeFormatted, label: "Total time",
-                sub: "\(stats.stats.totalRuns.formatted()) sessions"
+                sub: "\(stats.stats.totalRuns.formatted()) sessions", tint: DS.Color.timeTint
             )
-            KPITile(value: "\(streak.current)", label: "Day streak", sub: "best \(streak.longest) days")
+            KPITile(
+                value: "\(streak.current)", label: "Day streak", sub: "best \(streak.longest) days",
+                tint: DS.Color.streakTint
+            )
             KPITile(
                 value: String(format: "%.1f%%", stats.correctionRatePercent), label: "Correction rate",
-                sub: "\(stats.dictionaryFixes) fixes"
+                sub: "\(stats.dictionaryFixes) fixes", tint: DS.Color.correctionTint
             )
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -349,20 +353,21 @@ private struct KPIStrip: View {
         return "\(trend >= 0 ? "↑" : "↓") \(abs(Int(trend.rounded())))% this month"
     }
 
-    private var trendColor: Color { (stats.monthOverMonth ?? 0) >= 0 ? DS.Color.textTertiary : DS.Color.danger }
+    private var trendColor: Color { (stats.monthOverMonth ?? 0) >= 0 ? DS.Color.textSecondary : DS.Color.danger }
 }
 
 private struct KPITile: View {
     let value: String
     let label: String
     let sub: String
-    var subColor: Color = DS.Color.textTertiary
+    let tint: DS.Color.Tint
+    var subColor: Color = DS.Color.textSecondary
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.hair) {
             Text(value)
                 .font(DS.Font.metricValue)
-                .foregroundStyle(DS.Color.textPrimary)
+                .foregroundStyle(tint.number)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(label).font(DS.Font.meta).foregroundStyle(DS.Color.textSecondary)
@@ -370,7 +375,14 @@ private struct KPITile: View {
         }
         .padding(DS.Space.roomy)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .card()
+        .background(tint.accent.opacity(0.14))
+        .background(DS.Color.surface)
+        .overlay(alignment: .top) { tint.accent.frame(height: 4) }
+        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card))
+        .overlay(
+            RoundedRectangle(cornerRadius: DS.Radius.card)
+                .strokeBorder(tint.accent.opacity(0.38), lineWidth: DS.Border.hairline)
+        )
     }
 }
 

@@ -46,6 +46,23 @@ enum DS {
         static let streakLow = face(light: 0xCFE6F5, dark: 0x142F3F)
         static let streakMiddle = face(light: 0x7FBFE0, dark: 0x235A7D)
 
+        /// The colours of one Dashboard stat card: an accent for its wash and edges, and the
+        /// shade of it that the big number is read in.
+        struct Tint {
+            let accent: SwiftUI.Color
+            let number: SwiftUI.Color
+        }
+
+        static let wordsTint = tint(0x2E739E, light: 0x235A7D, dark: 0x9FD0EA)
+        static let speedTint = tint(0xD99A3E, light: 0x8A5A1C, dark: 0xF0C987)
+        static let timeTint = tint(0x3F9D6D, light: 0x2B6E4C, dark: 0x8FD3B0)
+        static let streakTint = tint(0x3B8FC4, light: 0x20638F, dark: 0xB5DCF2)
+        static let correctionTint = tint(0x6A5FB0, light: 0x4D4389, dark: 0xC2BBEE)
+
+        private static func tint(_ accent: UInt32, light: UInt32, dark: UInt32) -> Tint {
+            Tint(accent: SwiftUI.Color(hex: accent), number: face(light: light, dark: dark))
+        }
+
         private static func face(light: UInt32, dark: UInt32) -> SwiftUI.Color {
             SwiftUI.Color(nsColor: NSColor(name: nil) { appearance in
                 let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
@@ -76,6 +93,9 @@ enum DS {
         static let value = regular(14)
         static let meta = regular(12)
         static let button = bold(13)
+        /// The small panel over selected text.
+        static let popupTab = bold(11)
+        static let popupBody = regular(13)
         static let metricValue = heavy(28)
 
         static let counter = SwiftUI.Font.system(size: 14, design: .monospaced).monospacedDigit()
