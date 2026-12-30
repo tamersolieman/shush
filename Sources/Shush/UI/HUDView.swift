@@ -37,7 +37,7 @@ struct HUDPill: View {
                     .frame(width: 84, height: 34)
 
                 // The right-to-left mark keeps Arabic running that way when it opens with a Latin word.
-                Text((isRightToLeft ? "\u{200F}" : "") + Self.fitted(label, width: textWidth, rightToLeft: isRightToLeft))
+                Text((isRightToLeft ? "\u{200F}" : "") + Self.fitted(label, width: textWidth))
                     .font(DS.Font.medium(15))
                     .foregroundStyle(isError ? DS.Color.danger : DS.Color.textPrimary)
                     .lineLimit(2)
@@ -89,10 +89,9 @@ struct HUDPill: View {
         label.isRightToLeft || (isArabic && !transcript.isEmpty && label == transcript)
     }
 
-    /// The end of a long text that fits on two lines, starting at a whole word. The "…" that
-    /// marks the cut goes first in English; in Arabic it goes after the last word, which is
-    /// the left end of the last line.
-    static func fitted(_ text: String, width: CGFloat, rightToLeft: Bool) -> String {
+    /// The end of a long text that fits on two lines, starting at a whole word. A "…" after the
+    /// last word marks the cut, at the far end of the last line in either direction.
+    static func fitted(_ text: String, width: CGFloat) -> String {
         let font = NSFont(name: "Tajawal-Medium", size: 15) ?? .systemFont(ofSize: 15, weight: .medium)
         let lineHeight = NSLayoutManager().defaultLineHeight(for: font)
         func fits(_ candidate: String) -> Bool {
@@ -106,7 +105,6 @@ struct HUDPill: View {
         let words = text.split(whereSeparator: \.isWhitespace)
         func tail(from start: Int) -> String {
             let kept = words[start...].joined(separator: " ")
-            if !rightToLeft { return "… " + kept }
             // Arabic live text may already end with dots.
             return kept.hasSuffix("…") || kept.hasSuffix("...") ? kept : kept + "…"
         }

@@ -5,31 +5,31 @@ import Testing
 @Suite("Dictation bar text")
 @MainActor
 struct HUDTextTests {
-    @Test("Short text is left alone", arguments: [false, true])
-    func short(rightToLeft: Bool) {
-        #expect(HUDPill.fitted("hello there", width: 230, rightToLeft: rightToLeft) == "hello there")
+    @Test("Short text is left alone")
+    func short() {
+        #expect(HUDPill.fitted("hello there", width: 230) == "hello there")
     }
 
     private let words = (1...80).map { "word\($0)" }
 
-    @Test("Long English text loses whole words and is marked at the start")
+    @Test("Long English text loses whole words and is marked after the last one")
     func english() {
-        let shown = HUDPill.fitted(words.joined(separator: " "), width: 230, rightToLeft: false)
-        #expect(shown.hasPrefix("… "))
-        check(shown.dropFirst(2), against: words)
+        let shown = HUDPill.fitted(words.joined(separator: " "), width: 230)
+        #expect(shown.hasSuffix("word80…"))
+        check(shown.dropLast(), against: words)
     }
 
     @Test("Long Arabic text loses whole words and is marked after the last one")
     func arabic() {
         let words = (1...80).map { "كلمة\($0)" } + ["Google", "Meet؟"]
-        let shown = HUDPill.fitted(words.joined(separator: " "), width: 230, rightToLeft: true)
+        let shown = HUDPill.fitted(words.joined(separator: " "), width: 230)
         #expect(shown.hasSuffix("Meet؟…"))
         check(shown.dropLast(), against: words)
     }
 
     @Test("Dots the Arabic engine already added are not doubled")
     func dots() {
-        let shown = HUDPill.fitted(words.joined(separator: " ") + "...", width: 230, rightToLeft: true)
+        let shown = HUDPill.fitted(words.joined(separator: " ") + "...", width: 230)
         #expect(shown.hasSuffix("word80..."))
     }
 
