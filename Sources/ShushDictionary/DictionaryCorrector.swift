@@ -43,6 +43,8 @@ public struct DictionaryCorrector: Sendable {
         let regex: NSRegularExpression
         let replacement: String
         let trigger: String
+        /// Arabic words take attached letters in front, so those rules rebuild each match.
+        let arabic: Bool
     }
 
     public init(entries: [DictionaryEntry]) {
@@ -58,11 +60,14 @@ public struct DictionaryCorrector: Sendable {
             Self.makeRegex(for: entry.hear).map { ($0, entry.write, entry.note) }
         }
         rules = corrections.filter { !$0.onlyWhenFits }.compactMap { entry in
-            guard let regex = Self.makeRegex(for: entry.hear) else { return nil }
+            let arabic = Self.isArabic(entry.hear)
+            guard let regex = arabic ? Self.makeArabicRegex(for: entry.hear) : Self.makeRegex(for: entry.hear)
+            else { return nil }
             return Rule(
                 regex: regex,
                 replacement: NSRegularExpression.escapedTemplate(for: entry.write),
-                trigger: entry.hear
+                trigger: entry.hear,
+                arabic: arabic
             )
         }
     }
@@ -100,11 +105,15 @@ public struct DictionaryCorrector: Sendable {
                 .flatMap { Range($0.range, in: result) }
                 .map { String(result[$0]) } ?? rule.trigger
 
-            result = rule.regex.stringByReplacingMatches(
-                in: result,
-                range: range,
-                withTemplate: rule.replacement
-            )
+            if rule.arabic {
+                result = Self.replacingArabic(rule, in: result)
+            } else {
+                result = rule.regex.stringByReplacingMatches(
+                    in: result,
+                    range: range,
+                    withTemplate: rule.replacement
+                )
+            }
 
             applied.append(AppliedCorrection(
                 from: heard,
@@ -140,6 +149,69 @@ public struct DictionaryCorrector: Sendable {
         let pattern = "(?<![\\p{L}\\p{N}])\(body)(?![\\p{L}\\p{N}])"
 
         return try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+    }
+}
+
+// MARK: - Arabic
+
+extension DictionaryCorrector {
+    private static func isArabic(_ text: String) -> Bool {
+        text.unicodeScalars.contains { (0x0621...0x064A).contains($0.value) }
+    }
+
+    /// Like `makeRegex`, with two differences: أ, إ, آ and ا count as one letter, and the
+    /// letters Arabic writes attached to the front of a word (و، ف، ب، ك، ل، ال) may precede
+    /// it. They are captured so they can be kept.
+    ///
+    /// The shorter the word, the fewer are allowed: ك + بير spells the ordinary word كبير.
+    private static func makeArabicRegex(for trigger: String) -> NSRegularExpression? {
+        let words = trigger
+            .precomposedStringWithCanonicalMapping
+            .split(whereSeparator: { $0.isWhitespace || $0 == "-" })
+        guard !words.isEmpty else { return nil }
+
+        let body = words
+            .map {
+                NSRegularExpression.escapedPattern(for: String($0))
+                    .replacingOccurrences(of: "[اأإآ]", with: "[اأإآ]", options: .regularExpression)
+            }
+            .joined(separator: "[\\s\\-]*")
+
+        let article = "[وف]?(?:[بك]?ال|لل)"
+        let prefix: String
+        switch words.reduce(0, { $0 + $1.count }) {
+        case ..<3: prefix = ""
+        case 3: prefix = "\(article)|و"
+        default: prefix = "\(article)|[وف]?[بكل]|[وف]"
+        }
+        let group = prefix.isEmpty ? "()" : "(\(prefix))?"
+        return try? NSRegularExpression(
+            pattern: "(?<![\\p{L}\\p{N}])\(group)\(body)(?![\\p{L}\\p{N}])", options: [.caseInsensitive])
+    }
+
+    private static func replacingArabic(_ rule: Rule, in text: String) -> String {
+        let write = rule.replacement.replacingOccurrences(of: "\\", with: "")
+        let result = NSMutableString(string: text)
+        let matches = rule.regex.matches(in: text, range: NSRange(text.startIndex..., in: text))
+        for match in matches.reversed() {
+            let found = match.range(at: 1)
+            let prefix = found.location == NSNotFound ? "" : (text as NSString).substring(with: found)
+            result.replaceCharacters(in: match.range, with: attach(prefix, to: write))
+        }
+        return result as String
+    }
+
+    /// "ال" + "Jira" is written "الـJira". A lone و or ف stands apart from an English word.
+    private static func attach(_ prefix: String, to write: String) -> String {
+        guard !prefix.isEmpty else { return write }
+        guard isArabic(write) else {
+            return prefix + (prefix == "و" || prefix == "ف" ? " " : "ـ") + write
+        }
+        // Don't write the article twice.
+        if write.hasPrefix("ال") {
+            if prefix.hasSuffix("ال") || prefix.hasSuffix("لل") { return prefix + write.dropFirst(2) }
+        }
+        return prefix + write
     }
 }
 
