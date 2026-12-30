@@ -65,3 +65,26 @@ The redesign did not change the dictation code.
 How: launch is from asking macOS to open the app until it reports it has finished launching,
 with the app quit between runs. CPU is the process's CPU time over a quiet 60 s; memory is
 `footprint`. Dictation times are `processSeconds` from the run log, numbers only.
+
+## Arabic: the second pass now runs while you speak
+
+Before, the accurate second pass started when the key was released, so the wait grew with the
+length of the dictation. Now it is fed while you speak and only the end is left.
+
+| Speech (synthetic voice) | Release to text, before | After |
+| --- | --- | --- |
+| 5 s | 0.07 to 0.13 s | 0.07 to 0.12 s (one first run 0.63 s) |
+| 17 s | 0.26 to 0.40 s | 0.22 to 0.28 s |
+| 48 s | 0.79 to 2.38 s | 0.13 to 0.19 s |
+
+The text was the same as before for all three. Each live step, fed at the speed of speech, took
+about as long as before (7 ms median on the longest file, 95th percentile about 0.1 s in both).
+Short dictations are not faster. The extra work happens while you speak; battery and heat were
+not measured. Measured in debug test builds on the Mac above, with other work running.
+
+To repeat: put WAV files (16 kHz mono float) in a folder and run
+`SHUSH_ARABIC_AUDIO=<folder> SHUSH_ARABIC_REALTIME=1 swift test --filter TinyASREngineTests`.
+
+Launch time, memory and English dictation have not been improved. The Arabic model accounts
+for most of the memory after an Arabic dictation; freeing it when idle would save it but make
+the next Arabic dictation wait while it loads again.

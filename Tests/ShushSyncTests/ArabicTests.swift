@@ -106,11 +106,23 @@ final class TinyASREngineTests: XCTestCase {
             let format = await engine.preferredInputFormat()
             XCTAssertEqual(format?.sampleRate, file.processingFormat.sampleRate)
 
+            var feeds: [Double] = []
             while file.framePosition < file.length {
                 let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 1600)!
                 try file.read(into: buffer)
+                let began = Date()
                 await engine.feed(AudioChunk(buffer: buffer))
+                feeds.append(Date().timeIntervalSince(began))
+                // At the speed of speech when timing, so work done while speaking counts as it would.
+                if ProcessInfo.processInfo.environment["SHUSH_ARABIC_REALTIME"] != nil {
+                    try await Task.sleep(for: .seconds(Double(buffer.frameLength) / 16_000))
+                }
             }
+            let ordered = feeds.sorted()
+            FileHandle.standardError.write(Data(String(
+                format: "%@ live step median %.0f ms, 95th %.0f ms, total %.1f s\n", name,
+                ordered[ordered.count / 2] * 1000, ordered[ordered.count * 95 / 100] * 1000,
+                feeds.reduce(0, +)).utf8))
             let released = Date()
             await engine.finish()
 
