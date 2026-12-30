@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// The floating bar while you dictate.
@@ -31,26 +32,31 @@ struct HUDPill: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
+            // In Arabic the bars are on the right and the words run leftwards from them. The
+            // buttons stay where they are, so switching doesn't move what was just clicked.
             HStack(spacing: DS.Space.roomy) {
                 Waveform(level: level, isActive: state == .listening)
                     .frame(width: 84, height: 34)
 
-                Text(label)
+                Text(Self.fitted(label, width: textWidth))
                     .font(DS.Font.medium(15))
                     .foregroundStyle(isError ? DS.Color.danger : DS.Color.textPrimary)
                     .lineLimit(2)
                     .truncationMode(.head)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    // Leading means the right edge for Arabic words.
-                    .environment(\.layoutDirection, showsArabicWords ? .rightToLeft : .leftToRight)
+                    // The words' own direction, so English messages keep their punctuation
+                    // at the end even when they sit on the right.
+                    .environment(\.layoutDirection, label.isRightToLeft ? .rightToLeft : .leftToRight)
+                    .multilineTextAlignment(isArabic == label.isRightToLeft ? .leading : .trailing)
+                    // Against the bars: leading in the row's direction, which is mirrored in Arabic.
+                    .frame(width: textWidth, alignment: .leading)
                     .animation(.easeOut(duration: 0.12), value: transcript)
             }
-            .padding(.leading, DS.Space.wide)
-            .padding(.trailing, DS.Space.wide)
-            .padding(.top, DS.Space.snug)
-            // Room for the language button, which is wider while Arabic downloads.
-            .padding(.trailing, DS.Space.wide + (download == nil ? 30 : 64))
-            .frame(maxHeight: .infinity)
+            .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
+            .padding(.horizontal, DS.Space.wide)
+            .padding(.trailing, buttonRoom)
+            // In Arabic the bars sit under the buttons, so they start a little lower.
+            .padding(.top, isArabic ? DS.Space.roomy : DS.Space.snug)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 
             HStack(spacing: 6) {
                 if state.isActive {
@@ -74,14 +80,41 @@ struct HUDPill: View {
         .shushText()
     }
 
+    /// Room for the buttons beside the words. In Arabic the words are on the other side.
+    private var buttonRoom: CGFloat {
+        isArabic ? 0 : DS.Space.wide + (download == nil ? 30 : 64)
+    }
+
+    private var textWidth: CGFloat {
+        420 - 2 * DS.Space.wide - buttonRoom - 84 - DS.Space.roomy
+    }
+
+    /// The end of a long text that fits on two lines, starting at a whole word.
+    static func fitted(_ text: String, width: CGFloat) -> String {
+        let font = NSFont(name: "Tajawal-Medium", size: 15) ?? .systemFont(ofSize: 15, weight: .medium)
+        let lineHeight = NSLayoutManager().defaultLineHeight(for: font)
+        func fits(_ candidate: String) -> Bool {
+            // A little narrower than the view, as SwiftUI may wrap slightly earlier.
+            (candidate as NSString).boundingRect(
+                with: NSSize(width: width - 6, height: .greatestFiniteMagnitude),
+                options: .usesLineFragmentOrigin, attributes: [.font: font]
+            ).height <= 2 * lineHeight + 1
+        }
+        if fits(text) { return text }
+        let words = text.split(whereSeparator: \.isWhitespace)
+        func tail(from start: Int) -> String { "… " + words[start...].joined(separator: " ") }
+        var low = 1
+        var high = words.count - 1
+        while low < high {
+            let middle = (low + high) / 2
+            if fits(tail(from: middle)) { high = middle } else { low = middle + 1 }
+        }
+        return low < words.count ? tail(from: low) : text
+    }
+
     private var isError: Bool {
         if case .error = state { return true }
         return false
-    }
-
-    private var showsArabicWords: Bool {
-        guard isArabic, !transcript.isEmpty else { return false }
-        return state == .listening || state == .finishing
     }
 
     private var label: String {

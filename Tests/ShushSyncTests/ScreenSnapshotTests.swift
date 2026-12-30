@@ -32,6 +32,7 @@ struct ScreenSnapshotTests {
             }
             try await shoot(popups, size: NSSize(width: 960, height: 760), name: "popups-\(mode)", dark: dark)
             try await shoot(rewrites, size: NSSize(width: 380, height: 760), name: "rewrite-\(mode)", dark: dark)
+            try await shoot(pills, size: NSSize(width: 940, height: 500), name: "pills-\(mode)", dark: dark)
             try await shoot(dialogs, size: NSSize(width: 1640, height: 700), name: "dialogs-\(mode)", dark: dark)
         }
     }
@@ -93,6 +94,30 @@ struct ScreenSnapshotTests {
             sample: (result, problem)
         )
         .frame(height: result?.count ?? 0 > 200 ? RewriteView.maxHeight : problem != nil ? 130 : 100)
+    }
+
+    private var pills: some View {
+        let english = "Please move the planning meeting to Thursday morning, send the new time to the whole team "
+            + "and ask them to bring the latest numbers with them"
+        let arabic = "عايز أأجل اجتماع التخطيط ليوم الخميس الصبح وابعت الميعاد الجديد لكل الفريق "
+            + "واطلب منهم يجيبوا آخر الأرقام معاهم"
+        return HStack(alignment: .top, spacing: 30) {
+            VStack(spacing: 20) {
+                pill(.listening, "", level: 0.8)
+                pill(.listening, "Send the new time to the team", level: 0.8)
+                pill(.listening, english, level: 0.8)
+                pill(.finishing, "")
+            }
+            VStack(spacing: 20) {
+                pill(.listening, "", level: 0.8, arabic: true)
+                pill(.listening, "ابعت الميعاد الجديد للفريق", level: 0.8, arabic: true)
+                pill(.listening, arabic, level: 0.8, arabic: true)
+                pill(.finishing, "", arabic: true)
+            }
+        }
+        .padding(30)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(DS.Color.background)
     }
 
     private func pill(
