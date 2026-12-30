@@ -1,0 +1,7 @@
+:root{
+--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-10:40px;--space-12:48px;--space-16:64px;--space-20:80px;--space-24:96px;--space-32:128px;
+/* Article prose column vs. the wider hero/meta-bar column — ArticleLayout.tsx. */
+--content-width:760px;--page-width:1120px;
+/* Tailwind's stock breakpoints — the only ones referenced in the codebase (sm:/md:/lg:). */
+--bp-sm:640px;--bp-md:768px;--bp-lg:1024px;
+}
