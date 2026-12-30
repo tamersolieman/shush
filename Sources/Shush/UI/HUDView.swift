@@ -32,30 +32,24 @@ struct HUDPill: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            // In Arabic the bars are on the right and the words run leftwards from them. The
-            // buttons stay where they are, so switching doesn't move what was just clicked.
             HStack(spacing: DS.Space.roomy) {
                 Waveform(level: level, isActive: state == .listening)
                     .frame(width: 84, height: 34)
 
-                Text(Self.fitted(label, width: textWidth))
+                // The right-to-left mark keeps Arabic running that way when it opens with a Latin word.
+                Text((isRightToLeft ? "\u{200F}" : "") + Self.fitted(label, width: textWidth, rightToLeft: isRightToLeft))
                     .font(DS.Font.medium(15))
                     .foregroundStyle(isError ? DS.Color.danger : DS.Color.textPrimary)
                     .lineLimit(2)
                     .truncationMode(.head)
-                    // The words' own direction, so English messages keep their punctuation
-                    // at the end even when they sit on the right.
-                    .environment(\.layoutDirection, label.isRightToLeft ? .rightToLeft : .leftToRight)
-                    .multilineTextAlignment(isArabic == label.isRightToLeft ? .leading : .trailing)
-                    // Against the bars: leading in the row's direction, which is mirrored in Arabic.
-                    .frame(width: textWidth, alignment: .leading)
+                    // Leading means the right edge for Arabic.
+                    .environment(\.layoutDirection, isRightToLeft ? .rightToLeft : .leftToRight)
+                    .frame(width: textWidth, alignment: isRightToLeft ? .trailing : .leading)
                     .animation(.easeOut(duration: 0.12), value: transcript)
             }
-            .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
             .padding(.horizontal, DS.Space.wide)
             .padding(.trailing, buttonRoom)
-            // In Arabic the bars sit under the buttons, so they start a little lower.
-            .padding(.top, isArabic ? DS.Space.roomy : DS.Space.snug)
+            .padding(.top, DS.Space.snug)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 
             HStack(spacing: 6) {
@@ -80,17 +74,25 @@ struct HUDPill: View {
         .shushText()
     }
 
-    /// Room for the buttons beside the words. In Arabic the words are on the other side.
+    /// Room for the language button, which is wider while Arabic downloads.
     private var buttonRoom: CGFloat {
-        isArabic ? 0 : DS.Space.wide + (download == nil ? 30 : 64)
+        DS.Space.wide + (download == nil ? 30 : 64)
     }
 
     private var textWidth: CGFloat {
         420 - 2 * DS.Space.wide - buttonRoom - 84 - DS.Space.roomy
     }
 
-    /// The end of a long text that fits on two lines, starting at a whole word.
-    static func fitted(_ text: String, width: CGFloat) -> String {
+    /// What is heard in Arabic, and the app's own Arabic messages. English errors and notices
+    /// stay left to right in either mode.
+    private var isRightToLeft: Bool {
+        label.isRightToLeft || (isArabic && !transcript.isEmpty && label == transcript)
+    }
+
+    /// The end of a long text that fits on two lines, starting at a whole word. The "…" that
+    /// marks the cut goes first in English; in Arabic it goes after the last word, which is
+    /// the left end of the last line.
+    static func fitted(_ text: String, width: CGFloat, rightToLeft: Bool) -> String {
         let font = NSFont(name: "Tajawal-Medium", size: 15) ?? .systemFont(ofSize: 15, weight: .medium)
         let lineHeight = NSLayoutManager().defaultLineHeight(for: font)
         func fits(_ candidate: String) -> Bool {
@@ -102,7 +104,12 @@ struct HUDPill: View {
         }
         if fits(text) { return text }
         let words = text.split(whereSeparator: \.isWhitespace)
-        func tail(from start: Int) -> String { "… " + words[start...].joined(separator: " ") }
+        func tail(from start: Int) -> String {
+            let kept = words[start...].joined(separator: " ")
+            if !rightToLeft { return "… " + kept }
+            // Arabic live text may already end with dots.
+            return kept.hasSuffix("…") || kept.hasSuffix("...") ? kept : kept + "…"
+        }
         var low = 1
         var high = words.count - 1
         while low < high {
@@ -117,13 +124,13 @@ struct HUDPill: View {
         return false
     }
 
-    private var label: String {
+    var label: String {
         switch state {
         case .starting: listening
         case .listening: transcript.isEmpty ? listening : transcript
         // A batch engine transcribes in one pass on release, so there's nothing to show until
         // it lands — say what's happening instead of leaving an empty pill.
-        case .finishing: transcript.isEmpty ? "Transcribing…" : transcript
+        case .finishing: transcript.isEmpty ? (isArabic ? "جارٍ الكتابة…" : "Transcribing…") : transcript
         case .notice(let message): message
         case .error(let message): message
         case .idle: ""
@@ -132,7 +139,7 @@ struct HUDPill: View {
 
     private var listening: String {
         if let download { return "Downloading Arabic… \(download)%" }
-        return isArabic ? "Listening in Arabic…" : "Listening…"
+        return isArabic ? "أستمع إليك…" : "Listening…"
     }
 }
 

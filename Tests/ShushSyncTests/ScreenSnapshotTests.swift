@@ -113,6 +113,8 @@ struct ScreenSnapshotTests {
                 pill(.listening, "ابعت الميعاد الجديد للفريق", level: 0.8, arabic: true)
                 pill(.listening, arabic, level: 0.8, arabic: true)
                 pill(.finishing, "", arabic: true)
+                pill(.listening, arabic + " وبعدين افتح Google Meet", level: 0.8, arabic: true)
+                pill(.listening, arabic + " هل ده مناسب؟", level: 0.8, arabic: true)
             }
         }
         .padding(30)
