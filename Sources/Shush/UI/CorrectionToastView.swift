@@ -50,25 +50,16 @@ struct CorrectionToastView: View {
             HStack(spacing: DS.Space.snug) {
                 Spacer()
                 Button("Dismiss", action: onDismiss)
-                    .buttonStyle(.plain)
-                    .font(DS.Font.button)
-                    .foregroundStyle(DS.Color.textSecondary)
+                    .buttonStyle(.shushLink)
+                    .padding(.trailing, DS.Space.base)
                 Button(warnings.isEmpty ? "Save" : "Save Anyway", action: onSave)
-                    .buttonStyle(.plain)
-                    .font(DS.Font.button)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, DS.Space.roomy)
-                    .frame(height: 28)
-                    .background(DS.Color.primary, in: .rect(cornerRadius: DS.Radius.control))
+                    .buttonStyle(ShushButtonStyle(kind: .primary, height: 30))
             }
         }
         .padding(DS.Space.roomy)
         .frame(width: 360, alignment: .leading)
-        .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.card))
-        .overlay(
-            RoundedRectangle(cornerRadius: DS.Radius.card)
-                .strokeBorder(DS.Color.border, lineWidth: DS.Border.hairline)
-        )
+        .card()
+        .shushText()
         .onHover(perform: onHoverChange)
     }
 }

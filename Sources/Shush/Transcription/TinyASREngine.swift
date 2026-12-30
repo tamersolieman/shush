@@ -1,6 +1,7 @@
 import AVFoundation
 import CTinyASR
 import Foundation
+import os
 
 /// The words of a TinyASR live session, built from the events it returns.
 struct TinyASRTranscript {
@@ -87,8 +88,67 @@ private actor TinyASRCache {
     }
 }
 
-/// Arabic, with TinyASR: live text while the key is held, then a second pass over the whole
-/// recording on release, which is more accurate and gives the text that is typed.
+/// The second, more accurate pass, fed while the key is still held so that only the end of the
+/// recording is left to do on release. It has a queue of its own, so the live text never waits
+/// for it.
+private final class TinyASRSecondPass: @unchecked Sendable {
+    private let queue = DispatchQueue(label: "shush.tinyasr.second-pass", qos: .userInitiated)
+    private let isCancelled = OSAllocatedUnfairLock(initialState: false)
+    /// Kept for as long as the pass, which reads them.
+    private let models: TinyASRModels
+    // Only touched on `queue`.
+    private var file: OpaquePointer?
+    private var words: [String] = []
+
+    init(models: TinyASRModels, hints: String) {
+        self.models = models
+        queue.async { [self] in
+            var error = [CChar](repeating: 0, count: 512)
+            file = tinyasr_file_new(models.pointer, TinyASREngine.dialect, 4, &error, error.count)
+            guard let file else {
+                Log.speech.error("TinyASR second pass failed: \(TinyASREngine.message(error), privacy: .public)")
+                return
+            }
+            if !hints.isEmpty { tinyasr_file_set_context(file, hints, nil, nil, 0) }
+        }
+    }
+
+    deinit { tinyasr_file_free(file) }
+
+    func push(_ samples: [Float]) {
+        queue.async { [self] in
+            guard !isCancelled.withLock({ $0 }) else { return }
+            samples.withUnsafeBufferPointer { tinyasr_file_push(file, $0.baseAddress, $0.count) }
+            drain()
+        }
+    }
+
+    /// The whole recording's text, or nil if the pass could not start.
+    func finish() async -> String? {
+        await withCheckedContinuation { continuation in
+            queue.async { [self] in
+                guard file != nil else { return continuation.resume(returning: nil) }
+                tinyasr_file_finish(file)
+                drain()
+                continuation.resume(returning: TinyASRTranscript.join(words))
+            }
+        }
+    }
+
+    /// Skips whatever is still waiting.
+    func cancel() {
+        isCancelled.withLock { $0 = true }
+    }
+
+    private func drain() {
+        while let piece = tinyasr_file_next(file) {
+            words += TinyASRTranscript.words(inPiece: String(cString: piece))
+        }
+    }
+}
+
+/// Arabic, with TinyASR: live text while the key is held, and a second pass over the same
+/// audio, which is more accurate and gives the text that is typed on release.
 actor TinyASREngine: TranscriptionEngine {
     /// The model's Egyptian setting.
     static let dialect = "ar-EG"
@@ -96,10 +156,9 @@ actor TinyASREngine: TranscriptionEngine {
     private let directory: URL
     /// Dictionary words, which the model leans towards.
     private let hints: String
-    private var models: TinyASRModels?
+    private var secondPass: TinyASRSecondPass?
     private var session: OpaquePointer?
     private var transcript = TinyASRTranscript()
-    private var samples: [Float] = []
     private var continuation: AsyncThrowingStream<TranscriptionChunk, Error>.Continuation?
 
     init(hints: [String], directory: URL = ArabicModel.directory) {
@@ -113,7 +172,6 @@ actor TinyASREngine: TranscriptionEngine {
 
     func start() async throws -> AsyncThrowingStream<TranscriptionChunk, Error> {
         let models = try await TinyASRCache.shared.models(in: directory)
-        self.models = models
 
         var error = [CChar](repeating: 0, count: 512)
         // Beam 4 and the light live mode: the default live mode used far more memory.
@@ -124,7 +182,7 @@ actor TinyASREngine: TranscriptionEngine {
 
         self.session = session
         transcript = TinyASRTranscript()
-        samples.removeAll(keepingCapacity: true)
+        secondPass = TinyASRSecondPass(models: models, hints: hints)
         let (stream, continuation) = AsyncThrowingStream<TranscriptionChunk, Error>.makeStream()
         self.continuation = continuation
         return stream
@@ -134,7 +192,7 @@ actor TinyASREngine: TranscriptionEngine {
         let buffer = chunk.buffer
         guard let session, buffer.frameLength > 0, let channel = buffer.floatChannelData?[0] else { return }
         let count = Int(buffer.frameLength)
-        samples.append(contentsOf: UnsafeBufferPointer(start: channel, count: count))
+        secondPass?.push(Array(UnsafeBufferPointer(start: channel, count: count)))
 
         guard let events = tinyasr_session_push(session, channel, count) else { return }
         let before = transcript.text
@@ -150,44 +208,22 @@ actor TinyASREngine: TranscriptionEngine {
         tinyasr_session_free(session)
 
         // A failed second pass leaves what was shown live.
-        let final = secondPass() ?? transcript.text
+        let final = await secondPass?.finish() ?? transcript.text
+        secondPass = nil
         continuation?.yield(
             TranscriptionChunk(text: TinyASRTranscript.trimmingTrailingDots(final), isFinal: true))
         continuation?.finish()
         continuation = nil
-        samples = []
     }
 
     /// Ends without the second pass, whose text nobody would read.
     func discard() async {
         if let session { tinyasr_session_free(session) }
         session = nil
+        secondPass?.cancel()
+        secondPass = nil
         continuation?.finish()
         continuation = nil
-        samples = []
-    }
-
-    private func secondPass() -> String? {
-        guard let models, !samples.isEmpty else { return nil }
-        var error = [CChar](repeating: 0, count: 512)
-        guard let file = tinyasr_file_new(models.pointer, Self.dialect, 4, &error, error.count) else {
-            Log.speech.error("TinyASR second pass failed: \(Self.message(error), privacy: .public)")
-            return nil
-        }
-        defer { tinyasr_file_free(file) }
-        if !hints.isEmpty { tinyasr_file_set_context(file, hints, nil, nil, 0) }
-
-        var words: [String] = []
-        func drain() {
-            while let piece = tinyasr_file_next(file) {
-                words += TinyASRTranscript.words(inPiece: String(cString: piece))
-            }
-        }
-        samples.withUnsafeBufferPointer { tinyasr_file_push(file, $0.baseAddress, $0.count) }
-        drain()
-        tinyasr_file_finish(file)
-        drain()
-        return TinyASRTranscript.join(words)
     }
 
     static func message(_ error: [CChar]) -> String {

@@ -36,7 +36,7 @@ struct FixWordSheet: View {
         VStack(alignment: .leading, spacing: DS.Space.roomy) {
             VStack(alignment: .leading, spacing: DS.Space.tight) {
                 Text("Fix a misheard word")
-                    .font(DS.Font.pageTitle)
+                    .font(DS.Font.sheetTitle)
                     .foregroundStyle(DS.Color.textPrimary)
                 Text("Click the word Shush got wrong. Click a second word to pick everything between.")
                     .font(DS.Font.meta)
@@ -54,7 +54,7 @@ struct FixWordSheet: View {
             }
             .frame(maxHeight: 160)
             .fixedSize(horizontal: false, vertical: transcript.words.count < 50)
-            .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.control))
+            .card(radius: DS.Radius.control)
 
             field("Should be", text: $write, prompt: "What you said")
             field("Heard as", text: $heard, prompt: "Pick words above")
@@ -91,27 +91,16 @@ struct FixWordSheet: View {
             HStack(spacing: DS.Space.snug) {
                 Spacer()
                 Button("Cancel") { dismiss() }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, DS.Space.roomy)
-                    .frame(height: 32)
-                    .background(DS.Color.surfaceSecondary, in: .rect(cornerRadius: DS.Radius.control))
-                Button {
-                    save()
-                } label: {
-                    Text(canRewrite ? "Save and fix transcript" : "Save word")
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, DS.Space.roomy)
-                        .frame(height: 32)
-                        .background(DS.Color.primary, in: .rect(cornerRadius: DS.Radius.control))
-                }
-                .buttonStyle(.plain)
-                .disabled(!isValid)
-                .opacity(isValid ? 1 : 0.5)
+                    .buttonStyle(.shushSecondary)
+                Button(canRewrite ? "Save and fix transcript" : "Save word") { save() }
+                    .buttonStyle(.shushPrimary)
+                    .disabled(!isValid)
             }
         }
-        .padding(DS.Space.panel)
+        .padding(DS.Space.section)
         .frame(width: 520)
-        .background(DS.Color.background)
+        .background(DS.Color.surface)
+        .shushText()
     }
 
     private func chip(_ word: String, index: Int) -> some View {
@@ -122,7 +111,7 @@ struct FixWordSheet: View {
         } label: {
             Text(word)
                 .font(DS.Font.body)
-                .foregroundStyle(isPicked ? .white : DS.Color.textPrimary)
+                .foregroundStyle(isPicked ? DS.Color.textOnAccent : DS.Color.textPrimary)
                 .padding(.horizontal, DS.Space.snug)
                 .frame(height: 28)
                 .background(isPicked ? DS.Color.primary : DS.Color.background, in: .rect(cornerRadius: DS.Radius.chip))
@@ -132,7 +121,7 @@ struct FixWordSheet: View {
     }
 
     private func field(_ label: String, text: Binding<String>, prompt: String) -> some View {
-        FormField(label) { TextField(prompt, text: text).frame(height: 32) }
+        FormField(label) { TextField(prompt, text: text).frame(height: 36) }
     }
 
     private func save() {

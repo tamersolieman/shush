@@ -10,10 +10,17 @@ struct MainWindow: View {
     @Bindable var controller: DictationController
     @State private var settings = Settings.shared
 
-    @State private var section: Section = .dashboard
-    @State private var settingsSection: SettingsSection = .simple
+    @State private var section: Section
+    @State private var settingsSection: SettingsSection
     @State private var router = AppRouter.shared
     @State private var sidebarVisible = true
+
+    /// The pages are chosen in the sidebar; the arguments let the screen tests start elsewhere.
+    init(controller: DictationController, section: Section = .dashboard, settingsSection: SettingsSection = .simple) {
+        self.controller = controller
+        _section = State(initialValue: section)
+        _settingsSection = State(initialValue: settingsSection)
+    }
 
     enum Section: String, CaseIterable, Identifiable {
         case dashboard, transcripts, dictionary, snippets, settings
@@ -52,6 +59,7 @@ struct MainWindow: View {
         // fixed-ish right column needs more room, especially with the sidebar expanded.
         .frame(minWidth: 1100, minHeight: 640)
         .background(DS.Color.background)
+        .shushText()
         .preferredColorScheme(settings.appearance.colorScheme)
         .onChange(of: router.showDictionary, initial: true) { _, show in
             guard show else { return }
@@ -84,16 +92,22 @@ private struct Sidebar: View {
     var body: some View {
         VStack(alignment: isCollapsed ? .center : .leading, spacing: DS.Space.section) {
             HStack(spacing: DS.Space.snug) {
-                BrandMark()
-                    .frame(width: 28, height: 28)
+                BrandTile(size: 36)
                 if !isCollapsed {
-                    Text("Shush")
-                        .font(DS.Font.logo)
-                        .foregroundStyle(DS.Color.textPrimary)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Shush")
+                            .font(DS.Font.logo)
+                            .foregroundStyle(DS.Color.textPrimary)
+                        // Tajawal's damma stands above the line and would be cut off; the invisible
+                        // larger space makes the line tall enough for it.
+                        Text("\(Text(verbatim: "\u{200B}").font(DS.Font.bold(20)))شُوش")
+                            .font(DS.Font.bold(13))
+                            .foregroundStyle(DS.Color.accent)
+                    }
                 }
             }
 
-            VStack(alignment: isCollapsed ? .center : .leading, spacing: DS.Space.snug) {
+            VStack(alignment: isCollapsed ? .center : .leading, spacing: DS.Space.tight) {
                 ForEach(MainWindow.Section.allCases.filter { $0 != .settings }) { candidate in
                     NavRow(section: candidate, isSelected: section == candidate, isCollapsed: isCollapsed) {
                         section = candidate
@@ -108,11 +122,37 @@ private struct Sidebar: View {
             }
 
             Spacer()
+
+            Signature(isCollapsed: isCollapsed)
         }
-        .padding(isCollapsed ? DS.Space.base : DS.Space.wide)
-        .frame(width: isCollapsed ? 64 : 240)
+        .padding(isCollapsed ? DS.Space.base : DS.Space.base + DS.Space.tight)
+        .frame(width: isCollapsed ? 64 : 230)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(DS.Color.sidebarBackground)
+        .overlay(alignment: .trailing) {
+            Rectangle().fill(DS.Color.border).frame(width: DS.Border.hairline)
+        }
+    }
+}
+
+/// "by Tamer Solieman" with the TS mark.
+private struct Signature: View {
+    let isCollapsed: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Space.base) {
+            Rectangle().fill(DS.Color.border).frame(height: DS.Border.hairline)
+            HStack(spacing: DS.Space.snug) {
+                if let image = BrandImage.named("ts-mark") {
+                    Image(nsImage: image).resizable().scaledToFit().frame(width: 20, height: 26)
+                }
+                if !isCollapsed {
+                    Text("by Tamer Solieman")
+                        .font(DS.Font.meta)
+                        .foregroundStyle(DS.Color.textTertiary)
+                }
+            }
+        }
     }
 }
 
@@ -136,13 +176,13 @@ private struct SettingsNavGroup: View {
             } label: {
                 HStack(spacing: DS.Space.base) {
                     Image(systemName: "gearshape")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.system(size: 14, weight: .regular))
                         .foregroundStyle(isGroupSelected ? DS.Color.primary : DS.Color.textSecondary)
                         .frame(width: 16)
                     if !isCollapsed {
                         Text("Settings")
-                            .font(DS.Font.navLabel)
-                            .foregroundStyle(isGroupSelected ? DS.Color.primary : DS.Color.textPrimary)
+                            .font(isGroupSelected ? DS.Font.navSelected : DS.Font.navLabel)
+                            .foregroundStyle(isGroupSelected ? DS.Color.primary : DS.Color.textSecondary)
                         Spacer(minLength: 0)
                         NavChevron(isExpanded: isExpanded)
                     }
@@ -151,7 +191,7 @@ private struct SettingsNavGroup: View {
                 .frame(height: 40)
                 .frame(maxWidth: isCollapsed ? nil : .infinity)
                 .contentShape(Rectangle())
-                .background(isGroupSelected && isCollapsed ? DS.Color.primaryLight : .clear, in: .rect(cornerRadius: DS.Radius.control))
+                .background(isGroupSelected && isCollapsed ? DS.Color.raised : .clear, in: .rect(cornerRadius: DS.Radius.control))
             }
             .buttonStyle(.plain)
             .help("Settings")
@@ -178,7 +218,7 @@ private struct SettingsNavGroup: View {
                                 .frame(width: 14)
                             Text("Advanced")
                                 .font(DS.Font.navLabel)
-                                .foregroundStyle(DS.Color.textPrimary)
+                                .foregroundStyle(DS.Color.textSecondary)
                             Spacer(minLength: 0)
                             NavChevron(isExpanded: isAdvancedExpanded)
                         }
@@ -235,15 +275,15 @@ private struct SettingsSubNavRow: View {
                     .foregroundStyle(isSelected ? DS.Color.primary : DS.Color.textSecondary)
                     .frame(width: 14)
                 Text(settingsSection.title)
-                    .font(DS.Font.navLabel)
-                    .foregroundStyle(isSelected ? DS.Color.primary : DS.Color.textPrimary)
+                    .font(isSelected ? DS.Font.navSelected : DS.Font.navLabel)
+                    .foregroundStyle(isSelected ? DS.Color.primary : DS.Color.textSecondary)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, DS.Space.base)
             .frame(height: 32)
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
-            .background(isSelected ? DS.Color.primaryLight : .clear, in: .rect(cornerRadius: DS.Radius.control))
+            .background(isSelected ? DS.Color.raised : .clear, in: .rect(cornerRadius: DS.Radius.control))
         }
         .buttonStyle(.plain)
     }
@@ -264,15 +304,15 @@ private struct NavRow: View {
                     .frame(width: 16)
                 if !isCollapsed {
                     Text(section.title)
-                        .font(DS.Font.navLabel)
-                        .foregroundStyle(isSelected ? DS.Color.primary : DS.Color.textPrimary)
+                        .font(isSelected ? DS.Font.navSelected : DS.Font.navLabel)
+                        .foregroundStyle(isSelected ? DS.Color.primary : DS.Color.textSecondary)
                     Spacer(minLength: 0)
                 }
             }
             .padding(.horizontal, DS.Space.base)
             .frame(height: 40)
             .frame(maxWidth: isCollapsed ? nil : .infinity)
-            .background(isSelected ? DS.Color.primaryLight : .clear, in: .rect(cornerRadius: DS.Radius.control))
+            .background(isSelected ? DS.Color.raised : .clear, in: .rect(cornerRadius: DS.Radius.control))
         }
         .buttonStyle(.plain)
         .help(section.title)
@@ -290,7 +330,9 @@ private struct ContentArea: View {
     var body: some View {
         VStack(spacing: 0) {
             TopBar(controller: controller, section: section, settingsSection: settingsSection)
-            UpdateNotice()
+            if let version = UpdateChecker.shared.availableVersion {
+                UpdateNotice(version: version) { UpdateChecker.shared.download() }
+            }
 
             switch section {
             case .dashboard: StatsDashboard()
@@ -327,31 +369,33 @@ private struct TopBar: View {
             }
         }
         .padding(.horizontal, DS.Space.panel)
-        .frame(height: 60)
+        .frame(height: 64)
+        .padding(.top, DS.Space.snug)
     }
 }
 
 /// Shown under the top bar on every page while a newer version is published.
-private struct UpdateNotice: View {
-    @State private var checker = UpdateChecker.shared
+struct UpdateNotice: View {
+    let version: String
+    let download: () -> Void
 
     var body: some View {
-        if let version = checker.availableVersion {
-            HStack(spacing: DS.Space.roomy) {
-                Text("New version available: Shush \(version). Download it, quit Shush, then drag the new one into Applications.")
-                    .font(DS.Font.body)
-                    .foregroundStyle(DS.Color.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                Button("Download") { checker.download() }
-                    .buttonStyle(.plain)
-                    .font(DS.Font.button)
-                    .foregroundStyle(DS.Color.primary)
-            }
-            .padding(DS.Space.roomy)
-            .background(DS.Color.primaryLight, in: .rect(cornerRadius: DS.Radius.card))
-            .padding(.horizontal, DS.Space.panel)
+        HStack(spacing: DS.Space.roomy) {
+            Text("New version available: Shush \(version). Download it, quit Shush, then drag the new one into Applications.")
+                .font(DS.Font.body)
+                .foregroundStyle(DS.Color.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button("Download", action: download)
+                .buttonStyle(.shushPrimary)
         }
+        .padding(DS.Space.roomy)
+        .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.card))
+        .overlay(
+            RoundedRectangle(cornerRadius: DS.Radius.card)
+                .strokeBorder(DS.Color.primary, lineWidth: DS.Border.hairline)
+        )
+        .padding(.horizontal, DS.Space.panel)
     }
 }
 
@@ -381,11 +425,11 @@ private struct RecordControl: View {
             } label: {
                 HStack(spacing: DS.Space.snug) {
                     Circle()
-                        .fill(.white)
-                        .frame(width: 8, height: 8)
+                        .fill(DS.Color.textOnAccent)
+                        .frame(width: 7, height: 7)
                     Text(isRecording ? "Stop" : "Record")
                         .font(DS.Font.button)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(DS.Color.textOnAccent)
                 }
                 .padding(.horizontal, DS.Space.roomy)
                 .frame(height: 36)
@@ -444,7 +488,8 @@ private struct TranscriptionsPage: View {
                             }
                         }
                     }
-                    .padding(DS.Space.panel)
+                    .padding(.horizontal, DS.Space.panel)
+                    .padding(.bottom, DS.Space.panel)
                 }
             }
         }
@@ -460,29 +505,26 @@ private struct TranscriptCard: View {
     @State private var isChecking = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.snug) {
+        VStack(alignment: .leading, spacing: DS.Space.base) {
             Text(run.text)
                 .font(DS.Font.body)
                 .foregroundStyle(DS.Color.textPrimary)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // Leading is the right edge for Arabic.
+                .environment(\.layoutDirection, run.text.isRightToLeft ? .rightToLeft : .leftToRight)
 
-            HStack(spacing: DS.Space.base) {
+            HStack(spacing: DS.Space.roomy) {
                 Text("\(run.engine) · \(run.date.formatted(date: .omitted, time: .shortened))")
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.textTertiary)
                 Spacer()
                 Button("Check grammar") { isChecking = true }
-                    .buttonStyle(.plain)
-                    .font(DS.Font.meta)
-                    .foregroundStyle(DS.Color.primary)
-                    .frame(height: 24)
+                    .buttonStyle(.shushLink)
                 Button("Fix a word") { isFixing = true }
-                    .buttonStyle(.plain)
-                    .font(DS.Font.meta)
-                    .foregroundStyle(DS.Color.primary)
-                    .frame(height: 24)
-                Button {
+                    .buttonStyle(.shushLink)
+                Button(didCopy ? "Copied" : "Copy") {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(run.text, forType: .string)
                     didCopy = true
@@ -490,26 +532,22 @@ private struct TranscriptCard: View {
                         try? await Task.sleep(for: .seconds(1.2))
                         didCopy = false
                     }
-                } label: {
-                    Text(didCopy ? "Copied" : "Copy")
-                        .font(DS.Font.meta)
-                        .foregroundStyle(DS.Color.textSecondary)
-                        .padding(.horizontal, DS.Space.snug)
-                        .frame(height: 24)
-                        .background(DS.Color.surfaceSecondary, in: .rect(cornerRadius: DS.Radius.chip))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(ShushButtonStyle(kind: .secondary, height: 30))
                 Button(action: onDelete) {
                     Image(systemName: "trash")
-                        .font(.system(size: 10))
+                        .font(.system(size: 12))
                         .foregroundStyle(DS.Color.textSecondary)
+                        .frame(width: 24, height: 24)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .help("Delete")
             }
         }
-        .padding(DS.Space.roomy)
+        .padding(DS.Space.wide)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.card))
+        .card()
         .sheet(isPresented: $isFixing) {
             FixWordSheet(run: run)
         }
@@ -524,6 +562,8 @@ private struct TranscriptCard: View {
 struct SearchBar: View {
     @Binding var text: String
     let placeholder: String
+    /// Smaller when buttons sit beside the field.
+    var trailing = DS.Space.panel
 
     var body: some View {
         HStack(spacing: DS.Space.base) {
@@ -535,10 +575,11 @@ struct SearchBar: View {
                 .font(DS.Font.body)
                 .foregroundStyle(DS.Color.textPrimary)
         }
-        .padding(.horizontal, DS.Space.base)
-        .frame(height: 36)
-        .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.control))
-        .padding(.horizontal, DS.Space.panel)
+        .padding(.horizontal, DS.Space.roomy)
+        .frame(height: 42)
+        .card(radius: DS.Radius.control)
+        .padding(.leading, DS.Space.panel)
+        .padding(.trailing, trailing)
         .padding(.vertical, DS.Space.roomy)
     }
 }

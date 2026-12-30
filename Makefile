@@ -106,8 +106,8 @@ app: build $(HARPER)
 	@cp $(BUILD) "$(CONTENTS)/MacOS/$(EXEC)"
 	@cp Resources/Info.plist "$(CONTENTS)/Info.plist"
 	@if [ -f Resources/AppIcon.icns ]; then cp Resources/AppIcon.icns "$(CONTENTS)/Resources/"; fi
-	@cp Resources/BrandMark.png "$(CONTENTS)/Resources/"
-	@cp Resources/StatusBarIcon.png "$(CONTENTS)/Resources/"
+	@mkdir -p "$(CONTENTS)/Resources/Mark"
+	@cp Resources/Mark/*.svg "$(CONTENTS)/Resources/Mark/"
 	@# Tajawal (Tamer Solieman Design System) — loaded via ATSApplicationFontsPath.
 	@mkdir -p "$(CONTENTS)/Resources/Fonts"
 	@cp Resources/Fonts/*.ttf "$(CONTENTS)/Resources/Fonts/"

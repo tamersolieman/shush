@@ -1,0 +1,5 @@
+:root{
+--radius-sm:6px;--radius-md:10px;--radius-lg:16px;--radius-xl:22px;--radius-full:999px;
+--ease-standard:cubic-bezier(.4,0,.2,1);/* @kind other */
+--duration-fast:120ms;/* @kind other */--duration-base:200ms;/* @kind other */
+}

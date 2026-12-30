@@ -1,0 +1,65 @@
+/* Ported 1:1 from the live codebase: src/app/(site)/globals.css
+   (tamersolieman/my-web-site, public front end only — admin theme excluded). */
+:root{
+--blue-50:#eaf4fb;--blue-100:#cfe6f5;--blue-300:#7fbfe0;--blue-500:#3b8fc4;--blue-600:#2e739e;--blue-700:#235a7d;--blue-900:#142f3f;
+--amber-300:#f0c987;--amber-500:#d99a3e;--amber-600:#b97b28;--amber-900:#4a3316;
+--neutral-950:#14181b;--neutral-900:#1d2328;--neutral-800:#262e34;--neutral-700:#3a444c;--neutral-600:#5a6873;
+/* neutral-550 sits between -500/-600 specifically for light-mode tertiary text:
+   -500 alone fails WCAG AA (~3.5:1 on white/canvas) at the 12-13px sizes it's
+   used at for dates/read-time/breadcrumbs; -600 passes but collides visually
+   with --text-secondary. Codebase comment, globals.css. */
+--neutral-550:#687687;--neutral-500:#7c8b96;--neutral-400:#a3b0b9;--neutral-300:#c7d0d6;--neutral-100:#e8ecef;--neutral-50:#f7f8f9;
+--success:#3f9d6d;--danger:#c94f44;
+}
+:root,[data-theme="light"]{
+--surface-canvas:var(--neutral-50);
+--surface-card:#ffffff;
+--surface-raised:var(--neutral-100);
+--surface-overlay:rgba(20,24,27,.45);
+--border-subtle:var(--neutral-100);
+--border-default:var(--neutral-300);
+--text-primary:var(--neutral-950);
+--text-secondary:var(--neutral-600);
+--text-tertiary:var(--neutral-550);
+--text-on-accent:#ffffff;
+--accent-primary:var(--blue-600);
+--accent-primary-hover:var(--blue-700);
+--accent-primary-active:var(--blue-900);
+--accent-secondary:var(--amber-600);
+--accent-secondary-hover:var(--amber-900);
+--focus-ring:var(--blue-500);
+--shadow-sm:0 1px 2px rgba(20,24,27,.06);
+--shadow-md:0 6px 20px rgba(20,24,27,.08);
+--shadow-lg:0 16px 40px rgba(20,24,27,.12);
+}
+[data-theme="dark"]{
+--surface-canvas:var(--neutral-950);
+--surface-card:var(--neutral-900);
+--surface-raised:var(--neutral-800);
+--surface-overlay:rgba(10,14,17,.72);
+--border-subtle:var(--neutral-700);
+--border-default:var(--neutral-600);
+--text-primary:var(--neutral-50);
+--text-secondary:var(--neutral-300);
+--text-tertiary:var(--neutral-400);
+--text-on-accent:var(--neutral-950);
+--accent-primary:var(--blue-500);
+--accent-primary-hover:var(--blue-300);
+--accent-primary-active:var(--blue-600);
+--accent-secondary:var(--amber-500);
+--accent-secondary-hover:var(--amber-300);
+--focus-ring:var(--blue-300);
+--shadow-sm:0 1px 2px rgba(0,0,0,.35);
+--shadow-md:0 6px 20px rgba(0,0,0,.4);
+--shadow-lg:0 16px 40px rgba(0,0,0,.45);
+}
+/* Page-scoped exception, NOT part of the semantic system above — fixed
+   regardless of [data-theme], used only within specific pages/cards:
+   --mrn-* on the homepage's dark podcast card; --color-mrn-* (a different,
+   lighter palette, sourced from the podcast's own logo) on /mrn-podcast
+   itself. Both are real, both are narrow exceptions — see readme
+   "Inconsistencies found". */
+:root{
+--mrn-black:#0e1013;--mrn-blue:#2e739e;--mrn-blue-sky:#7fbfe0;--mrn-gray:#a3b0b9;
+--color-mrn-blue:#0a7bd2;--color-mrn-blue-deep:#08528b;--color-mrn-blue-sky:#5da8e1;--color-mrn-gray:#dfdfdf;
+}

@@ -1,0 +1,9 @@
+:root{
+--text-xs:.8125rem;--text-sm:.9375rem;--text-base:1.0625rem;--text-lg:1.25rem;--text-xl:1.5rem;--text-2xl:1.875rem;--text-3xl:2.375rem;--text-4xl:3rem;--text-5xl:4rem;
+--leading-tight:1.25;--leading-snug:1.4;--leading-body:1.75;
+/* All 7 Tajawal static weights are available; the codebase actually uses
+   400/500 for body, 700 for buttons/labels/tab-active, 800 for card/post
+   titles, 900 (font-black) for article H1 and featured-card titles. */
+--weight-regular:400;--weight-medium:500;--weight-bold:700;--weight-extrabold:800;--weight-black:900;
+--tracking-tight:-.01em;--tracking-normal:0;--tracking-wide:.06em;
+}

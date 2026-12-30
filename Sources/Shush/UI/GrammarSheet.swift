@@ -23,7 +23,7 @@ struct GrammarSheet: View {
         VStack(alignment: .leading, spacing: DS.Space.roomy) {
             VStack(alignment: .leading, spacing: DS.Space.tight) {
                 Text("Check grammar")
-                    .font(DS.Font.pageTitle)
+                    .font(DS.Font.sheetTitle)
                     .foregroundStyle(DS.Color.textPrimary)
                 Text("Checked on this Mac by Harper. Nothing is sent anywhere.")
                     .font(DS.Font.meta)
@@ -40,7 +40,7 @@ struct GrammarSheet: View {
             }
             .frame(maxHeight: 140)
             .fixedSize(horizontal: false, vertical: text.count < 400)
-            .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.control))
+            .card(radius: DS.Radius.control)
 
             if !status.isEmpty {
                 Text(status)
@@ -59,11 +59,8 @@ struct GrammarSheet: View {
             HStack(spacing: DS.Space.snug) {
                 Spacer()
                 Button("Close") { dismiss() }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, DS.Space.roomy)
-                    .frame(height: 32)
-                    .background(DS.Color.surfaceSecondary, in: .rect(cornerRadius: DS.Radius.control))
-                Button {
+                    .buttonStyle(.shushSecondary)
+                Button(canRewrite ? "Save transcript" : "Copy") {
                     if canRewrite {
                         RunLog.update(id: run.id, text: text)
                     } else {
@@ -71,21 +68,15 @@ struct GrammarSheet: View {
                         NSPasteboard.general.setString(text, forType: .string)
                     }
                     dismiss()
-                } label: {
-                    Text(canRewrite ? "Save transcript" : "Copy")
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, DS.Space.roomy)
-                        .frame(height: 32)
-                        .background(DS.Color.primary, in: .rect(cornerRadius: DS.Radius.control))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.shushPrimary)
                 .disabled(text == run.text)
-                .opacity(text == run.text ? 0.5 : 1)
             }
         }
-        .padding(DS.Space.panel)
+        .padding(DS.Space.section)
         .frame(width: 520)
-        .background(DS.Color.background)
+        .background(DS.Color.surface)
+        .shushText()
         .task { await check() }
         // Harper holds about 160 MB, so it only runs while the sheet is open.
         .onDisappear { Task.detached { HarperClient.shared?.stop() } }
@@ -106,12 +97,7 @@ struct GrammarSheet: View {
                         text = GrammarFlag.applying(fix, to: text)
                         Task { await check() }
                     }
-                    .buttonStyle(.plain)
-                    .font(DS.Font.button)
-                    .foregroundStyle(DS.Color.primary)
-                    .padding(.horizontal, DS.Space.snug)
-                    .frame(height: 24)
-                    .background(DS.Color.primaryLight, in: .rect(cornerRadius: DS.Radius.chip))
+                    .buttonStyle(ShushButtonStyle(kind: .secondary, height: 28))
                     // Positions belong to the text that was checked.
                     .disabled(checking)
                 }
@@ -119,7 +105,7 @@ struct GrammarSheet: View {
         }
         .padding(DS.Space.base)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.control))
+        .card(radius: DS.Radius.control)
     }
 
     private func check() async {

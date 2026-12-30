@@ -191,6 +191,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func buildStatusMenu() -> NSMenu {
         let menu = NSMenu()
         menu.delegate = self
+        menu.font = DS.Font.menu()
 
         updateMenuItem.target = self
         updateMenuItem.isHidden = true
@@ -198,6 +199,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         let open = NSMenuItem(title: "Open Shush", action: #selector(openShush), keyEquivalent: "")
         open.target = self
+        open.attributedTitle = NSAttributedString(
+            string: open.title, attributes: [.font: DS.Font.menu(bold: true)])
         menu.addItem(open)
 
         let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")

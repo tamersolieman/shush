@@ -166,18 +166,12 @@ private struct SelectionButton: View {
 
     var body: some View {
         Button(action: action) {
-            Group {
-                if let url = Bundle.main.url(forResource: "BrandMark", withExtension: "png"),
-                   let mark = NSImage(contentsOf: url) {
-                    Image(nsImage: mark).resizable().scaledToFit()
-                } else {
-                    Image(systemName: "pencil")
-                }
-            }
-            .frame(width: 20, height: 20)
-            .frame(width: 30, height: 30)
-            .background(DS.Color.surface, in: Circle())
-            .overlay(Circle().strokeBorder(DS.Color.border, lineWidth: DS.Border.hairline))
+            BrandMark()
+                .frame(width: 20, height: 20)
+                .frame(width: 30, height: 30)
+                // White in both appearances, so the mark keeps its colours.
+                .background(Color.white, in: Circle())
+            .overlay(Circle().strokeBorder(DS.Color.borderStrong, lineWidth: DS.Border.hairline))
         }
         .buttonStyle(.plain)
         .help("Rewrite with Shush")
