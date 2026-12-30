@@ -66,22 +66,17 @@ struct SnippetsPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: DS.Space.base) {
-                SearchBar(text: $query, placeholder: "Search snippets")
-                    .padding(.trailing, 0)
-                Button { isAdding = true } label: {
-                    HStack(spacing: DS.Space.tight) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 11, weight: .semibold))
-                        Text("Add")
-                            .font(DS.Font.button)
-                    }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, DS.Space.roomy)
-                    .frame(height: 36)
-                    .background(DS.Color.primary, in: .rect(cornerRadius: DS.Radius.control))
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut("n", modifiers: .command)
+                SearchBar(text: $query, placeholder: "Search snippets", trailing: 0)
+                Button("Import", action: importJSON)
+                    .buttonStyle(ShushButtonStyle(kind: .secondary, height: 42))
+                    .help("Import snippets from a JSON file")
+                Button("Export", action: exportJSON)
+                    .buttonStyle(ShushButtonStyle(kind: .secondary, height: 42))
+                    .help("Export snippets to a JSON file")
+                    .disabled(store.snippets.isEmpty)
+                Button("+ Add snippet") { isAdding = true }
+                    .buttonStyle(ShushButtonStyle(kind: .primary, height: 42))
+                    .keyboardShortcut("n", modifiers: .command)
             }
             .padding(.trailing, DS.Space.panel)
 
@@ -89,7 +84,7 @@ struct SnippetsPanel: View {
                 EmptyPage(
                     title: store.snippets.isEmpty ? "No snippets yet" : "No matches",
                     detail: store.snippets.isEmpty
-                        ? "Say a short cue and Shush types the full text. Add one, or import a JSON file below."
+                        ? "Say a short cue and Shush types the full text. Add one, or import a JSON file."
                         : "Try a different search."
                 )
             } else {
@@ -110,8 +105,15 @@ struct SnippetsPanel: View {
                                 )
                             }
                         }
-                        .padding(DS.Space.panel)
-                        .padding(.top, 0)
+                        .padding(.horizontal, DS.Space.panel)
+                        .padding(.bottom, DS.Space.base)
+
+                        Text("A snippet fires only when the cue is everything you said.")
+                            .font(DS.Font.meta)
+                            .foregroundStyle(DS.Color.textTertiary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, DS.Space.panel)
+                            .padding(.bottom, DS.Space.panel)
                     }
                     .onChange(of: justAddedID) { _, id in
                         guard let id else { return }
@@ -134,14 +136,14 @@ struct SnippetsPanel: View {
         HStack(spacing: DS.Space.roomy) {
             footerStatus
             Spacer()
-            footerButton("Import JSON…", action: importJSON)
-            footerButton("Export JSON…", action: exportJSON)
-                .disabled(store.snippets.isEmpty)
+            Text("Stored on this Mac, synced if you sign in")
+                .font(DS.Font.meta)
+                .foregroundStyle(DS.Color.textTertiary)
         }
         .padding(.horizontal, DS.Space.panel)
         .padding(.vertical, DS.Space.base)
         .overlay(alignment: .top) {
-            Rectangle().fill(DS.Color.divider).frame(height: DS.Border.hairline)
+            Rectangle().fill(DS.Color.border).frame(height: DS.Border.hairline)
         }
     }
 
@@ -157,15 +159,6 @@ struct SnippetsPanel: View {
                 .foregroundStyle(justAddedID == nil ? DS.Color.textTertiary : DS.Color.primary)
         }
     }
-
-    private func footerButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(DS.Font.meta)
-                .foregroundStyle(DS.Color.textSecondary)
-        }
-        .buttonStyle(.plain)
-    }
 }
 
 // MARK: - Row
@@ -177,21 +170,17 @@ private struct SnippetRow: View {
     let onToggle: () -> Void
     let onDelete: () -> Void
 
-    @State private var isHovering = false
-
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.tight) {
             HStack(spacing: DS.Space.base) {
-                Text(snippet.cue)
-                    .font(DS.Font.label)
+                Text("\u{201C}\(snippet.cue)\u{201D}")
+                    .font(DS.Font.cardTitle)
                     .foregroundStyle(DS.Color.textPrimary)
 
                 Spacer()
 
-                if isHovering {
-                    rowButton("Edit", action: onEdit)
-                    rowButton("Delete", action: onDelete)
-                }
+                Button("Edit", action: onEdit).buttonStyle(.shushLink)
+                Button("Delete", action: onDelete).buttonStyle(.shushLink)
 
                 Toggle("", isOn: Binding(get: { snippet.isEnabled }, set: { _ in onToggle() }))
                     .labelsHidden()
@@ -205,25 +194,16 @@ private struct SnippetRow: View {
                 .lineLimit(2)
         }
         .opacity(snippet.isEnabled ? 1 : 0.5)
-        .padding(DS.Space.roomy)
+        .padding(.horizontal, DS.Space.wide)
+        .padding(.vertical, DS.Space.roomy)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isHighlighted ? DS.Color.primaryLight : DS.Color.surface, in: .rect(cornerRadius: DS.Radius.card))
-        .onHover { isHovering = $0 }
-    }
-
-    private func rowButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(DS.Font.meta)
-                .foregroundStyle(DS.Color.textSecondary)
-        }
-        .buttonStyle(.plain)
+        .card(fill: isHighlighted ? DS.Color.primaryLight : DS.Color.surface)
     }
 }
 
 // MARK: - Editor
 
-private struct SnippetEditor: View {
+struct SnippetEditor: View {
     let snippet: Snippet?
     let onSave: (Snippet) -> Void
 
@@ -288,7 +268,7 @@ private struct SnippetEditor: View {
     }
 
     private var barDivider: some View {
-        Rectangle().fill(DS.Color.divider).frame(width: DS.Border.hairline, height: 16)
+        Rectangle().fill(DS.Color.border).frame(width: DS.Border.hairline, height: 16)
     }
 
     private func formatButton(_ symbol: String, _ label: String, _ style: SnippetFormat.Style) -> some View {
@@ -307,12 +287,12 @@ private struct SnippetEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.roomy) {
             Text(snippet == nil ? "New snippet" : "Edit snippet")
-                .font(DS.Font.pageTitle)
+                .font(DS.Font.sheetTitle)
                 .foregroundStyle(DS.Color.textPrimary)
 
             VStack(alignment: .leading, spacing: DS.Space.base) {
                 FormField("When you say") {
-                    TextField("my calendly", text: $cue).frame(height: 32)
+                    TextField("my calendly", text: $cue).frame(height: 36)
                 }
                 FormField("Type") {
                     VStack(alignment: .leading, spacing: 0) {
@@ -345,28 +325,19 @@ private struct SnippetEditor: View {
             HStack(spacing: DS.Space.snug) {
                 Spacer()
                 Button("Cancel") { dismiss() }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, DS.Space.roomy)
-                    .frame(height: 32)
-                    .background(DS.Color.surfaceSecondary, in: .rect(cornerRadius: DS.Radius.control))
-                Button {
+                    .buttonStyle(.shushSecondary)
+                Button("Save") {
                     guard isValid else { return }
                     onSave(draft)
                     dismiss()
-                } label: {
-                    Text("Save")
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, DS.Space.roomy)
-                        .frame(height: 32)
-                        .background(DS.Color.primary, in: .rect(cornerRadius: DS.Radius.control))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.shushPrimary)
                 .disabled(!isValid)
-                .opacity(isValid ? 1 : 0.5)
             }
         }
-        .padding(DS.Space.panel)
+        .padding(DS.Space.section)
         .frame(width: 460)
-        .background(DS.Color.background)
+        .background(DS.Color.surface)
+        .shushText()
     }
 }

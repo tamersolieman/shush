@@ -52,30 +52,21 @@ struct FitNoticeView: View {
 
             HStack(spacing: DS.Space.snug) {
                 Spacer()
-                Button("OK", action: onDismiss)
-                    .buttonStyle(.plain)
-                    .font(DS.Font.button)
-                    .foregroundStyle(DS.Color.textSecondary)
                 if !copied {
                     Button("Keep original") {
                         if notice.keepOriginal() { onDismiss() } else { copied = true }
                     }
-                    .buttonStyle(.plain)
-                    .font(DS.Font.button)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, DS.Space.roomy)
-                    .frame(height: 28)
-                    .background(DS.Color.primary, in: .rect(cornerRadius: DS.Radius.control))
+                    .buttonStyle(.shushLink)
+                    .padding(.trailing, DS.Space.base)
                 }
+                Button("OK", action: onDismiss)
+                    .buttonStyle(ShushButtonStyle(kind: .primary, height: 30))
             }
         }
         .padding(DS.Space.roomy)
         .frame(width: 360, alignment: .leading)
-        .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.card))
-        .overlay(
-            RoundedRectangle(cornerRadius: DS.Radius.card)
-                .strokeBorder(DS.Color.border, lineWidth: DS.Border.hairline)
-        )
+        .card()
+        .shushText()
         .onHover(perform: onHoverChange)
     }
 }

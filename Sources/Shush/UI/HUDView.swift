@@ -1,88 +1,96 @@
 import SwiftUI
 
-/// Kept as an alias to `DS.Color.primary` rather than removed outright — `Waveform` below
-/// is the only remaining caller, and giving the brand a name keeps that call site readable.
-enum Brand {
-    static var gradient: LinearGradient {
-        LinearGradient(colors: [DS.Color.primary], startPoint: .leading, endPoint: .trailing)
-    }
-}
-
-/// The floating HUD, in the same DS tokens as the rest of the app — a blurred backdrop
-/// (it floats over arbitrary apps/desktops, so it needs the material for legibility) tinted
-/// with the theme's surface color, so light/dark and the explicit override both apply here
-/// too, not just in the main window.
+/// The floating bar while you dictate.
 struct HUDView: View {
     @Bindable var controller: DictationController
     @State private var settings = Settings.shared
 
     var body: some View {
+        HUDPill(
+            state: controller.state,
+            transcript: controller.transcript,
+            level: controller.level,
+            isArabic: controller.isArabic,
+            download: controller.arabicDownload,
+            toggleLanguage: { controller.toggleLanguage() },
+            cancel: { controller.cancelCurrentRecording() }
+        )
+        .preferredColorScheme(settings.appearance.colorScheme)
+    }
+}
+
+/// What the bar shows, from plain values.
+struct HUDPill: View {
+    let state: DictationController.State
+    let transcript: String
+    let level: Float
+    let isArabic: Bool
+    let download: Int?
+    var toggleLanguage: () -> Void = {}
+    var cancel: () -> Void = {}
+
+    var body: some View {
         ZStack(alignment: .topTrailing) {
             HStack(spacing: DS.Space.roomy) {
-                Waveform(level: controller.level, isActive: controller.state == .listening)
-                    .frame(width: 84, height: 28)
+                Waveform(level: level, isActive: state == .listening)
+                    .frame(width: 84, height: 34)
 
                 Text(label)
-                    .font(DS.Font.medium(14))
+                    .font(DS.Font.medium(15))
                     .foregroundStyle(isError ? DS.Color.danger : DS.Color.textPrimary)
                     .lineLimit(2)
                     .truncationMode(.head)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     // Leading means the right edge for Arabic words.
                     .environment(\.layoutDirection, showsArabicWords ? .rightToLeft : .leftToRight)
-                    .animation(.easeOut(duration: 0.12), value: controller.transcript)
+                    .animation(.easeOut(duration: 0.12), value: transcript)
             }
-            .padding(.horizontal, DS.Space.section)
-            .padding(.vertical, DS.Space.roomy)
+            .padding(.leading, DS.Space.wide)
+            .padding(.trailing, DS.Space.wide)
+            .padding(.top, DS.Space.snug)
             // Room for the language button, which is wider while Arabic downloads.
-            .padding(.trailing, DS.Space.wide + (controller.arabicDownload == nil ? 34 : 68))
+            .padding(.trailing, DS.Space.wide + (download == nil ? 30 : 64))
+            .frame(maxHeight: .infinity)
 
             HStack(spacing: 6) {
-                if controller.state.isActive {
-                    LanguageChip(isArabic: controller.isArabic, download: controller.arabicDownload) {
-                        controller.toggleLanguage()
-                    }
+                if state.isActive {
+                    LanguageChip(isArabic: isArabic, download: download, action: toggleLanguage)
                 }
-                CloseButton { controller.cancelCurrentRecording() }
+                CloseButton(action: cancel)
             }
             .padding(8)
         }
         .frame(width: 420, height: 76)
-        // `.background(Material, in: Shape)` is the form that actually clips the material's
-        // backdrop blur to the rounded shape — nesting `Shape().fill(.ultraThinMaterial)`
-        // inside further `.overlay`s let the blur's compositing layer bleed past the
-        // corners on some GPUs (square notches poking out of two opposite corners).
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .background {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(DS.Color.surface.opacity(0.55))
+        // Solid, so nothing behind it needs blurring while the words update.
+        .background(DS.Color.surface)
+        .overlay(alignment: .bottom) {
+            DS.Color.accent.frame(height: 3).padding(.horizontal, 28)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.hud, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(DS.Color.border, lineWidth: DS.Border.hairline)
+            RoundedRectangle(cornerRadius: DS.Radius.hud, style: .continuous)
+                .strokeBorder(DS.Color.borderStrong, lineWidth: DS.Border.hairline)
         }
-        .shadow(color: .black.opacity(0.28), radius: 18, y: 8)
-        .preferredColorScheme(settings.appearance.colorScheme)
+        .shushText()
     }
 
     private var isError: Bool {
-        if case .error = controller.state { return true }
+        if case .error = state { return true }
         return false
     }
 
     private var showsArabicWords: Bool {
-        guard controller.isArabic, !controller.transcript.isEmpty else { return false }
-        return controller.state == .listening || controller.state == .finishing
+        guard isArabic, !transcript.isEmpty else { return false }
+        return state == .listening || state == .finishing
     }
 
     private var label: String {
-        switch controller.state {
+        switch state {
         case .starting: listening
-        case .listening: controller.transcript.isEmpty ? listening : controller.transcript
+        case .listening: transcript.isEmpty ? listening : transcript
         // A batch engine transcribes in one pass on release, so there's nothing to show until
         // it lands — say what's happening instead of leaving an empty pill.
-        case .finishing: controller.transcript.isEmpty ? "Transcribing…" : controller.transcript
+        case .finishing: transcript.isEmpty ? "Transcribing…" : transcript
         case .notice(let message): message
         case .error(let message): message
         case .idle: ""
@@ -90,8 +98,8 @@ struct HUDView: View {
     }
 
     private var listening: String {
-        if let percent = controller.arabicDownload { return "Downloading Arabic… \(percent)%" }
-        return controller.isArabic ? "Listening in Arabic…" : "Listening…"
+        if let download { return "Downloading Arabic… \(download)%" }
+        return isArabic ? "Listening in Arabic…" : "Listening…"
     }
 }
 
@@ -104,11 +112,11 @@ private struct LanguageChip: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(DS.Font.medium(11))
-                .foregroundStyle(isArabic ? Color.white : DS.Color.textSecondary)
+                .font(DS.Font.bold(11))
+                .foregroundStyle(isArabic ? DS.Color.textOnAccent : DS.Color.textSecondary)
                 .padding(.horizontal, 7)
                 .frame(minWidth: 26, minHeight: 18)
-                .background(isArabic ? DS.Color.primary : DS.Color.surfaceSecondary, in: .capsule)
+                .background(isArabic ? DS.Color.primary : DS.Color.raised, in: .capsule)
         }
         .buttonStyle(.plain)
         .help("Switch between English and Arabic (Space while holding the dictation key)")
@@ -133,7 +141,7 @@ private struct CloseButton: View {
                 .font(.system(size: 9, weight: .bold))
                 .foregroundStyle(DS.Color.textSecondary)
                 .frame(width: 18, height: 18)
-                .background(DS.Color.surfaceSecondary, in: .circle)
+                .background(DS.Color.raised, in: .circle)
         }
         .buttonStyle(.plain)
         .help("Cancel recording")
@@ -158,8 +166,8 @@ private struct Waveform: View {
             HStack(alignment: .center, spacing: 3) {
                 ForEach(0..<Self.barCount, id: \.self) { index in
                     Capsule()
-                        .fill(Brand.gradient)
-                        .frame(width: 3, height: height(for: index, at: t))
+                        .fill(DS.Color.primary)
+                        .frame(width: 4, height: height(for: index, at: t))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -167,7 +175,7 @@ private struct Waveform: View {
     }
 
     private func height(for index: Int, at time: TimeInterval) -> CGFloat {
-        let floorHeight: CGFloat = 3
+        let floorHeight: CGFloat = 4
         guard isActive else { return floorHeight }
 
         let phase = Self.phases[index]
@@ -175,6 +183,6 @@ private struct Waveform: View {
         let amplitude = CGFloat(max(0.04, level))
         // Wave rides on top of the level so bars still breathe during quiet passages.
         let scaled = amplitude * (0.55 + 0.45 * CGFloat(wave))
-        return floorHeight + max(0, scaled) * 23
+        return floorHeight + max(0, scaled) * 30
     }
 }

@@ -1,10 +1,9 @@
 import AppKit
+import CoreText
 import SwiftUI
 
-/// The design system for Shush — a flat sidebar-nav app, from the Pencil design at
-/// `shush_app.pen` (Dashboard / Transcripts / Dictionary / Settings, persistent left
-/// sidebar, blue accent on white/light-gray surfaces). Replaces the earlier hardware-panel
-/// direction entirely.
+/// The design system for Shush: the Tamer Solieman Design System's colours, type and spacing,
+/// as drawn in `docs/redesign`.
 ///
 /// Every value a view needs lives here; components never declare their own colors, sizes,
 /// radii or durations.
@@ -12,42 +11,41 @@ enum DS {
 
     // MARK: - Color
 
-    /// Light/dark pairs straight from the Pencil file's variables (`shush_app.pen`, themed
-    /// `mode: light/dark` values). Resolved per-appearance via `face(light:dark:)`, so every
-    /// token below tracks whichever appearance the window is actually drawing in —
-    /// including an explicit override from `Settings.appearance` (wired through
-    /// `.preferredColorScheme` at the window root), not just the system setting.
+    /// Light/dark pairs from `docs/redesign/assets/colors.css`. Resolved per appearance, so
+    /// every token follows whatever the window is drawing in, including an override from
+    /// `Settings.appearance`.
     enum Color {
-        static let background = face(light: 0xFFFFFF, dark: 0x0F172A)
-        static let surface = face(light: 0xF9FAFB, dark: 0x1E293B)
-        static let surfaceSecondary = face(light: 0xEFEFEF, dark: 0x334155)
-        static let sidebarBackground = face(light: 0xF3F4F6, dark: 0x1A202C)
+        /// The canvas behind cards.
+        static let background = face(light: 0xF7F8F9, dark: 0x14181B)
+        /// Cards, fields, sheets and the floating bar.
+        static let surface = face(light: 0xFFFFFF, dark: 0x1D2328)
+        /// Chips, tracks and the selected nav row.
+        static let raised = face(light: 0xE8ECEF, dark: 0x262E34)
+        static let sidebarBackground = face(light: 0xFFFFFF, dark: 0x1D2328)
 
-        static let textPrimary = face(light: 0x1A1A1A, dark: 0xF1F5F9)
-        static let textSecondary = face(light: 0x666666, dark: 0xCBD5E1)
-        static let textTertiary = face(light: 0x999999, dark: 0x94A3B8)
+        static let textPrimary = face(light: 0x14181B, dark: 0xF7F8F9)
+        static let textSecondary = face(light: 0x5A6873, dark: 0xC7D0D6)
+        static let textTertiary = face(light: 0x687687, dark: 0xA3B0B9)
+        static let textOnAccent = face(light: 0xFFFFFF, dark: 0x14181B)
 
-        static let border = face(light: 0xE5E5E5, dark: 0x334155)
-        static let divider = face(light: 0xEFEFEF, dark: 0x334155)
+        /// Card edges and dividers.
+        static let border = face(light: 0xE8ECEF, dark: 0x3A444C)
+        /// Fields and outlined buttons.
+        static let borderStrong = face(light: 0xC7D0D6, dark: 0x5A6873)
 
-        static let primary = face(light: 0x3B82F6, dark: 0x60A5FA)
-        /// No dark value in the source file (it's a flat `#DBEAFE`) — a muted dark-blue tint
-        /// keeps the same "selected nav row" role without a pale swatch glaring on a dark
-        /// sidebar.
-        static let primaryLight = face(light: 0xDBEAFE, dark: 0x1E3A5F)
+        static let primary = face(light: 0x2E739E, dark: 0x3B8FC4)
+        /// A just-saved row and the update notice.
+        static let primaryLight = face(light: 0xEAF4FB, dark: 0x142F3F)
+        /// Amber: section titles, the Arabic name, the current month.
+        static let accent = face(light: 0xB97B28, dark: 0xD99A3E)
 
-        /// Nominal / positive — used sparingly, e.g. a "fastest" badge. Not themed in the
-        /// source file; same in both appearances.
-        static let success = SwiftUI.Color(hex: 0x22C55E)
-        static let warning = SwiftUI.Color(hex: 0xF59E0B)
-        static let danger = SwiftUI.Color(hex: 0xEF4444)
-        /// Two extra accents, dashboard-only — distinguishing five-plus metric tiles at a
-        /// glance needs more hues than the four semantic colors above cover.
-        static let purple = SwiftUI.Color(hex: 0x8B5CF6)
-        static let rose = SwiftUI.Color(hex: 0xF43F5E)
+        static let danger = SwiftUI.Color(hex: 0xC94F44)
+        static let warning = accent
 
-        /// Resolves to the light or dark value for whatever appearance is actually active —
-        /// the window's, not necessarily `NSApp`'s, so `.preferredColorScheme` overrides work.
+        /// The streak grid, from a quiet day to a busy one.
+        static let streakLow = face(light: 0xCFE6F5, dark: 0x142F3F)
+        static let streakMiddle = face(light: 0x7FBFE0, dark: 0x235A7D)
+
         private static func face(light: UInt32, dark: UInt32) -> SwiftUI.Color {
             SwiftUI.Color(nsColor: NSColor(name: nil) { appearance in
                 let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
@@ -58,29 +56,34 @@ enum DS {
 
     // MARK: - Type
 
-    /// System font stands in for the design's Inter — same geometric-grotesque proportions,
-    /// zero-cost (no bundling), and matches every size in the source design 1:1.
+    /// Tajawal, which covers both Latin and Arabic. The app loads it through
+    /// `ATSApplicationFontsPath`; it has no semibold, so bold stands in.
     enum Font {
-        static func regular(_ size: CGFloat) -> SwiftUI.Font { .system(size: size, weight: .regular) }
-        static func medium(_ size: CGFloat) -> SwiftUI.Font { .system(size: size, weight: .medium) }
-        static func semibold(_ size: CGFloat) -> SwiftUI.Font { .system(size: size, weight: .semibold) }
-        static func bold(_ size: CGFloat) -> SwiftUI.Font { .system(size: size, weight: .bold) }
+        static func regular(_ size: CGFloat) -> SwiftUI.Font { .custom("Tajawal-Regular", fixedSize: size) }
+        static func medium(_ size: CGFloat) -> SwiftUI.Font { .custom("Tajawal-Medium", fixedSize: size) }
+        static func bold(_ size: CGFloat) -> SwiftUI.Font { .custom("Tajawal-Bold", fixedSize: size) }
+        static func heavy(_ size: CGFloat) -> SwiftUI.Font { .custom("Tajawal-ExtraBold", fixedSize: size) }
 
-        static let logo = bold(20)
-        static let pageTitle = semibold(20)
-        static let navLabel = medium(13)
-        static let sectionHeader = medium(11)
-        static let label = medium(13)
-        static let value = regular(13)
-        static let body = regular(13)
-        static let meta = regular(11)
-        static let button = medium(12)
-        static let metricValue = bold(32)
-        static let metricTitle = medium(12)
-        static let metricSubtitle = regular(11)
-        static let streakNumber = bold(36)
+        static let logo = heavy(18)
+        static let pageTitle = heavy(23)
+        static let sheetTitle = heavy(20)
+        static let navLabel = medium(14)
+        static let navSelected = bold(14)
+        static let sectionHeader = bold(12)
+        static let cardTitle = bold(14)
+        static let label = medium(14)
+        static let body = regular(14)
+        static let value = regular(14)
+        static let meta = regular(12)
+        static let button = bold(13)
+        static let metricValue = heavy(28)
 
         static let counter = SwiftUI.Font.system(size: 14, design: .monospaced).monospacedDigit()
+
+        /// For AppKit, which the status menu needs.
+        static func menu(bold: Bool = false) -> NSFont {
+            NSFont(name: bold ? "Tajawal-Bold" : "Tajawal-Regular", size: 14) ?? .menuFont(ofSize: 0)
+        }
     }
 
     // MARK: - Spacing
@@ -99,10 +102,10 @@ enum DS {
     // MARK: - Radius
 
     enum Radius {
-        static let none: CGFloat = 0
         static let chip: CGFloat = 6
-        static let control: CGFloat = 8
-        static let card: CGFloat = 12
+        static let control: CGFloat = 10
+        static let card: CGFloat = 16
+        static let hud: CGFloat = 22
         static let pill: CGFloat = 999
     }
 
@@ -142,12 +145,106 @@ private extension NSColor {
     }
 }
 
-/// The waveform brand mark, shared by the sidebar and the menu bar item — replaces the
-/// "Shush" wordmark and the placeholder SF Symbol respectively.
+// MARK: - Cards and buttons
+
+extension View {
+    /// A bordered card, the container everything on a page sits in.
+    func card(fill: SwiftUI.Color = DS.Color.surface, radius: CGFloat = DS.Radius.card) -> some View {
+        background(fill, in: .rect(cornerRadius: radius))
+            .overlay(
+                RoundedRectangle(cornerRadius: radius)
+                    .strokeBorder(DS.Color.border, lineWidth: DS.Border.hairline)
+            )
+    }
+
+    /// The root of a window, sheet or floating panel: Tajawal for anything without its own font.
+    func shushText() -> some View {
+        font(DS.Font.body).foregroundStyle(DS.Color.textPrimary)
+    }
+}
+
+/// The buttons of the design: filled blue, outlined, and bare blue text.
+struct ShushButtonStyle: ButtonStyle {
+    enum Kind { case primary, secondary, link, destructive }
+
+    let kind: Kind
+    var height: CGFloat = 34
+
+    func makeBody(configuration: Configuration) -> some View {
+        Face(configuration: configuration, kind: kind, height: height)
+    }
+
+    private struct Face: View {
+        let configuration: Configuration
+        let kind: Kind
+        let height: CGFloat
+        @Environment(\.isEnabled) private var isEnabled
+
+        private var foreground: SwiftUI.Color {
+            switch kind {
+            case .primary: DS.Color.textOnAccent
+            case .secondary: DS.Color.textPrimary
+            case .link: DS.Color.primary
+            case .destructive: DS.Color.danger
+            }
+        }
+
+        private var isBare: Bool { kind == .link || kind == .destructive }
+
+        var body: some View {
+            configuration.label
+                .font(DS.Font.button)
+                .foregroundStyle(foreground)
+                .lineLimit(1)
+                .padding(.horizontal, isBare ? 0 : DS.Space.roomy)
+                .frame(height: isBare ? nil : height)
+                .background(
+                    kind == .primary ? DS.Color.primary : .clear, in: .rect(cornerRadius: DS.Radius.control))
+                .overlay {
+                    if kind == .secondary {
+                        RoundedRectangle(cornerRadius: DS.Radius.control)
+                            .strokeBorder(DS.Color.borderStrong, lineWidth: DS.Border.hairline)
+                    }
+                }
+                .contentShape(Rectangle())
+                .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.5)
+        }
+    }
+}
+
+extension ButtonStyle where Self == ShushButtonStyle {
+    static var shushPrimary: ShushButtonStyle { ShushButtonStyle(kind: .primary) }
+    static var shushSecondary: ShushButtonStyle { ShushButtonStyle(kind: .secondary) }
+    static var shushLink: ShushButtonStyle { ShushButtonStyle(kind: .link) }
+    static var shushDestructive: ShushButtonStyle { ShushButtonStyle(kind: .destructive) }
+}
+
+// MARK: - Brand
+
+/// The pictures that ship with the app, each read from disk once.
+@MainActor
+enum BrandImage {
+    private static var cache: [String: NSImage] = [:]
+
+    /// - Parameter name: a file in `Resources/Mark`, without `.svg`.
+    static func named(_ name: String) -> NSImage? {
+        if let image = cache[name] { return image }
+        guard let url = Bundle.main.url(forResource: name, withExtension: "svg", subdirectory: "Mark")
+            ?? developmentResources?.appendingPathComponent("Mark/\(name).svg"),
+            let image = NSImage(contentsOf: url)
+        else { return nil }
+        cache[name] = image
+        return image
+    }
+
+    /// Set by the screen tests, which run outside an app bundle.
+    static var developmentResources: URL?
+}
+
+/// The two tone mark.
 struct BrandMark: View {
     var body: some View {
-        if let url = Bundle.main.url(forResource: "BrandMark", withExtension: "png"),
-           let image = NSImage(contentsOf: url) {
+        if let image = BrandImage.named("mark-two-tone") {
             Image(nsImage: image).resizable().aspectRatio(contentMode: .fit)
         } else {
             Image(systemName: "waveform")
@@ -155,23 +252,37 @@ struct BrandMark: View {
     }
 }
 
-/// Menu bar glyph — a template image so AppKit tints it to match the light/dark menu bar,
-/// same as any SF Symbol would.
-struct StatusBarIcon: View {
-    /// Shared with the manual `NSStatusItem` in `AppDelegate`, which needs the raw image to
-    /// set on its button directly rather than through a SwiftUI label.
-    static let image: NSImage? = {
-        guard let url = Bundle.main.url(forResource: "StatusBarIcon", withExtension: "png"),
-              let image = NSImage(contentsOf: url) else { return nil }
-        image.isTemplate = true
-        return image
-    }()
+/// The mark on its white tile, as on the app icon. White in both appearances.
+struct BrandTile: View {
+    let size: CGFloat
 
     var body: some View {
-        if let image = Self.image {
-            Image(nsImage: image)
-        } else {
-            Image(systemName: "waveform")
-        }
+        BrandMark()
+            .frame(width: size * 0.72, height: size * 0.72)
+            .frame(width: size, height: size)
+            .background(SwiftUI.Color.white, in: .rect(cornerRadius: size * 0.225))
+            .overlay(
+                RoundedRectangle(cornerRadius: size * 0.225)
+                    .strokeBorder(DS.Color.borderStrong, lineWidth: DS.Border.hairline)
+            )
+    }
+}
+
+/// Menu bar glyph — a template image so AppKit tints it to match the menu bar.
+@MainActor
+enum StatusBarIcon {
+    static var image: NSImage? {
+        guard let image = BrandImage.named("mark-mono")?.copy() as? NSImage else { return nil }
+        image.size = NSSize(width: 18, height: 18)
+        image.isTemplate = true
+        return image
+    }
+}
+
+extension String {
+    /// Whether this reads right to left: its first letter is Arabic or Hebrew.
+    var isRightToLeft: Bool {
+        guard let first = unicodeScalars.first(where: \.properties.isAlphabetic) else { return false }
+        return (0x0590...0x08FF).contains(first.value) || (0xFB1D...0xFEFF).contains(first.value)
     }
 }

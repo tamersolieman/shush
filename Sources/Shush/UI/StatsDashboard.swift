@@ -13,6 +13,8 @@ struct StatsDashboard: View {
     // `current` when signed out or never synced, so this is a strict superset of prior behavior.
     private var stats: DictationStats { DictationStats(stats: lifetimeStore.merged) }
 
+    private let sideColumn: CGFloat = 270
+
     var body: some View {
         ScrollView {
             VStack(spacing: DS.Space.roomy) {
@@ -20,25 +22,34 @@ struct StatsDashboard: View {
                     EmptyPage(title: "No stats yet", detail: "Dictate something — the numbers fill in from there.")
                         .frame(minHeight: 300)
                 } else {
+                    let stats = stats
                     KPIStrip(stats: stats)
 
                     HStack(alignment: .top, spacing: DS.Space.roomy) {
-                        VStack(spacing: DS.Space.roomy) {
-                            MonthlyTrendCard(stats: stats)
-                            DesktopUsageCard(usage: stats.appUsage)
-                        }
-                        VStack(spacing: DS.Space.roomy) {
-                            CorrectionAccuracyCard(stats: stats)
-                            DictionaryFixesCard(stats: stats)
-                            BusiestWeekdayCard(stats: stats)
-                        }
-                        .frame(minWidth: 260, maxWidth: 340)
+                        MonthlyTrendCard(stats: stats)
+                        DesktopUsageCard(usage: stats.appUsage)
+                            .frame(width: sideColumn)
                     }
+                    .fixedSize(horizontal: false, vertical: true)
 
-                    StreakCard(stats: stats)
+                    HStack(alignment: .top, spacing: DS.Space.roomy) {
+                        StreakCard(stats: stats)
+                        CorrectionAccuracyCard(stats: stats)
+                            .frame(width: sideColumn)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+
+                    HStack(alignment: .top, spacing: DS.Space.roomy) {
+                        BusiestWeekdayCard(stats: stats)
+                        DictionaryFixesCard(stats: stats)
+                            .frame(width: sideColumn)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(DS.Space.panel)
+            .padding(.horizontal, DS.Space.panel)
+            .padding(.top, DS.Space.base)
+            .padding(.bottom, DS.Space.panel)
         }
     }
 }
@@ -206,7 +217,9 @@ private struct DictationStats {
 
         let today = dayOf(Date())
         let windowEnd = calendar.date(byAdding: .day, value: -page * weeksSpanned * 7, to: today) ?? today
-        guard let start = calendar.date(byAdding: .day, value: -(weeksSpanned * 7 - 1), to: windowEnd) else {
+        // Back to the Sunday of the oldest week shown, so each column is one calendar week.
+        let intoWeek = calendar.component(.weekday, from: windowEnd) - 1
+        guard let start = calendar.date(byAdding: .day, value: -((weeksSpanned - 1) * 7 + intoWeek), to: windowEnd) else {
             return StreakInfo(columns: [], monthLabels: [], current: 0, longest: 0, currentStreakDates: [], canGoOlder: false)
         }
 
@@ -289,40 +302,16 @@ private struct StatCard<Content: View>: View {
         VStack(alignment: alignment, spacing: DS.Space.base) { content }
             .padding(DS.Space.wide)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.card))
+            .card()
     }
 }
 
-/// A colored square behind an SF Symbol — every card and KPI tile leads with one of these so
-/// the dashboard reads as a set of distinct metrics at a glance, not a wall of numbers.
-private struct IconChip: View {
-    let systemName: String
-    let tint: Color
-    var size: CGFloat = 40
-
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: DS.Radius.control + 2)
-                .fill(tint.opacity(0.15))
-            Image(systemName: systemName)
-                .font(.system(size: size * 0.45, weight: .semibold))
-                .foregroundStyle(tint)
-        }
-        .frame(width: size, height: size)
-    }
-}
-
-/// A card's title row: icon chip + label, the same shape on every card in the second row.
+/// A card's title.
 private struct CardHeader: View {
-    let icon: String
-    let tint: Color
     let title: String
 
     var body: some View {
-        HStack(spacing: DS.Space.snug) {
-            IconChip(systemName: icon, tint: tint, size: 32)
-            Text(title).font(DS.Font.label).foregroundStyle(DS.Color.textPrimary)
-        }
+        Text(title).font(DS.Font.cardTitle).foregroundStyle(DS.Color.textPrimary)
     }
 }
 
@@ -332,33 +321,27 @@ private struct KPIStrip: View {
     let stats: DictationStats
 
     var body: some View {
-        HStack(spacing: DS.Space.roomy) {
+        let streak = stats.streak(page: 0)
+        HStack(spacing: DS.Space.base) {
             KPITile(
-                icon: "doc.text.fill", tint: DS.Color.primary,
-                value: stats.totalWords.formatted(), label: "Total Words",
+                value: stats.totalWords.formatted(), label: "Total words",
                 sub: trendSubtitle, subColor: trendColor
             )
             KPITile(
-                icon: "gauge.with.dots.needle.67percent", tint: DS.Color.purple,
-                value: stats.wordsPerMinute > 0 ? "\(Int(stats.wordsPerMinute.rounded()))" : "—", label: "Words / Min",
-                sub: "avg \(stats.avgWordsPerSession) / session"
+                value: stats.wordsPerMinute > 0 ? "\(Int(stats.wordsPerMinute.rounded()))" : "—",
+                label: "Words per minute", sub: "avg \(stats.avgWordsPerSession) / session"
             )
             KPITile(
-                icon: "clock.fill", tint: DS.Color.warning,
-                value: stats.totalTimeFormatted, label: "Total Time",
+                value: stats.totalTimeFormatted, label: "Total time",
                 sub: "\(stats.stats.totalRuns.formatted()) sessions"
             )
+            KPITile(value: "\(streak.current)", label: "Day streak", sub: "best \(streak.longest) days")
             KPITile(
-                icon: "flame.fill", tint: DS.Color.rose,
-                value: "\(stats.streak(page: 0).current)", label: "Day Streak",
-                sub: "best \(stats.streak(page: 0).longest) days"
-            )
-            KPITile(
-                icon: "wand.and.stars", tint: DS.Color.success,
-                value: String(format: "%.1f%%", stats.correctionRatePercent), label: "Correction Rate",
+                value: String(format: "%.1f%%", stats.correctionRatePercent), label: "Correction rate",
                 sub: "\(stats.dictionaryFixes) fixes"
             )
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var trendSubtitle: String {
@@ -366,29 +349,28 @@ private struct KPIStrip: View {
         return "\(trend >= 0 ? "↑" : "↓") \(abs(Int(trend.rounded())))% this month"
     }
 
-    private var trendColor: Color { (stats.monthOverMonth ?? 0) >= 0 ? DS.Color.success : DS.Color.danger }
+    private var trendColor: Color { (stats.monthOverMonth ?? 0) >= 0 ? DS.Color.textTertiary : DS.Color.danger }
 }
 
 private struct KPITile: View {
-    let icon: String
-    let tint: Color
     let value: String
     let label: String
     let sub: String
     var subColor: Color = DS.Color.textTertiary
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.snug) {
-            IconChip(systemName: icon, tint: tint)
-            Text(value).font(DS.Font.bold(24)).foregroundStyle(DS.Color.textPrimary)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(label).font(DS.Font.metricSubtitle).foregroundStyle(DS.Color.textSecondary)
-                Text(sub).font(.system(size: 10, weight: .semibold)).foregroundStyle(subColor)
-            }
+        VStack(alignment: .leading, spacing: DS.Space.hair) {
+            Text(value)
+                .font(DS.Font.metricValue)
+                .foregroundStyle(DS.Color.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(label).font(DS.Font.meta).foregroundStyle(DS.Color.textSecondary)
+            Text(sub).font(DS.Font.meta).foregroundStyle(subColor)
         }
-        .padding(DS.Space.wide)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.card))
+        .padding(DS.Space.roomy)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .card()
     }
 }
 
@@ -399,21 +381,21 @@ private struct MonthlyTrendCard: View {
 
     var body: some View {
         StatCard {
-            CardHeader(icon: "chart.bar.fill", tint: DS.Color.primary, title: "Monthly words dictated")
+            CardHeader(title: "Monthly words dictated")
 
             HStack(alignment: .bottom, spacing: DS.Space.roomy) {
                 ForEach(stats.monthlyTrend) { point in
                     VStack(spacing: DS.Space.tight) {
                         Text(point.words.formatted())
-                            .font(.system(size: 10))
+                            .font(DS.Font.meta)
                             .foregroundStyle(DS.Color.textTertiary)
                         RoundedRectangle(cornerRadius: DS.Radius.chip)
-                            .fill(point.fraction >= 0.999 ? DS.Color.primary : DS.Color.primary.opacity(0.35))
+                            // The current month in amber.
+                            .fill(point.id == stats.monthlyTrend.last?.id ? DS.Color.accent : DS.Color.primary)
                             .frame(height: max(point.fraction * 130, 4))
                         Text(point.label)
                             .font(DS.Font.meta)
-                            .foregroundStyle(point.fraction >= 0.999 ? DS.Color.primary : DS.Color.textTertiary)
-                            .fontWeight(point.fraction >= 0.999 ? .semibold : .regular)
+                            .foregroundStyle(DS.Color.textTertiary)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -428,14 +410,10 @@ private struct MonthlyTrendCard: View {
 private struct DesktopUsageCard: View {
     let usage: [AppUsage]
 
-    /// Darkest for the top app, lightening down the ranking — same idea as the streak
-    /// grid's more/less scale, just keyed by rank instead of count.
-    private static let shades: [Double] = [1.0, 0.8, 0.62, 0.48, 0.36, 0.26]
-
     var body: some View {
         StatCard {
             HStack {
-                CardHeader(icon: "macwindow", tint: DS.Color.purple, title: "Desktop usage")
+                CardHeader(title: "Desktop usage")
                 Spacer()
                 Text("\(usage.count) apps").font(DS.Font.meta).foregroundStyle(DS.Color.textTertiary)
             }
@@ -445,59 +423,31 @@ private struct DesktopUsageCard: View {
                     .font(DS.Font.label)
                     .foregroundStyle(DS.Color.textSecondary)
             } else {
-                // A `Grid`, not a `VStack` of independent rows: each column (icon, bar,
-                // count, name) sizes to its widest cell and lines up across every row —
-                // a plain HStack per row can't share column widths with its siblings.
-                Grid(alignment: .leading, horizontalSpacing: DS.Space.base, verticalSpacing: DS.Space.base) {
-                    ForEach(Array(usage.prefix(6).enumerated()), id: \.element.id) { index, app in
-                        GridRow {
-                            usageCells(app: app, shade: Self.shades[min(index, Self.shades.count - 1)])
-                        }
+                VStack(spacing: DS.Space.base) {
+                    ForEach(usage.prefix(6)) { app in
+                        row(app)
                     }
                 }
             }
         }
     }
 
-    /// `Group` here isn't decorative — inside a `GridRow` it splices its children in as
-    /// separate cells rather than one, which is what lets this be factored out at all.
-    @ViewBuilder
-    private func usageCells(app: AppUsage, shade: Double) -> some View {
-        ZStack {
-            Circle().fill(DS.Color.primary.opacity(shade * 0.18))
-            AppIcon(bundleID: app.bundleID).frame(width: 16, height: 16)
+    private func row(_ app: AppUsage) -> some View {
+        VStack(spacing: DS.Space.tight) {
+            HStack(spacing: DS.Space.snug) {
+                AppIcon(bundleID: app.bundleID).frame(width: 16, height: 16)
+                Text(app.name)
+                    .font(DS.Font.meta)
+                    .foregroundStyle(DS.Color.textPrimary)
+                    .lineLimit(1)
+                Spacer()
+                Text("\(app.runCount) · \(Int((app.fraction * 100).rounded()))%")
+                    .font(DS.Font.meta)
+                    .foregroundStyle(DS.Color.textTertiary)
+            }
+            DynamicBar(fraction: app.fraction, tint: DS.Color.primary)
+                .frame(height: 6)
         }
-        .frame(width: 26, height: 26)
-
-        UsageBar(app: app, shade: shade)
-
-        Text("\(app.runCount) ·")
-            .font(DS.Font.semibold(11))
-            .foregroundStyle(DS.Color.textPrimary)
-            .gridColumnAlignment(.trailing)
-
-        Text(app.name)
-            .font(DS.Font.semibold(11))
-            .foregroundStyle(DS.Color.textPrimary)
-            .lineLimit(1)
-    }
-}
-
-private struct UsageBar: View {
-    let app: AppUsage
-    let shade: Double
-
-    private var percentText: String { "\(Int((app.fraction * 100).rounded()))%" }
-
-    var body: some View {
-        ZStack(alignment: .trailing) {
-            DynamicBar(fraction: app.fraction, tint: DS.Color.primary.opacity(shade))
-            Text(percentText)
-                .font(DS.Font.semibold(11))
-                .foregroundStyle(.white)
-                .padding(.trailing, DS.Space.snug)
-        }
-        .frame(height: 28)
     }
 }
 
@@ -518,7 +468,7 @@ private struct DynamicBar: View {
     var body: some View {
         ZStack(alignment: .leading) {
             RoundedRectangle(cornerRadius: DS.Radius.chip)
-                .fill(DS.Color.surfaceSecondary)
+                .fill(DS.Color.raised)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             RoundedRectangle(cornerRadius: DS.Radius.chip)
                 .fill(tint)
@@ -562,33 +512,16 @@ private final class AppIconCache {
 private struct CorrectionAccuracyCard: View {
     let stats: DictationStats
 
-    private var accuracyPercent: Double { 100 - stats.correctionRatePercent }
-    private var accuracyFraction: Double { max(min(accuracyPercent / 100, 1), 0) }
-
     var body: some View {
         StatCard {
-            CardHeader(icon: "checkmark.shield.fill", tint: DS.Color.success, title: "Correction accuracy")
-
-            HStack(spacing: DS.Space.roomy) {
-                ZStack {
-                    Circle().stroke(DS.Color.success.opacity(0.15), lineWidth: 10)
-                    Circle()
-                        .trim(from: 0, to: accuracyFraction)
-                        .stroke(DS.Color.success, style: StrokeStyle(lineWidth: 10, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                }
-                .frame(width: 72, height: 72)
-
-                VStack(alignment: .leading, spacing: DS.Space.tight) {
-                    Text(String(format: "%.1f%%", accuracyPercent))
-                        .font(DS.Font.bold(22))
-                        .foregroundStyle(DS.Color.textPrimary)
-                    Text("\(stats.wordsCorrected.formatted()) of \(stats.totalWords.formatted()) words auto-corrected")
-                        .font(DS.Font.meta)
-                        .foregroundStyle(DS.Color.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
+            CardHeader(title: "Correction accuracy")
+            Text(String(format: "%.1f%%", 100 - stats.correctionRatePercent))
+                .font(DS.Font.heavy(34))
+                .foregroundStyle(DS.Color.primary)
+            Text("\(stats.wordsCorrected.formatted()) of \(stats.totalWords.formatted()) words auto-corrected")
+                .font(DS.Font.meta)
+                .foregroundStyle(DS.Color.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -597,17 +530,12 @@ private struct DictionaryFixesCard: View {
     let stats: DictationStats
 
     var body: some View {
-        HStack(spacing: DS.Space.roomy) {
-            IconChip(systemName: "wand.and.stars", tint: DS.Color.primary)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(stats.dictionaryFixes)").font(DS.Font.bold(22)).foregroundStyle(DS.Color.textPrimary)
-                Text("Correction rules fired").font(DS.Font.metricSubtitle).foregroundStyle(DS.Color.textSecondary)
-            }
-            Spacer(minLength: 0)
+        StatCard {
+            CardHeader(title: "Correction rules fired")
+            Text("\(stats.dictionaryFixes)")
+                .font(DS.Font.heavy(34))
+                .foregroundStyle(DS.Color.textPrimary)
         }
-        .padding(DS.Space.wide)
-        .frame(maxWidth: .infinity)
-        .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.card))
     }
 }
 
@@ -616,7 +544,7 @@ private struct BusiestWeekdayCard: View {
 
     var body: some View {
         StatCard {
-            CardHeader(icon: "calendar", tint: DS.Color.warning, title: "Busiest day of week")
+            CardHeader(title: "Busiest day of week")
 
             VStack(spacing: DS.Space.snug) {
                 ForEach(stats.busiestWeekdays) { day in
@@ -627,7 +555,7 @@ private struct BusiestWeekdayCard: View {
                             .frame(width: 30, alignment: .leading)
                         DynamicBar(
                             fraction: day.fraction,
-                            tint: day.fraction >= 0.999 ? DS.Color.warning : DS.Color.warning.opacity(0.35)
+                            tint: day.fraction >= 0.999 ? DS.Color.accent : DS.Color.primary
                         )
                         .frame(height: 14)
                     }
@@ -647,7 +575,7 @@ private struct StreakCard: View {
     /// measured live so the number of weeks shown adapts to the card's actual width.
     @State private var gridWidth: CGFloat = 0
 
-    private let cell: CGFloat = 15
+    private let cell: CGFloat = 16
     private let spacing: CGFloat = 4
     private let gutter: CGFloat = 38
 
@@ -659,17 +587,15 @@ private struct StreakCard: View {
         return max(8, weeks)
     }
 
-    private var streak: StreakInfo { stats.streak(page: page, weeksSpanned: weeksSpanned) }
-
     var body: some View {
+        let streak = stats.streak(page: page, weeksSpanned: weeksSpanned)
         StatCard {
             HStack {
-                CardHeader(icon: "flame.fill", tint: DS.Color.rose, title: "\(streak.current) day streak")
+                CardHeader(title: "\(streak.current) day streak")
                 Spacer()
-                Text("Longest streak | \(streak.longest) days")
-                    .font(DS.Font.sectionHeader)
+                Text("Longest: \(streak.longest) days")
+                    .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.textTertiary)
-                    .kerning(0.4)
             }
 
             HStack(alignment: .top, spacing: DS.Space.snug) {
@@ -692,9 +618,9 @@ private struct StreakCard: View {
             HStack {
                 HStack(spacing: DS.Space.tight) {
                     Text("More").font(DS.Font.meta).foregroundStyle(DS.Color.textTertiary)
-                    ForEach(0..<4) { level in
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(DS.Color.rose.opacity(intensity(for: level)))
+                    ForEach(Array(StreakGrid.scale.reversed().enumerated()), id: \.offset) { _, shade in
+                        RoundedRectangle(cornerRadius: 3)
+                            .fill(shade)
                             .frame(width: 12, height: 12)
                     }
                     Text("Less").font(DS.Font.meta).foregroundStyle(DS.Color.textTertiary)
@@ -702,7 +628,7 @@ private struct StreakCard: View {
                 Spacer()
                 HStack(spacing: DS.Space.tight) {
                     RoundedRectangle(cornerRadius: 2)
-                        .strokeBorder(DS.Color.rose, lineWidth: 1.5)
+                        .strokeBorder(DS.Color.accent, lineWidth: 1.5)
                         .frame(width: 12, height: 12)
                     Text("Current streak").font(DS.Font.meta).foregroundStyle(DS.Color.textTertiary)
                 }
@@ -710,9 +636,6 @@ private struct StreakCard: View {
         }
     }
 
-    private func intensity(for level: Int) -> Double {
-        [1.0, 0.7, 0.4, 0.12][level]
-    }
 }
 
 private struct PageButton: View {
@@ -733,6 +656,9 @@ private struct PageButton: View {
 }
 
 private struct StreakGrid: View {
+    /// Quietest to busiest, above the empty colour.
+    static var scale: [Color] { [DS.Color.raised, DS.Color.streakLow, DS.Color.streakMiddle, DS.Color.primary] }
+
     let streak: StreakInfo
     let weeksSpanned: Int
     let cell: CGFloat
@@ -794,14 +720,14 @@ private struct StreakGrid: View {
             .overlay {
                 if let day, streak.currentStreakDates.contains(day.date) {
                     RoundedRectangle(cornerRadius: 2)
-                        .strokeBorder(DS.Color.rose, lineWidth: 1.5)
+                        .strokeBorder(DS.Color.accent, lineWidth: 1.5)
                 }
             }
     }
 
     private func color(for day: StreakDay?) -> Color {
-        guard let day, day.count > 0 else { return DS.Color.surfaceSecondary }
+        guard let day, day.count > 0 else { return Self.scale[0] }
         let intensity = min(Double(day.count) / Double(maxCount), 1.0)
-        return DS.Color.rose.opacity(0.25 + intensity * 0.75)
+        return Self.scale[min(Int(intensity * 3) + 1, 3)]
     }
 }

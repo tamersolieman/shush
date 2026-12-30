@@ -30,7 +30,9 @@ final class HUDPanel: NSPanel {
 
         isOpaque = false
         backgroundColor = .clear
-        hasShadow = false
+        // AppKit's shadow follows the pill's shape; one drawn inside the window would be cut
+        // off at its edges.
+        hasShadow = true
 
         contentView = NSHostingView(rootView: HUDView(controller: controller))
     }

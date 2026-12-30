@@ -74,7 +74,9 @@ struct SettingsSectionPage: View {
     var body: some View {
         ScrollView {
             SettingsSectionContent(controller: controller, section: section, openDictionary: openDictionary)
-                .padding(DS.Space.panel)
+                .padding(.horizontal, DS.Space.panel)
+                .padding(.top, DS.Space.base)
+                .padding(.bottom, DS.Space.panel)
         }
     }
 }
@@ -115,6 +117,7 @@ struct SettingsWindow: View {
         SettingsPageView(controller: controller)
             .background(DS.Color.background)
             .frame(width: 640, height: 720)
+            .shushText()
             .preferredColorScheme(settings.appearance.colorScheme)
     }
 }
@@ -130,19 +133,15 @@ private struct SettingsCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title.uppercased())
                 .font(DS.Font.sectionHeader)
-                .foregroundStyle(DS.Color.textPrimary)
-                .padding(.horizontal, DS.Space.base)
-                .frame(height: 44, alignment: .leading)
-            CardDivider()
+                .kerning(0.6)
+                .foregroundStyle(DS.Color.accent)
+                .padding(.horizontal, DS.Space.roomy)
+                .padding(.top, DS.Space.base)
             VStack(alignment: .leading, spacing: 0) {
                 content
             }
         }
-        .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.card))
-        .overlay(
-            RoundedRectangle(cornerRadius: DS.Radius.card)
-                .strokeBorder(DS.Color.border, lineWidth: DS.Border.hairline)
-        )
+        .card()
     }
 }
 
@@ -159,8 +158,8 @@ private struct SettingsRow<Control: View>: View {
             Spacer(minLength: DS.Space.roomy)
             control
         }
-        .padding(.horizontal, DS.Space.base)
-        .frame(height: 52)
+        .padding(.horizontal, DS.Space.roomy)
+        .frame(height: 48)
     }
 }
 
@@ -175,16 +174,10 @@ private struct MenuRow<MenuItems: View>: View {
             Menu {
                 menuItems
             } label: {
-                HStack(spacing: DS.Space.tight) {
-                    Text(value)
-                        .font(DS.Font.value)
-                        .foregroundStyle(DS.Color.textTertiary)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(DS.Color.textSecondary)
-                }
+                MenuValue(value)
             }
             .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
             .fixedSize()
         }
     }
@@ -267,7 +260,7 @@ private struct PresetButton: View {
             VStack(alignment: .leading, spacing: DS.Space.snug) {
                 HStack {
                     Text(preset.title)
-                        .font(DS.Font.semibold(15))
+                        .font(DS.Font.heavy(17))
                         .foregroundStyle(DS.Color.textPrimary)
                     Spacer()
                     Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
@@ -278,14 +271,15 @@ private struct PresetButton: View {
                     .foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(preset.typicalWait)
-                    .font(DS.Font.bold(24))
-                    .foregroundStyle(DS.Color.textPrimary)
+                    .font(DS.Font.heavy(28))
+                    .foregroundStyle(isSelected ? DS.Color.primary : DS.Color.textPrimary)
                 Text("typical wait after you release the key")
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.textTertiary)
             }
-            .padding(DS.Space.roomy)
+            .padding(DS.Space.wide)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.card))
             .contentShape(Rectangle())
             .overlay(
                 RoundedRectangle(cornerRadius: DS.Radius.card)
@@ -303,15 +297,9 @@ private struct DictionaryLinkRow: View {
     var body: some View {
         SettingsRow(title: "Dictionary") {
             Button(action: open) {
-                HStack(spacing: DS.Space.tight) {
-                    Text("Open")
-                        .font(DS.Font.value)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
-                }
-                .foregroundStyle(DS.Color.textSecondary)
+                Text("Open ›")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.shushLink)
         }
         RowSubtitle("Words and replacements. The same list in Fast and Accurate.")
     }
@@ -419,14 +407,10 @@ private struct LanguageSection: View {
                             }
                         }
                     } label: {
-                        HStack(spacing: DS.Space.tight) {
-                            Text(currentLabel).font(DS.Font.value).foregroundStyle(DS.Color.textTertiary)
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(DS.Color.textSecondary)
-                        }
+                        MenuValue(currentLabel)
                     }
                     .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
                     .fixedSize()
                 }
                 if settings.speechLanguage != "auto" {
@@ -475,14 +459,10 @@ private struct AudioSection: View {
                         Button(device.name) { settings.microphoneDeviceID = device.id }
                     }
                 } label: {
-                    HStack(spacing: DS.Space.tight) {
-                        Text(currentMicName).font(DS.Font.value).foregroundStyle(DS.Color.textTertiary)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(DS.Color.textSecondary)
-                    }
+                    MenuValue(currentMicName)
                 }
                 .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
                 .fixedSize()
                 if settings.microphoneDeviceID != nil {
                     ResetButton { settings.microphoneDeviceID = nil }
@@ -752,7 +732,7 @@ private struct AboutSection: View {
     }
 }
 
-private struct ReleaseNote: Identifiable {
+struct ReleaseNote: Identifiable {
     let version: String
     let changes: [String]
     var id: String { version }
@@ -865,7 +845,7 @@ private struct ReleaseNote: Identifiable {
     ]
 }
 
-private struct ChangelogSheet: View {
+struct ChangelogSheet: View {
     let currentVersion: String
     @Environment(\.dismiss) private var dismiss
 
@@ -874,7 +854,7 @@ private struct ChangelogSheet: View {
             HStack {
                 VStack(alignment: .leading, spacing: DS.Space.hair) {
                     Text("Changelog")
-                        .font(DS.Font.pageTitle)
+                        .font(DS.Font.sheetTitle)
                         .foregroundStyle(DS.Color.textPrimary)
                     Text("Shush v\(currentVersion)")
                         .font(DS.Font.meta)
@@ -882,12 +862,7 @@ private struct ChangelogSheet: View {
                 }
                 Spacer()
                 Button("Done") { dismiss() }
-                    .buttonStyle(.plain)
-                    .font(DS.Font.button)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, DS.Space.roomy)
-                    .frame(height: 30)
-                    .background(DS.Color.primary, in: .rect(cornerRadius: DS.Radius.control))
+                    .buttonStyle(.shushPrimary)
             }
 
             ScrollView {
@@ -896,7 +871,7 @@ private struct ChangelogSheet: View {
                         VStack(alignment: .leading, spacing: DS.Space.snug) {
                             HStack(spacing: DS.Space.snug) {
                                 Text("v\(note.version)")
-                                    .font(DS.Font.label)
+                                    .font(DS.Font.cardTitle)
                                     .foregroundStyle(DS.Color.textPrimary)
                                 if note.version == currentVersion {
                                     Text("Current")
@@ -904,7 +879,7 @@ private struct ChangelogSheet: View {
                                         .foregroundStyle(DS.Color.primary)
                                         .padding(.horizontal, DS.Space.snug)
                                         .padding(.vertical, DS.Space.hair)
-                                        .background(DS.Color.primaryLight, in: .rect(cornerRadius: DS.Radius.pill))
+                                        .overlay(Capsule().strokeBorder(DS.Color.primary, lineWidth: DS.Border.hairline))
                                 }
                             }
 
@@ -924,18 +899,15 @@ private struct ChangelogSheet: View {
                         }
                         .padding(DS.Space.roomy)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.card))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: DS.Radius.card)
-                                .strokeBorder(DS.Color.border, lineWidth: DS.Border.hairline)
-                        )
+                        .card()
                     }
                 }
             }
         }
         .padding(DS.Space.section)
         .frame(width: 480, height: 420)
-        .background(DS.Color.background)
+        .background(DS.Color.surface)
+        .shushText()
     }
 }
 
@@ -954,16 +926,31 @@ private struct RowSubtitle: View {
                 .foregroundStyle(isError ? DS.Color.danger : DS.Color.textTertiary)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, DS.Space.base)
+        .padding(.horizontal, DS.Space.roomy)
         .padding(.bottom, DS.Space.base)
+        // Sits under its title, inside the row's fixed height.
+        .padding(.top, -DS.Space.snug)
     }
 }
 
 // MARK: - Small shared pieces
 
+/// A menu's current choice, with the chevron that says it opens.
+private struct MenuValue: View {
+    let value: String
+    init(_ value: String) { self.value = value }
+
+    var body: some View {
+        // One `Text`, because a borderless menu keeps only the first view of its label.
+        Text("\(value) ›")
+            .font(DS.Font.value)
+            .foregroundStyle(DS.Color.textSecondary)
+    }
+}
+
 private struct CardDivider: View {
     var body: some View {
-        Rectangle().fill(DS.Color.divider).frame(height: DS.Border.hairline)
+        Rectangle().fill(DS.Color.border).frame(height: DS.Border.hairline)
     }
 }
 

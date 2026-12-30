@@ -73,10 +73,13 @@ final class RewritePanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-private struct RewriteView: View {
+struct RewriteView: View {
     let original: String
     let app: NSRunningApplication?
     let close: () -> Void
+
+    /// Shown instead of rewriting, for the screen tests.
+    var sample: String?
 
     @State private var tone = Tone.fix
     @State private var result: String?
@@ -90,12 +93,12 @@ private struct RewriteView: View {
                     Button(option.rawValue) { run(option) }
                         .buttonStyle(.plain)
                         .font(DS.Font.button)
-                        .foregroundStyle(option == tone ? .white : DS.Color.textSecondary)
-                        .padding(.horizontal, DS.Space.snug)
-                        .frame(height: 26)
+                        .foregroundStyle(option == tone ? DS.Color.textOnAccent : DS.Color.textSecondary)
+                        .padding(.horizontal, DS.Space.base)
+                        .frame(height: 30)
                         .background(
-                            option == tone ? DS.Color.primary : DS.Color.surfaceSecondary,
-                            in: .rect(cornerRadius: DS.Radius.chip))
+                            option == tone ? DS.Color.primary : DS.Color.raised,
+                            in: .rect(cornerRadius: DS.Radius.control - 2))
                 }
             }
 
@@ -114,7 +117,7 @@ private struct RewriteView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxHeight: .infinity)
-            .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.control))
+            .card(radius: DS.Radius.control)
 
             Text("New words are highlighted. Replacing can lose bold, links or lists. ⌘Z brings the text back.")
                 .font(DS.Font.meta)
@@ -125,15 +128,17 @@ private struct RewriteView: View {
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.textTertiary)
                 Spacer()
-                button("Cancel") { close() }
-                button("Copy") {
+                Button("Cancel") { close() }
+                    .buttonStyle(.shushSecondary)
+                Button("Copy") {
                     guard let result else { return }
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(result, forType: .string)
                     close()
                 }
+                .buttonStyle(.shushSecondary)
                 .disabled(result == nil)
-                button("Replace", primary: true) {
+                Button("Replace") {
                     guard let result else { return }
                     Task {
                         if await SelectionReplacer.replace(original, with: result, in: app) {
@@ -146,6 +151,7 @@ private struct RewriteView: View {
                         }
                     }
                 }
+                .buttonStyle(.shushPrimary)
                 .disabled(result == nil || problem != nil)
             }
 
@@ -158,33 +164,21 @@ private struct RewriteView: View {
         }
         .padding(DS.Space.panel)
         .frame(width: 520, height: 420)
-        .background(DS.Color.background, in: .rect(cornerRadius: DS.Radius.card))
-        .overlay(
-            RoundedRectangle(cornerRadius: DS.Radius.card)
-                .strokeBorder(DS.Color.border, lineWidth: DS.Border.hairline)
-        )
-        .onAppear { run(.fix) }
-        .onDisappear { task?.cancel() }
-    }
-
-    private func button(_ title: String, primary: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(DS.Font.button)
-                .foregroundStyle(primary ? .white : DS.Color.textPrimary)
-                .padding(.horizontal, DS.Space.roomy)
-                .frame(height: 32)
-                .background(
-                    primary ? DS.Color.primary : DS.Color.surfaceSecondary,
-                    in: .rect(cornerRadius: DS.Radius.control))
+        .card()
+        .shushText()
+        .onAppear {
+            if let sample { result = sample } else { run(.fix) }
         }
-        .buttonStyle(.plain)
+        .onDisappear { task?.cancel() }
     }
 
     private func highlighted(_ text: String) -> AttributedString {
         WordDiff.marking(text, against: original).reduce(into: AttributedString()) { output, word in
             var piece = AttributedString(word.text)
-            if word.isNew { piece.backgroundColor = DS.Color.primaryLight }
+            if word.isNew {
+                piece.backgroundColor = DS.Color.raised
+                piece.underlineStyle = Text.LineStyle(pattern: .solid, color: DS.Color.accent)
+            }
             output += piece
         }
     }

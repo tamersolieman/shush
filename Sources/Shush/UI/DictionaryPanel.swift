@@ -39,22 +39,10 @@ struct DictionaryPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: DS.Space.base) {
-                SearchBar(text: $query, placeholder: "Search words, mishearings or notes")
-                    .padding(.trailing, 0)
-                Button { isAdding = true } label: {
-                    HStack(spacing: DS.Space.tight) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 11, weight: .semibold))
-                        Text("Add word")
-                            .font(DS.Font.button)
-                    }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, DS.Space.roomy)
-                    .frame(height: 36)
-                    .background(DS.Color.primary, in: .rect(cornerRadius: DS.Radius.control))
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut("n", modifiers: .command)
+                SearchBar(text: $query, placeholder: "Search words, mishearings or notes", trailing: 0)
+                Button("+ Add word") { isAdding = true }
+                    .buttonStyle(ShushButtonStyle(kind: .primary, height: 42))
+                    .keyboardShortcut("n", modifiers: .command)
             }
             .padding(.trailing, DS.Space.panel)
 
@@ -79,8 +67,8 @@ struct DictionaryPanel: View {
                                 )
                             }
                         }
-                        .padding(DS.Space.panel)
-                        .padding(.top, 0)
+                        .padding(.horizontal, DS.Space.panel)
+                        .padding(.bottom, DS.Space.panel)
                     }
                     .onChange(of: justAdded) { _, name in
                         guard let name else { return }
@@ -111,8 +99,8 @@ struct DictionaryPanel: View {
                 NSWorkspace.shared.activateFileViewerSelecting([DictionaryStore.fileURL])
             } label: {
                 Text("Reveal dictionary.txt")
-                    .font(DS.Font.meta)
-                    .foregroundStyle(DS.Color.textTertiary)
+                    .font(DS.Font.button)
+                    .foregroundStyle(DS.Color.primary)
             }
             .buttonStyle(.plain)
             .help(DictionaryStore.fileURL.path)
@@ -120,7 +108,7 @@ struct DictionaryPanel: View {
         .padding(.horizontal, DS.Space.panel)
         .padding(.vertical, DS.Space.base)
         .overlay(alignment: .top) {
-            Rectangle().fill(DS.Color.divider).frame(height: DS.Border.hairline)
+            Rectangle().fill(DS.Color.border).frame(height: DS.Border.hairline)
         }
     }
 }
@@ -140,7 +128,7 @@ private struct DictionaryRow: View {
         VStack(alignment: .leading, spacing: DS.Space.snug) {
             HStack(spacing: DS.Space.base) {
                 Text(word.write)
-                    .font(DS.Font.label)
+                    .font(DS.Font.cardTitle)
                     .foregroundStyle(DS.Color.textPrimary)
 
                 Text(word.note)
@@ -151,9 +139,9 @@ private struct DictionaryRow: View {
                 Spacer()
 
                 if isHovering {
-                    rowButton("Edit", action: onEdit)
-                    rowButton("Delete", action: onDelete)
+                    Button("Delete", action: onDelete).buttonStyle(.shushDestructive)
                 }
+                Button("Edit", action: onEdit).buttonStyle(.shushLink)
 
                 Toggle("", isOn: Binding(get: { word.isEnabled }, set: { _ in onToggle() }))
                     .labelsHidden()
@@ -170,25 +158,17 @@ private struct DictionaryRow: View {
             }
         }
         .opacity(word.isEnabled ? 1 : 0.5)
-        .padding(DS.Space.roomy)
-        .background(isHighlighted ? DS.Color.primaryLight : DS.Color.surface, in: .rect(cornerRadius: DS.Radius.card))
+        .padding(.horizontal, DS.Space.wide)
+        .padding(.vertical, DS.Space.roomy)
+        .card(fill: isHighlighted ? DS.Color.primaryLight : DS.Color.surface)
         .onHover { isHovering = $0 }
-    }
-
-    private func rowButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(DS.Font.meta)
-                .foregroundStyle(DS.Color.textSecondary)
-        }
-        .buttonStyle(.plain)
     }
 }
 
 // MARK: - Editor
 
 /// Add or edit one word, with the false-positive warnings shown live as you type.
-private struct DictionaryEditor: View {
+struct DictionaryEditor: View {
     private struct Heard: Identifiable {
         let id = UUID()
         var text: String
@@ -232,7 +212,7 @@ private struct DictionaryEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.roomy) {
             Text(original == nil ? "Add word" : "Edit word")
-                .font(DS.Font.pageTitle)
+                .font(DS.Font.sheetTitle)
                 .foregroundStyle(DS.Color.textPrimary)
 
             field("Should be", text: $write, prompt: "Claude Code")
@@ -292,33 +272,24 @@ private struct DictionaryEditor: View {
             HStack(spacing: DS.Space.snug) {
                 Spacer()
                 Button("Cancel") { dismiss() }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, DS.Space.roomy)
-                    .frame(height: 32)
-                    .background(DS.Color.surfaceSecondary, in: .rect(cornerRadius: DS.Radius.control))
-                Button {
+                    .buttonStyle(.shushSecondary)
+                Button("Save") {
                     guard isValid else { return }
                     onSave(draft)
                     dismiss()
-                } label: {
-                    Text("Save")
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, DS.Space.roomy)
-                        .frame(height: 32)
-                        .background(DS.Color.primary, in: .rect(cornerRadius: DS.Radius.control))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.shushPrimary)
                 .disabled(!isValid)
-                .opacity(isValid ? 1 : 0.5)
             }
         }
-        .padding(DS.Space.panel)
+        .padding(DS.Space.section)
         .frame(width: 520)
-        .background(DS.Color.background)
+        .background(DS.Color.surface)
+        .shushText()
     }
 
     private func field(_ label: String, text: Binding<String>, prompt: String) -> some View {
-        FormField(label) { TextField(prompt, text: text).frame(height: 32) }
+        FormField(label) { TextField(prompt, text: text).frame(height: 36) }
     }
 }
 
@@ -328,17 +299,42 @@ struct FitPicker: View {
     @Binding var choice: Bool?
 
     var body: some View {
-        Picker("Replace", selection: Binding(
-            get: { choice ?? EverydayWord.matches(heard) },
-            set: { choice = $0 }
-        )) {
-            Text("When it fits").tag(true)
-            Text("Always").tag(false)
+        SegmentedChoice(
+            options: [(true, "When it fits"), (false, "Always")],
+            selection: Binding(get: { choice ?? EverydayWord.matches(heard) }, set: { choice = $0 })
+        )
+        .accessibilityLabel("Replace")
+    }
+}
+
+/// A two or three way switch in the design's colours.
+struct SegmentedChoice<Value: Hashable>: View {
+    let options: [(value: Value, title: String)]
+    @Binding var selection: Value
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(options, id: \.value) { option in
+                let isSelected = option.value == selection
+                Button {
+                    selection = option.value
+                } label: {
+                    Text(option.title)
+                        .font(DS.Font.sectionHeader)
+                        .foregroundStyle(isSelected ? DS.Color.textOnAccent : DS.Color.textSecondary)
+                        .padding(.horizontal, DS.Space.base)
+                        .frame(height: 30)
+                        .background(
+                            isSelected ? DS.Color.primary : .clear, in: .rect(cornerRadius: DS.Radius.control - 2))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
+        .padding(DS.Space.hair + 1)
+        .background(DS.Color.raised, in: .rect(cornerRadius: DS.Radius.control))
         .fixedSize()
-        .frame(height: 32)
     }
 }
 
@@ -365,7 +361,7 @@ struct FormField<Content: View>: View {
                 .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.control))
                 .overlay(
                     RoundedRectangle(cornerRadius: DS.Radius.control)
-                        .strokeBorder(DS.Color.border, lineWidth: DS.Border.hairline)
+                        .strokeBorder(DS.Color.borderStrong, lineWidth: DS.Border.hairline)
                 )
         }
     }
