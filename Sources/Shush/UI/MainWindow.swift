@@ -290,6 +290,7 @@ private struct ContentArea: View {
     var body: some View {
         VStack(spacing: 0) {
             TopBar(controller: controller, section: section, settingsSection: settingsSection)
+            UpdateNotice()
 
             switch section {
             case .dashboard: StatsDashboard()
@@ -327,6 +328,30 @@ private struct TopBar: View {
         }
         .padding(.horizontal, DS.Space.panel)
         .frame(height: 60)
+    }
+}
+
+/// Shown under the top bar on every page while a newer version is published.
+private struct UpdateNotice: View {
+    @State private var checker = UpdateChecker.shared
+
+    var body: some View {
+        if let version = checker.availableVersion {
+            HStack(spacing: DS.Space.roomy) {
+                Text("New version available: Shush \(version). Download it, quit Shush, then drag the new one into Applications.")
+                    .font(DS.Font.body)
+                    .foregroundStyle(DS.Color.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button("Download") { checker.download() }
+                    .buttonStyle(.plain)
+                    .font(DS.Font.button)
+                    .foregroundStyle(DS.Color.primary)
+            }
+            .padding(DS.Space.roomy)
+            .background(DS.Color.primaryLight, in: .rect(cornerRadius: DS.Radius.card))
+            .padding(.horizontal, DS.Space.panel)
+        }
     }
 }
 

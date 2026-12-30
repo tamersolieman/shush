@@ -71,8 +71,11 @@ make run       # same, but to a staging folder instead — handy for testing a b
 [![Download for macOS](docs/download-macos.svg)](https://github.com/tamersolieman/shush/raw/main/versions/Shush.dmg)
 
 `make release` publishes the latest signed DMG to `versions/Shush.dmg` — same file on every
-release, so this link never needs updating. This repo is private, so the link only resolves
-while signed in to a GitHub account with access; there's no public-facing release page.
+release, so this link never needs updating.
+
+It also writes the version number to `versions/latest.txt`. Commit both together: at launch and
+once a day, the app reads that file and, if it's newer, offers the download. Nothing is installed
+automatically, and the request sends no dictation data.
 
 Universal binary. macOS 26 or later. To build and install a copy from source instead, see
 [Getting started](#getting-started) above.
