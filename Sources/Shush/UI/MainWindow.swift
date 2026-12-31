@@ -140,7 +140,7 @@ private struct Signature: View {
     let isCollapsed: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.base) {
+        VStack(alignment: isCollapsed ? .center : .leading, spacing: DS.Space.base) {
             Rectangle().fill(DS.Color.border).frame(height: DS.Border.hairline)
             HStack(spacing: DS.Space.snug) {
                 if let image = BrandImage.named("ts-mark") {
@@ -512,8 +512,7 @@ private struct TranscriptCard: View {
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                // Leading is the right edge for Arabic.
-                .environment(\.layoutDirection, run.text.isRightToLeft ? .rightToLeft : .leftToRight)
+                .readingDirection(of: run.text)
 
             HStack(spacing: DS.Space.roomy) {
                 Text("\(run.engine) · \(run.date.formatted(date: .omitted, time: .shortened))")

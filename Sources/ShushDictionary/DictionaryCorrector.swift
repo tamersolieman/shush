@@ -41,7 +41,9 @@ public struct DictionaryCorrector: Sendable {
 
     private struct Rule: Sendable {
         let regex: NSRegularExpression
-        let replacement: String
+        /// As the user wrote it, and escaped for use as a template.
+        let write: String
+        let template: String
         let trigger: String
         /// Arabic words take attached letters in front, so those rules rebuild each match.
         let arabic: Bool
@@ -61,11 +63,12 @@ public struct DictionaryCorrector: Sendable {
         }
         rules = corrections.filter { !$0.onlyWhenFits }.compactMap { entry in
             let arabic = Self.isArabic(entry.hear)
-            guard let regex = arabic ? Self.makeArabicRegex(for: entry.hear) : Self.makeRegex(for: entry.hear)
+            guard let regex = arabic ? Self.makeArabicRegex(for: entry.hear, write: entry.write) : Self.makeRegex(for: entry.hear)
             else { return nil }
             return Rule(
                 regex: regex,
-                replacement: NSRegularExpression.escapedTemplate(for: entry.write),
+                write: entry.write,
+                template: NSRegularExpression.escapedTemplate(for: entry.write),
                 trigger: entry.hear,
                 arabic: arabic
             )
@@ -92,7 +95,7 @@ public struct DictionaryCorrector: Sendable {
         var result = text.precomposedStringWithCanonicalMapping
         var applied: [AppliedCorrection] = []
 
-        for rule in rules where !skipping.contains(rule.replacement.replacingOccurrences(of: "\\", with: "")) {
+        for rule in rules where !skipping.contains(rule.write) {
             let range = NSRange(result.startIndex..., in: result)
             let matches = rule.regex.numberOfMatches(in: result, range: range)
             guard matches > 0 else { continue }
@@ -111,13 +114,13 @@ public struct DictionaryCorrector: Sendable {
                 result = rule.regex.stringByReplacingMatches(
                     in: result,
                     range: range,
-                    withTemplate: rule.replacement
+                    withTemplate: rule.template
                 )
             }
 
             applied.append(AppliedCorrection(
                 from: heard,
-                to: rule.replacement.replacingOccurrences(of: "\\", with: ""),
+                to: rule.write,
                 count: matches
             ))
         }
@@ -164,11 +167,16 @@ extension DictionaryCorrector {
     /// it. They are captured so they can be kept.
     ///
     /// The shorter the word, the fewer are allowed: ك + بير spells the ordinary word كبير.
-    private static func makeArabicRegex(for trigger: String) -> NSRegularExpression? {
-        let words = trigger
+    ///
+    /// A word heard with its article ("الجيرا" for "Jira") is matched as the word itself, so the
+    /// article is kept and the word is found without it too. A short one still needs its article.
+    private static func makeArabicRegex(for trigger: String, write: String) -> NSRegularExpression? {
+        var words = trigger
             .precomposedStringWithCanonicalMapping
             .split(whereSeparator: { $0.isWhitespace || $0 == "-" })
         guard !words.isEmpty else { return nil }
+        let hasArticle = startsWithArticle(words[0], write: write)
+        if hasArticle { words[0] = words[0].dropFirst(2) }
 
         let body = words
             .map {
@@ -179,24 +187,31 @@ extension DictionaryCorrector {
 
         let article = "[وف]?(?:[بك]?ال|لل)"
         let prefix: String
-        switch words.reduce(0, { $0 + $1.count }) {
+        let length = words.reduce(0) { $0 + $1.count }
+        switch length {
         case ..<3: prefix = ""
-        case 3: prefix = "\(article)|و"
+        case 3: prefix = hasArticle ? article : "\(article)|و"
         default: prefix = "\(article)|[وف]?[بكل]|[وف]"
         }
-        let group = prefix.isEmpty ? "()" : "(\(prefix))?"
+        let group = prefix.isEmpty ? "()" : "(\(prefix))\(hasArticle && length == 3 ? "" : "?")"
         return try? NSRegularExpression(
             pattern: "(?<![\\p{L}\\p{N}])\(group)\(body)(?![\\p{L}\\p{N}])", options: [.caseInsensitive])
     }
 
+    /// Whether the "ال" of a heard word is the article, not the word's own sound: "Alexa" is
+    /// heard as "اليكسا", and "Ultra" as "الترا".
+    private static func startsWithArticle(_ word: Substring, write: String) -> Bool {
+        word.hasPrefix("ال") && word.count >= 5 && !isArabic(write)
+            && write.range(of: "^[aeiou]l", options: [.regularExpression, .caseInsensitive]) == nil
+    }
+
     private static func replacingArabic(_ rule: Rule, in text: String) -> String {
-        let write = rule.replacement.replacingOccurrences(of: "\\", with: "")
         let result = NSMutableString(string: text)
         let matches = rule.regex.matches(in: text, range: NSRange(text.startIndex..., in: text))
         for match in matches.reversed() {
             let found = match.range(at: 1)
             let prefix = found.location == NSNotFound ? "" : (text as NSString).substring(with: found)
-            result.replaceCharacters(in: match.range, with: attach(prefix, to: write))
+            result.replaceCharacters(in: match.range, with: attach(prefix, to: rule.write))
         }
         return result as String
     }

@@ -71,12 +71,16 @@ public enum SelfCorrector {
     private static let notBefore = "(?<![\\p{L}\\p{N}'’.:,$])"
     private static let notAfter = "(?![\\p{L}\\p{N}])"
 
+    /// The new item, taken whole: a check after it can't be met by giving back its last words
+    /// ("four thirty is booked" read as "four").
+    private static func whole(_ kind: String) -> String { "(?<new>(?>(?:\(kind))\(notAfter)))" }
+
     /// Each pattern captures what is taken back as "old". Everything from there to the end of the
     /// match is replaced by "new".
     private static let patterns: [NSRegularExpression] = compile(
         // "at three. Sorry, at 4:30", "to Ahmed, sorry, to Ali".
         kinds.map { kind in
-            "\\b\(preposition)[ \\t]+(?<old>\(kind))\(anyBreak)\\1[ \\t]+(?<new>\(kind))\(notAfter)\(newClause)"
+            "\\b\(preposition)[ \\t]+(?<old>\(kind))\(anyBreak)\\1[ \\t]+\(whole(kind))\(newClause)"
         }
             + [
                 "\\b\(preposition)[ \\t]+(?<old>\(capitalised))\(anyBreak)\\1[ \\t]+(?<new>\(capitalised))\(clauseEnd)",
@@ -88,7 +92,7 @@ public enum SelfCorrector {
             ]
             + kinds.flatMap { kind -> [String] in
                 let old = "\(notBefore)(?<old>\(kind))"
-                let new = "(?<new>\(kind))\(notAfter)"
+                let new = whole(kind)
                 return [
                     // Said in one breath: the sentence may carry on after the correction.
                     "\(old)\(inline)\(new)\(newClause)",
@@ -100,31 +104,55 @@ public enum SelfCorrector {
             })
 
     // "قصدي" says it is a correction. "لأ" and "آسف" are everyday words ("ولا لأ"), so they
-    // count only after a pause.
+    // count only after a pause, and only when no new clause follows.
     private static let arabicMeaning = "(?:قصدي|أقصد|اقصد)"
     private static let arabicNo = "(?:لأ|لا|آسف|اسف|معلش)"
     private static let arabicPause = "(?:،|,|…|\\.\\.\\.|\\.|—|–)"
-    private static let arabicCue =
-        "(?:[ \\t]*\(arabicPause)[ \\t]*(?:\(arabicNo)[،,]?[ \\t]+)*(?:\(arabicMeaning)|\(arabicNo))"
-        + "|[ \\t]+(?:\(arabicNo)[،,]?[ \\t]+)?\(arabicMeaning))(?![\\p{L}])[ \\t]*[،,:]?[ \\t]*"
+    private static let arabicCueTail = "(?![\\p{L}])[ \\t]*[،,:]?[ \\t]*"
+    private static let arabicMeaningCue =
+        "(?:[ \\t]*\(arabicPause)[ \\t]*(?:\(arabicNo)[،,]?[ \\t]+)*"
+        + "|[ \\t]+(?:\(arabicNo)[،,]?[ \\t]+)?)\(arabicMeaning)\(arabicCueTail)"
+    private static let arabicNoCue =
+        "[ \\t]*\(arabicPause)[ \\t]*(?:\(arabicNo)[،,]?[ \\t]+)*\(arabicNo)\(arabicCueTail)"
 
     private static let arabicCount =
-        "(?:واحد|اتنين|تلاتة|ثلاثة|أربعة|اربعة|خمسة|ستة|سبعة|تمانية|ثمانية|تسعة|عشرة|حداشر|اتناشر"
-        + "|تلتاشر|أربعتاشر|خمستاشر|ستاشر|سبعتاشر|تمنتاشر|تسعتاشر|عشرين|تلاتين|أربعين|خمسين|مية|ألف)"
+        "(?:واحدة|واحد|اتنين|[اإ]ثنين|تلاتة|ثلاثة|[أا]ربعة|خمسة|ستة|سبعة|تمانية|ثمانية|تسعة|عشرة"
+        + "|حداشر|اتناشر|تلتاشر|[أا]ربعتاشر|خمستاشر|ستاشر|سبعتاشر|تمنتاشر|تسعتاشر"
+        + "|عشرين|تلاتين|ثلاثين|[أا]ربعين|خمسين|ستين|سبعين|تمانين|ثمانين|تسعين"
+        + "|مية|مئة|مائة|ميتين|مئتين|(?:تلت|ثلاث|ربع|[أا]ربع|خمس|ست|سبع|تمن|ثمان|تسع)(?:مية|مئة|مائة)"
+        + "|[أا]لفين|[أا]لف|مليونين|مليون|مليار)"
+    /// "تلات" and the like are counted only in front of thousands: "تلات آلاف".
+    private static let arabicThousands =
+        "(?:تلات|ثلاث|[أا]ربع|خمس|ست|سبع|تمن|ثمان|ثماني|تسع|عشر)[ \\t]+(?:[آا]لاف|تلاف)"
+    /// "خمسين ألف" is one amount. Matching only part of it would leave the rest behind.
+    private static let arabicAmount =
+        "(?:\(arabicThousands)|(?:\\d+(?:[.:,٫٬]\\d+)*[%٪]?|\(arabicCount))"
+        + "(?:[ \\t]+(?:[أا]لف|[آا]لاف|تلاف|مليون|ملايين|مليار))?)"
+    private static let arabicDayPart =
+        "(?:الصبح|الضهر|الظهر|العصر|المغرب|بالليل|بليل|الفجر|صباح[اً]+|مساءً?)"
     private static let arabicNumber =
-        "(?:\\d+(?:[.:,]\\d+)*%?|\(arabicCount)(?:[ \\t]+و\(arabicCount))*)"
-        + "(?:[ \\t]+(?:ونص|ونصف|وربع|وتلت|إلا ربع|الا ربع|الصبح|الضهر|العصر|بالليل))?"
+        "\(arabicAmount)(?:[ \\t]+و\(arabicAmount))*"
+        + "(?:[ \\t]+(?:ونصف|ونص|وربع|وتلت|وثلث|[إا]لا (?:ربع|تلت|ثلث)))?(?:[ \\t]+\(arabicDayPart))?"
     private static let arabicDay =
         "(?:الحد|الأحد|الاتنين|الإثنين|الاثنين|التلات|الثلاثاء|الأربعاء|الأربع|الخميس|الجمعة|السبت"
         + "|بعد بكرة|بكرة|النهاردة|النهارده)"
     private static let arabicHead = "(الساعة|يوم|رقم|على|في|مع|من|إلى|الى|لحد)"
 
+    /// Words that show the second item starts a new clause: "الاتنين، آسف التلات عندي دكتور".
+    private static let arabicNewClause =
+        "(?![ \\t]+(?:(?:\(arabicDayPart)|الجاي|الجاية)[ \\t]+)?"
+        + "(?:مش|مو|ما|لا|لن|لم|ليس|م\\p{L}{2,}ش|عند(?:ي|نا|ه|ها|هم|ك|كم)|[أا]نا|[إا]حنا|[إا]نت|هو|هي|هم"
+        + "|كان|كانت|هيكون|هتكون|هكون|محجوزة?|مشغولة?|مشغولين|فاضي|فيه|في[ \\t]+(?:اجتماع|مشكلة)|زحمة|[إا]جازة"
+        + "|صعب|كتير|كفاية|ينفع|هينفع|مناسب)(?![\\p{L}]))"
+
     private static let arabicPatterns: [NSRegularExpression] = compile(
         [arabicNumber, arabicDay].flatMap { kind in
-            [
-                "(?<![\\p{L}\\p{N}])\(arabicHead)[ \\t]+(?<old>\(kind))\(arabicCue)\\1[ \\t]+(?<new>\(kind))\(notAfter)",
-                "(?<![\\p{L}\\p{N}.:,])(?<old>\(kind))\(arabicCue)(?<new>\(kind))\(notAfter)",
-            ]
+            [(arabicMeaningCue, ""), (arabicNoCue, arabicNewClause)].flatMap { cue, guardAfter in
+                [
+                    "(?<![\\p{L}\\p{N}])\(arabicHead)[ \\t]+(?<old>\(kind))\(cue)\\1[ \\t]+\(whole(kind))\(guardAfter)",
+                    "(?<![\\p{L}\\p{N}.:,])(?<old>\(kind))\(cue)\(whole(kind))\(guardAfter)",
+                ]
+            }
         })
 
     /// "Ahmed, sorry, Ali" for names from the dictionary. Without a comma between them, a word
@@ -146,7 +174,7 @@ public enum SelfCorrector {
     }
 
     private static let timeSuffix = try? NSRegularExpression(
-        pattern: "[ \\t]*(?:a\\.m\\.|p\\.m\\.|am|pm|o'clock)$", options: [.caseInsensitive])
+        pattern: "(?:[ \\t]*(?:a\\.m\\.|p\\.m\\.|am|pm|o'clock)|[ \\t]+\(arabicDayPart))$", options: [.caseInsensitive])
 
     public static func apply(to text: String, names: [String] = []) -> (text: String, count: Int) {
         let all = patterns + arabicPatterns + namePatterns(names)
@@ -165,7 +193,7 @@ public enum SelfCorrector {
                 else { continue }
 
                 var replacement = String(result[newRange])
-                // "3 pm, sorry, 4" keeps the "pm".
+                // "3 pm, sorry, 4" keeps the "pm", and "3 العصر، قصدي 4" the "العصر".
                 if let suffix = suffix(of: String(result[oldRange])), self.suffix(of: replacement) == nil {
                     replacement += suffix
                 }

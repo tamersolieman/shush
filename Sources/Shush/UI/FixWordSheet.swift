@@ -51,6 +51,7 @@ struct FixWordSheet: View {
                 }
                 .padding(DS.Space.base)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .readingDirection(of: run.text)
             }
             .frame(maxHeight: 160)
             .fixedSize(horizontal: false, vertical: transcript.words.count < 50)
@@ -85,6 +86,8 @@ struct FixWordSheet: View {
                         .font(DS.Font.body)
                         .foregroundStyle(DS.Color.textPrimary)
                         .lineLimit(4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .readingDirection(of: run.text)
                 }
             }
 
@@ -136,7 +139,7 @@ struct FixWordSheet: View {
     }
 }
 
-/// Left-to-right, wrapping onto new lines.
+/// In reading order, wrapping onto new lines. SwiftUI mirrors it for Arabic.
 private struct FlowLayout: Layout {
     let spacing: CGFloat
 

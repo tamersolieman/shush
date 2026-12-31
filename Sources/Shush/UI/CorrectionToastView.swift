@@ -60,6 +60,7 @@ struct CorrectionToastView: View {
         .frame(width: 360, alignment: .leading)
         .card()
         .shushText()
+        .preferredColorScheme(Settings.shared.appearance.colorScheme)
         .onHover(perform: onHoverChange)
     }
 }

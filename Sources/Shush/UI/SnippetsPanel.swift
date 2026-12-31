@@ -179,8 +179,8 @@ private struct SnippetRow: View {
 
                 Spacer()
 
+                Button("Delete", action: onDelete).buttonStyle(.shushDestructive)
                 Button("Edit", action: onEdit).buttonStyle(.shushLink)
-                Button("Delete", action: onDelete).buttonStyle(.shushLink)
 
                 Toggle("", isOn: Binding(get: { snippet.isEnabled }, set: { _ in onToggle() }))
                     .labelsHidden()

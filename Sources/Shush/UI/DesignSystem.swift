@@ -300,9 +300,29 @@ enum StatusBarIcon {
 }
 
 extension String {
-    /// Whether this reads right to left: its first letter is Arabic or Hebrew.
+    /// Whether this reads right to left: it opens with an Arabic or Hebrew word, or most of its
+    /// words are, as in "Jira مش شغال".
     var isRightToLeft: Bool {
-        guard let first = unicodeScalars.first(where: \.properties.isAlphabetic) else { return false }
-        return (0x0590...0x08FF).contains(first.value) || (0xFB1D...0xFEFF).contains(first.value)
+        var rightToLeft = 0
+        var leftToRight = 0
+        for word in split(whereSeparator: \.isWhitespace) {
+            guard let letter = word.unicodeScalars.first(where: \.properties.isAlphabetic) else { continue }
+            if (0x0590...0x08FF).contains(letter.value) || (0xFB1D...0xFEFF).contains(letter.value) {
+                if leftToRight == 0 { return true }
+                rightToLeft += 1
+            } else {
+                leftToRight += 1
+            }
+        }
+        return rightToLeft > leftToRight
+    }
+}
+
+extension View {
+    /// Lays text out the way `text` reads: leading is the right edge for Arabic, and its words
+    /// keep their order even when it opens with a Latin one.
+    func readingDirection(of text: String) -> some View {
+        environment(\.layoutDirection, text.isRightToLeft ? .rightToLeft : .leftToRight)
+            .writingDirection(strategy: .layoutBased)
     }
 }

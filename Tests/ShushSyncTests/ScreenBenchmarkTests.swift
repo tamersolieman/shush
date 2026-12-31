@@ -17,6 +17,8 @@ import Testing
 struct ScreenBenchmarkTests {
     @Test("Opening the window and saving a dictation")
     func timings() throws {
+        let limit = Settings.shared.historyLimit
+        defer { Settings.shared.historyLimit = limit }
         try ScreenFixtures.seed()
 
         let save = ScreenFixtures.median(of: 15) {
