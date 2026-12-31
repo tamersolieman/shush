@@ -38,6 +38,24 @@ final class ArabicCorrectionTests: XCTestCase {
         XCTAssertEqual(corrector.apply(to: "الاجتماع بالاجتماع").text, "الاجتماع بالاجتماع")
     }
 
+    func testTriggerHeardWithTheArticle() {
+        func fixed(_ hear: String, _ write: String, _ text: String) -> String {
+            DictionaryCorrector(entries: [.correction(hear: hear, write: write)]).apply(to: text).text
+        }
+        XCTAssertEqual(fixed("الجيرا", "Jira", "الجيرا جيرا بالجيرا للجيرا"), "الـJira Jira بالـJira للـJira")
+        XCTAssertEqual(fixed("الباك", "back", "الباك باك"), "الـback باك")
+        XCTAssertEqual(fixed("اليكسا", "Alexa", "افتح اليكسا"), "افتح Alexa")
+        XCTAssertEqual(fixed("الكس", "Alex", "كلم الكس"), "كلم Alex")
+    }
+
+    func testBackslashesAreKept() {
+        for hear in ["باك", "back"] {
+            let result = DictionaryCorrector(entries: [.correction(hear: hear, write: "C:\\Users")]).apply(to: hear)
+            XCTAssertEqual(result.text, "C:\\Users")
+            XCTAssertEqual(result.applied.first?.to, "C:\\Users")
+        }
+    }
+
     func testReportsWhatWasHeard() {
         XCTAssertEqual(
             corrector.apply(to: "افتح الجيرا").applied,

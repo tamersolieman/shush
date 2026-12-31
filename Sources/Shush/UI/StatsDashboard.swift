@@ -76,6 +76,20 @@ private struct MonthLabel: Identifiable {
     let text: String
 }
 
+/// The days one page of the streak grid shows.
+enum StreakWindow {
+    /// From a Sunday, so each column is one calendar week. The newest page ends today, and each
+    /// older one on the Saturday before the next page starts.
+    static func days(page: Int, weeks: Int, today: Date, calendar: Calendar) -> (start: Date, end: Date)? {
+        let intoWeek = calendar.component(.weekday, from: today) - 1
+        guard
+            let start = calendar.date(byAdding: .day, value: -((page + 1) * weeks - 1) * 7 - intoWeek, to: today),
+            let saturday = calendar.date(byAdding: .day, value: weeks * 7 - 1, to: start)
+        else { return nil }
+        return (start, min(saturday, today))
+    }
+}
+
 private struct StreakInfo {
     /// Sunday-first columns, oldest week to newest, matching a GitHub contribution graph.
     let columns: [[StreakDay?]]
@@ -216,10 +230,9 @@ private struct DictationStats {
         }
 
         let today = dayOf(Date())
-        let windowEnd = calendar.date(byAdding: .day, value: -page * weeksSpanned * 7, to: today) ?? today
-        // Back to the Sunday of the oldest week shown, so each column is one calendar week.
-        let intoWeek = calendar.component(.weekday, from: windowEnd) - 1
-        guard let start = calendar.date(byAdding: .day, value: -((weeksSpanned - 1) * 7 + intoWeek), to: windowEnd) else {
+        guard let (start, windowEnd) = StreakWindow.days(
+            page: page, weeks: weeksSpanned, today: today, calendar: calendar)
+        else {
             return StreakInfo(columns: [], monthLabels: [], current: 0, longest: 0, currentStreakDates: [], canGoOlder: false)
         }
 

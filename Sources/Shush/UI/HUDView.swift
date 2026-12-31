@@ -10,7 +10,7 @@ struct HUDView: View {
         HUDPill(
             state: controller.state,
             transcript: controller.transcript,
-            level: controller.level,
+            level: { controller.level },
             isArabic: controller.isArabic,
             download: controller.arabicDownload,
             toggleLanguage: { controller.toggleLanguage() },
@@ -24,7 +24,8 @@ struct HUDView: View {
 struct HUDPill: View {
     let state: DictationController.State
     let transcript: String
-    let level: Float
+    /// Read only by the waveform: it changes many times a second, and the text need not follow.
+    let level: () -> Float
     let isArabic: Bool
     let download: Int?
     var toggleLanguage: () -> Void = {}
@@ -42,9 +43,9 @@ struct HUDPill: View {
                     .foregroundStyle(isError ? DS.Color.danger : DS.Color.textPrimary)
                     .lineLimit(2)
                     .truncationMode(.head)
+                    .frame(width: textWidth, alignment: .leading)
                     // Leading means the right edge for Arabic.
                     .environment(\.layoutDirection, isRightToLeft ? .rightToLeft : .leftToRight)
-                    .frame(width: textWidth, alignment: isRightToLeft ? .trailing : .leading)
                     .animation(.easeOut(duration: 0.12), value: transcript)
             }
             .padding(.horizontal, DS.Space.wide)
@@ -101,14 +102,16 @@ struct HUDPill: View {
                 options: .usesLineFragmentOrigin, attributes: [.font: font]
             ).height <= 2 * lineHeight + 1
         }
-        if fits(text) { return text }
         let words = text.split(whereSeparator: \.isWhitespace)
+        // Two lines never hold this many words, and measuring a long dictation is slow.
+        let most = 80
+        if words.count <= most, fits(text) { return text }
         func tail(from start: Int) -> String {
             let kept = words[start...].joined(separator: " ")
             // Arabic live text may already end with dots.
             return kept.hasSuffix("…") || kept.hasSuffix("...") ? kept : kept + "…"
         }
-        var low = 1
+        var low = max(1, words.count - most)
         var high = words.count - 1
         while low < high {
             let middle = (low + high) / 2
@@ -189,7 +192,7 @@ private struct CloseButton: View {
 /// Level-reactive bars. Each bar gets a fixed phase offset so the group ripples rather
 /// than pumping in unison.
 private struct Waveform: View {
-    let level: Float
+    let level: () -> Float
     let isActive: Bool
 
     private static let barCount = 12
@@ -218,7 +221,7 @@ private struct Waveform: View {
 
         let phase = Self.phases[index]
         let wave = sin(time * 6.0 + phase * .pi * 2)
-        let amplitude = CGFloat(max(0.04, level))
+        let amplitude = CGFloat(max(0.04, level()))
         // Wave rides on top of the level so bars still breathe during quiet passages.
         let scaled = amplitude * (0.55 + 0.45 * CGFloat(wave))
         return floorHeight + max(0, scaled) * 30

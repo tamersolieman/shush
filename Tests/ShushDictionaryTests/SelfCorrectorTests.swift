@@ -44,6 +44,7 @@ struct SelfCorrectorTests {
         "I'm sorry I missed your call.",
         "Sorry, Tuesday does not work.",
         "See you Monday, sorry, Tuesday is booked.",
+        "See you at three, sorry, at four thirty is booked.",
         "See you Monday. Sorry, Tuesday I am away.",
         "Send the report to Ahmed, sorry, Ali.",
         "I finished it on Monday, sorry for the delay.",

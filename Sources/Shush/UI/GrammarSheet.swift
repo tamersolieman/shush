@@ -37,6 +37,7 @@ struct GrammarSheet: View {
                     .textSelection(.enabled)
                     .padding(DS.Space.base)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .readingDirection(of: text)
             }
             .frame(maxHeight: 140)
             .fixedSize(horizontal: false, vertical: text.count < 400)

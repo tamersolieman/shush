@@ -13,6 +13,8 @@ import Testing
 struct ScreenSnapshotTests {
     @Test("Every screen, light and dark")
     func pictures() async throws {
+        let (limit, appearance) = (Settings.shared.historyLimit, Settings.shared.appearance)
+        defer { (Settings.shared.historyLimit, Settings.shared.appearance) = (limit, appearance) }
         try ScreenFixtures.seed()
         seedWords()
         let controller = DictationController()
@@ -126,7 +128,7 @@ struct ScreenSnapshotTests {
         _ state: DictationController.State, _ words: String, level: Float = 0, arabic: Bool = false,
         download: Int? = nil
     ) -> some View {
-        HUDPill(state: state, transcript: words, level: level, isArabic: arabic, download: download)
+        HUDPill(state: state, transcript: words, level: { level }, isArabic: arabic, download: download)
     }
 
     private var dialogs: some View {

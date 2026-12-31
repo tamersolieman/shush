@@ -739,6 +739,18 @@ struct ReleaseNote: Identifiable {
 
     static let all: [ReleaseNote] = [
         ReleaseNote(
+            version: "0.13.1",
+            changes: [
+                "Arabic: correcting an amount in thousands replaces all of it, and more numbers are understood.",
+                "Arabic: saying a time or day doesn't work is no longer taken as a correction.",
+                "Arabic: text that opens with an English word reads in the right order.",
+                "Dictionary words saved with ال are also found without it.",
+                "The streak calendar no longer skips days between pages.",
+                "The rewrite panel and the small notices follow Shush's theme.",
+                "The floating bar stays quick during long dictations.",
+            ]
+        ),
+        ReleaseNote(
             version: "0.13.0",
             changes: [
                 "A new logo and look on every screen, in light and dark.",

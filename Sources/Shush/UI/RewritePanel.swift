@@ -134,7 +134,7 @@ struct RewriteView: View {
                         if let result {
                             marked(result)
                                 .textRenderer(NewWordUnderline())
-                                .environment(\.layoutDirection, result.isRightToLeft ? .rightToLeft : .leftToRight)
+                                .readingDirection(of: result)
                         } else {
                             Text("Rewriting…").foregroundStyle(DS.Color.textTertiary)
                         }
@@ -200,6 +200,7 @@ struct RewriteView: View {
         .frame(width: Self.width)
         .card()
         .shushText()
+        .preferredColorScheme(Settings.shared.appearance.colorScheme)
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { resized($0) }
         .frame(maxHeight: .infinity, alignment: .top)

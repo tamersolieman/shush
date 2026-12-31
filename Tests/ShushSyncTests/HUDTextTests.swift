@@ -36,10 +36,18 @@ struct HUDTextTests {
     @Test("The bar's own messages follow the language", arguments: [false, true])
     func messages(isArabic: Bool) {
         func label(_ state: DictationController.State) -> String {
-            HUDPill(state: state, transcript: "", level: 0, isArabic: isArabic, download: nil).label
+            HUDPill(state: state, transcript: "", level: { 0 }, isArabic: isArabic, download: nil).label
         }
         #expect(label(.listening) == (isArabic ? "أستمع إليك…" : "Listening…"))
         #expect(label(.finishing) == (isArabic ? "جارٍ الكتابة…" : "Transcribing…"))
+    }
+
+    @Test("Direction follows the words, not only the first one", arguments: [
+        ("Jira مش شغال", true), ("افتح pull request review", true), ("The word شوش means hush", false),
+        ("Google Meet", false), ("12", false),
+    ])
+    func direction(text: String, expected: Bool) {
+        #expect(text.isRightToLeft == expected)
     }
 
     private func check(_ shown: Substring, against words: [String]) {
