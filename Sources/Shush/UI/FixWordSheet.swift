@@ -35,10 +35,13 @@ struct FixWordSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.roomy) {
             VStack(alignment: .leading, spacing: DS.Space.tight) {
-                Text("Fix a misheard word")
+                Text(L.t("Fix a misheard word", "تصحيح كلمة سُمعت خطأً"))
                     .font(DS.Font.sheetTitle)
                     .foregroundStyle(DS.Color.textPrimary)
-                Text("Click the word Shush got wrong. Click a second word to pick everything between.")
+                Text(L.t(
+                    "Click the word Shush got wrong. Click a second word to pick everything between.",
+                    "انقر على الكلمة التي أخطأ فيها شُوش، وانقر على كلمة ثانية لتحديد كل ما بينهما."
+                ))
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.textTertiary)
             }
@@ -57,15 +60,15 @@ struct FixWordSheet: View {
             .fixedSize(horizontal: false, vertical: transcript.words.count < 50)
             .card(radius: DS.Radius.control)
 
-            field("Should be", text: $write, prompt: "What you said")
-            field("Heard as", text: $heard, prompt: "Pick words above")
+            field(L.t("Should be", "الكتابة الصحيحة"), text: $write, prompt: L.t("What you said", "ما قلته فعلياً"))
+            field(L.t("Heard as", "تُسمع كـ"), text: $heard, prompt: L.t("Pick words above", "اختر الكلمات أعلاه"))
             HStack(spacing: DS.Space.base) {
                 FitPicker(heard: heard, choice: $fits)
-                Text("“When it fits” reads the sentence first.")
+                Text(L.t("“When it fits” reads the sentence first.", "«حسب السياق» يقرأ الجملة أولاً."))
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.textTertiary)
             }
-            field("Note, optional", text: $note, prompt: "What it is, e.g. our AI coding tool")
+            field(L.t("Note, optional", "ملاحظة (اختياري)"), text: $note, prompt: L.t("What it is, e.g. our AI coding tool", "وصف مختصر، مثلاً أداة البرمجة"))
 
             ForEach(draft.entries.flatMap(DictionaryWarning.check)) { warning in
                 Text(warning.message)
@@ -79,7 +82,7 @@ struct FixWordSheet: View {
 
             if let selection, isValid, canRewrite {
                 VStack(alignment: .leading, spacing: DS.Space.tight) {
-                    Text("Preview")
+                    Text(L.t("Preview", "معاينة"))
                         .font(DS.Font.sectionHeader)
                         .foregroundStyle(DS.Color.textTertiary)
                     Text(transcript.replacing(selection, with: draft.write))
@@ -93,9 +96,11 @@ struct FixWordSheet: View {
 
             HStack(spacing: DS.Space.snug) {
                 Spacer()
-                Button("Cancel") { dismiss() }
+                Button(L.t("Cancel", "إلغاء")) { dismiss() }
                     .buttonStyle(.shushSecondary)
-                Button(canRewrite ? "Save and fix transcript" : "Save word") { save() }
+                Button(canRewrite
+                       ? L.t("Save and fix transcript", "حفظ وتصحيح النص")
+                       : L.t("Save word", "حفظ الكلمة")) { save() }
                     .buttonStyle(.shushPrimary)
                     .disabled(!isValid)
             }
@@ -103,7 +108,7 @@ struct FixWordSheet: View {
         .padding(DS.Space.section)
         .frame(width: 520)
         .background(DS.Color.surface)
-        .shushText()
+        .shushEnvironment()
     }
 
     private func chip(_ word: String, index: Int) -> some View {

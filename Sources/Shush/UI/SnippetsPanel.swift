@@ -44,9 +44,9 @@ struct SnippetsPanel: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let count = try store.importFile(at: url)
-            show("Imported \(count) snippet\(count == 1 ? "" : "s")")
+            show(L.t("Imported \(count) snippet\(count == 1 ? "" : "s")", "تم استيراد \(count) مقتطفات"))
         } catch {
-            show("Couldn't import — expected a JSON array of {\"cue\", \"text\"}.", isError: true)
+            show(L.t("Couldn't import — expected a JSON array of {\"cue\", \"text\"}.", "تعذر الاستيراد — يُتوقع ملف JSON يحتوي على مصفوفة {\"cue\", \"text\"}."), isError: true)
         }
     }
 
@@ -57,24 +57,24 @@ struct SnippetsPanel: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try store.export(to: url)
-            show("Exported \(store.snippets.count) snippet\(store.snippets.count == 1 ? "" : "s")")
+            show(L.t("Exported \(store.snippets.count) snippet\(store.snippets.count == 1 ? "" : "s")", "تم تصدير \(store.snippets.count) مقتطفات"))
         } catch {
-            show("Couldn't export: \(error.localizedDescription)", isError: true)
+            show(L.t("Couldn't export: \(error.localizedDescription)", "تعذر التصدير: \(error.localizedDescription)"), isError: true)
         }
     }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: DS.Space.base) {
-                SearchBar(text: $query, placeholder: "Search snippets", trailing: 0)
-                Button("Import", action: importJSON)
+                SearchBar(text: $query, placeholder: L.t("Search snippets", "ابحث في المقتطفات"), trailing: 0)
+                Button(L.t("Import", "استيراد"), action: importJSON)
                     .buttonStyle(ShushButtonStyle(kind: .secondary, height: 42))
-                    .help("Import snippets from a JSON file")
-                Button("Export", action: exportJSON)
+                    .help(L.t("Import snippets from a JSON file", "استيراد المقتطفات من ملف JSON"))
+                Button(L.t("Export", "تصدير"), action: exportJSON)
                     .buttonStyle(ShushButtonStyle(kind: .secondary, height: 42))
-                    .help("Export snippets to a JSON file")
+                    .help(L.t("Export snippets to a JSON file", "تصدير المقتطفات إلى ملف JSON"))
                     .disabled(store.snippets.isEmpty)
-                Button("+ Add snippet") { isAdding = true }
+                Button(L.t("+ Add snippet", "+ إضافة مقتطف")) { isAdding = true }
                     .buttonStyle(ShushButtonStyle(kind: .primary, height: 42))
                     .keyboardShortcut("n", modifiers: .command)
             }
@@ -82,10 +82,10 @@ struct SnippetsPanel: View {
 
             if snippets.isEmpty {
                 EmptyPage(
-                    title: store.snippets.isEmpty ? "No snippets yet" : "No matches",
+                    title: store.snippets.isEmpty ? L.t("No snippets yet", "لا توجد مقتطفات بعد") : L.t("No matches", "لا توجد نتائج"),
                     detail: store.snippets.isEmpty
-                        ? "Say a short cue and Shush types the full text. Add one, or import a JSON file."
-                        : "Try a different search."
+                        ? L.t("Say a short cue and Shush types the full text. Add one, or import a JSON file.", "قُل عبارة قصيرة وسيكتب شُوش النص الكامل. أضف مقتطفاً أو استورد ملف JSON.")
+                        : L.t("Try a different search.", "جرّب كلمة بحث أخرى.")
                 )
             } else {
                 ScrollViewReader { proxy in
@@ -108,7 +108,7 @@ struct SnippetsPanel: View {
                         .padding(.horizontal, DS.Space.panel)
                         .padding(.bottom, DS.Space.base)
 
-                        Text("A snippet fires only when the cue is everything you said.")
+                        Text(L.t("A snippet fires only when the cue is everything you said.", "يعمل المقتطف فقط عندما تكون العبارة هي كل ما قلته."))
                             .font(DS.Font.meta)
                             .foregroundStyle(DS.Color.textTertiary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -136,7 +136,7 @@ struct SnippetsPanel: View {
         HStack(spacing: DS.Space.roomy) {
             footerStatus
             Spacer()
-            Text("Stored on this Mac, synced if you sign in")
+            Text(L.t("Stored on this Mac, synced if you sign in", "محفوظة على هذا الجهاز وتُزامَن عند تسجيل الدخول"))
                 .font(DS.Font.meta)
                 .foregroundStyle(DS.Color.textTertiary)
         }
@@ -154,7 +154,9 @@ struct SnippetsPanel: View {
                 .font(DS.Font.meta)
                 .foregroundStyle(notice.isError ? DS.Color.warning : DS.Color.primary)
         } else {
-            Text(justAddedID == nil ? "\(store.snippets.count) snippets" : "Saved · \(store.snippets.count) snippets")
+            Text(justAddedID == nil
+                 ? L.t("\(store.snippets.count) snippets", "\(store.snippets.count) مقتطفات")
+                 : L.t("Saved · \(store.snippets.count) snippets", "تم الحفظ · \(store.snippets.count) مقتطفات"))
                 .font(DS.Font.meta)
                 .foregroundStyle(justAddedID == nil ? DS.Color.textTertiary : DS.Color.primary)
         }
@@ -179,8 +181,8 @@ private struct SnippetRow: View {
 
                 Spacer()
 
-                Button("Delete", action: onDelete).buttonStyle(.shushDestructive)
-                Button("Edit", action: onEdit).buttonStyle(.shushLink)
+                Button(L.t("Delete", "حذف"), action: onDelete).buttonStyle(.shushDestructive)
+                Button(L.t("Edit", "تعديل"), action: onEdit).buttonStyle(.shushLink)
 
                 Toggle("", isOn: Binding(get: { snippet.isEnabled }, set: { _ in onToggle() }))
                     .labelsHidden()
@@ -256,13 +258,13 @@ struct SnippetEditor: View {
 
     private var formatBar: some View {
         HStack(spacing: DS.Space.tight) {
-            formatButton("bold", "Bold", .bold)
-            formatButton("italic", "Italic", .italic)
+            formatButton("bold", L.t("Bold", "عريض"), .bold)
+            formatButton("italic", L.t("Italic", "مائل"), .italic)
             barDivider
-            formatButton("list.bullet", "Bulleted list", .bulletList)
-            formatButton("list.number", "Numbered list", .numberedList)
+            formatButton("list.bullet", L.t("Bulleted list", "قائمة نقطية"), .bulletList)
+            formatButton("list.number", L.t("Numbered list", "قائمة مرقّمة"), .numberedList)
             barDivider
-            formatButton("link", "Link", .link)
+            formatButton("link", L.t("Link", "رابط"), .link)
         }
         .padding(.vertical, DS.Space.tight)
     }
@@ -286,15 +288,15 @@ struct SnippetEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.roomy) {
-            Text(snippet == nil ? "New snippet" : "Edit snippet")
+            Text(snippet == nil ? L.t("New snippet", "مقتطف جديد") : L.t("Edit snippet", "تعديل مقتطف"))
                 .font(DS.Font.sheetTitle)
                 .foregroundStyle(DS.Color.textPrimary)
 
             VStack(alignment: .leading, spacing: DS.Space.base) {
-                FormField("When you say") {
-                    TextField("my calendly", text: $cue).frame(height: 36)
+                FormField(L.t("When you say", "عندما تقول")) {
+                    TextField(L.t("my calendly", "رابط اجتماعي"), text: $cue).frame(height: 36)
                 }
-                FormField("Type") {
+                FormField(L.t("Type", "يكتب")) {
                     VStack(alignment: .leading, spacing: 0) {
                         formatBar
                         TextEditor(text: $text, selection: $selection)
@@ -304,7 +306,10 @@ struct SnippetEditor: View {
                 }
             }
 
-            Text("Only fires when the cue is all you say, never inside a longer sentence. Formatting is typed as Markdown, so it renders where Markdown does.")
+            Text(L.t(
+                "Only fires when the cue is all you say, never inside a longer sentence. Formatting is typed as Markdown, so it renders where Markdown does.",
+                "يعمل فقط عندما تكون العبارة هي كل ما تقوله، وليس داخل جملة أطول. يُكتب التنسيق بصيغة Markdown."
+            ))
                 .font(DS.Font.meta)
                 .foregroundStyle(DS.Color.textTertiary)
 
@@ -313,7 +318,7 @@ struct SnippetEditor: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 11))
                         .foregroundStyle(DS.Color.warning)
-                    Text("Another snippet already uses this cue.")
+                    Text(L.t("Another snippet already uses this cue.", "يوجد مقتطف آخر يستخدم هذه العبارة بالفعل."))
                         .font(DS.Font.body)
                         .foregroundStyle(DS.Color.textPrimary)
                 }
@@ -324,9 +329,9 @@ struct SnippetEditor: View {
 
             HStack(spacing: DS.Space.snug) {
                 Spacer()
-                Button("Cancel") { dismiss() }
+                Button(L.t("Cancel", "إلغاء")) { dismiss() }
                     .buttonStyle(.shushSecondary)
-                Button("Save") {
+                Button(L.t("Save", "حفظ")) {
                     guard isValid else { return }
                     onSave(draft)
                     dismiss()
@@ -338,6 +343,6 @@ struct SnippetEditor: View {
         .padding(DS.Space.section)
         .frame(width: 460)
         .background(DS.Color.surface)
-        .shushText()
+        .shushEnvironment()
     }
 }

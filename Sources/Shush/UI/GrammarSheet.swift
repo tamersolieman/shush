@@ -8,7 +8,7 @@ struct GrammarSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var text: String
     @State private var flags: [GrammarFlag] = []
-    @State private var status = "Checking…"
+    @State private var status = L.t("Checking…", "جارٍ التدقيق…")
     @State private var checking = true
 
     init(run: DictationRun) {
@@ -22,10 +22,13 @@ struct GrammarSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.roomy) {
             VStack(alignment: .leading, spacing: DS.Space.tight) {
-                Text("Check grammar")
+                Text(L.t("Check grammar", "تدقيق نحوي"))
                     .font(DS.Font.sheetTitle)
                     .foregroundStyle(DS.Color.textPrimary)
-                Text("Checked on this Mac by Harper. Nothing is sent anywhere.")
+                Text(L.t(
+                    "Checked on this Mac by Harper. Nothing is sent anywhere.",
+                    "يتم التدقيق محلياً على جهازك عبر Harper ولا يُرسل أي شيء للإنترنت."
+                ))
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.textTertiary)
             }
@@ -59,9 +62,9 @@ struct GrammarSheet: View {
 
             HStack(spacing: DS.Space.snug) {
                 Spacer()
-                Button("Close") { dismiss() }
+                Button(L.t("Close", "إغلاق")) { dismiss() }
                     .buttonStyle(.shushSecondary)
-                Button(canRewrite ? "Save transcript" : "Copy") {
+                Button(canRewrite ? L.t("Save transcript", "حفظ النص") : L.t("Copy", "نسخ")) {
                     if canRewrite {
                         RunLog.update(id: run.id, text: text)
                     } else {
@@ -77,7 +80,7 @@ struct GrammarSheet: View {
         .padding(DS.Space.section)
         .frame(width: 520)
         .background(DS.Color.surface)
-        .shushText()
+        .shushEnvironment()
         .task { await check() }
         // Harper holds about 160 MB, so it only runs while the sheet is open.
         .onDisappear { Task.detached { HarperClient.shared?.stop() } }
@@ -94,7 +97,7 @@ struct GrammarSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: DS.Space.snug) {
                 ForEach(flag.fixes.prefix(3), id: \.self) { fix in
-                    Button(fix.text.isEmpty ? "Remove" : fix.text) {
+                    Button(fix.text.isEmpty ? L.t("Remove", "حذف") : fix.text) {
                         text = GrammarFlag.applying(fix, to: text)
                         Task { await check() }
                     }
@@ -111,7 +114,7 @@ struct GrammarSheet: View {
 
     private func check() async {
         guard let harper = HarperClient.shared else {
-            status = "The grammar checker is not in this build."
+            status = L.t("The grammar checker is not in this build.", "المدقق النحوي غير مدمج في هذه النسخة.")
             return
         }
         checking = true
@@ -119,7 +122,7 @@ struct GrammarSheet: View {
         let words = DictionaryStore.shared.biasPhrases
         do {
             flags = try await Task.detached { try harper.check(source, accepting: words) }.value
-            status = flags.isEmpty ? "No problems found." : ""
+            status = flags.isEmpty ? L.t("No problems found.", "لم يتم العثور على أخطاء.") : ""
             checking = false
         } catch {
             flags = []

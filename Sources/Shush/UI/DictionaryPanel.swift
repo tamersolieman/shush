@@ -39,8 +39,8 @@ struct DictionaryPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: DS.Space.base) {
-                SearchBar(text: $query, placeholder: "Search words, mishearings or notes", trailing: 0)
-                Button("+ Add word") { isAdding = true }
+                SearchBar(text: $query, placeholder: L.t("Search words, mishearings or notes", "ابحث في الكلمات أو النطق الخاطئ أو الملاحظات"), trailing: 0)
+                Button(L.t("+ Add word", "+ إضافة كلمة")) { isAdding = true }
                     .buttonStyle(ShushButtonStyle(kind: .primary, height: 42))
                     .keyboardShortcut("n", modifiers: .command)
             }
@@ -48,10 +48,10 @@ struct DictionaryPanel: View {
 
             if words.isEmpty {
                 EmptyPage(
-                    title: store.entries.isEmpty ? "Dictionary is empty" : "No matches",
+                    title: store.entries.isEmpty ? L.t("Dictionary is empty", "القاموس فارغ") : L.t("No matches", "لا توجد نتائج"),
                     detail: store.entries.isEmpty
-                        ? "Add words it keeps getting wrong."
-                        : "Try a different search."
+                        ? L.t("Add words it keeps getting wrong.", "أضف الكلمات التي يخطئ التطبيق في كتابتها.")
+                        : L.t("Try a different search.", "جرّب كلمة بحث أخرى.")
                 )
             } else {
                 ScrollViewReader { proxy in
@@ -91,14 +91,16 @@ struct DictionaryPanel: View {
     /// the UI — which is only true if you can find it.
     private var footer: some View {
         HStack(spacing: DS.Space.snug) {
-            Text(justAdded == nil ? "\(wordCount) words" : "Saved · \(wordCount) words")
+            Text(justAdded == nil
+                 ? L.t("\(wordCount) words", "\(wordCount) كلمات")
+                 : L.t("Saved · \(wordCount) words", "تم الحفظ · \(wordCount) كلمات"))
                 .font(DS.Font.meta)
                 .foregroundStyle(justAdded == nil ? DS.Color.textTertiary : DS.Color.primary)
             Spacer()
             Button {
                 NSWorkspace.shared.activateFileViewerSelecting([DictionaryStore.fileURL])
             } label: {
-                Text("Reveal dictionary.txt")
+                Text(L.t("Reveal dictionary.txt", "إظهار dictionary.txt"))
                     .font(DS.Font.button)
                     .foregroundStyle(DS.Color.primary)
             }
@@ -139,9 +141,9 @@ private struct DictionaryRow: View {
                 Spacer()
 
                 if isHovering {
-                    Button("Delete", action: onDelete).buttonStyle(.shushDestructive)
+                    Button(L.t("Delete", "حذف"), action: onDelete).buttonStyle(.shushDestructive)
                 }
-                Button("Edit", action: onEdit).buttonStyle(.shushLink)
+                Button(L.t("Edit", "تعديل"), action: onEdit).buttonStyle(.shushLink)
 
                 Toggle("", isOn: Binding(get: { word.isEnabled }, set: { _ in onToggle() }))
                     .labelsHidden()
@@ -150,8 +152,10 @@ private struct DictionaryRow: View {
             }
 
             if !word.mishearings.isEmpty {
-                Text("Heard as  " + word.mishearings.map {
-                    word.whenItFits.contains($0.lowercased()) ? "\($0) (when it fits)" : $0
+                Text(L.t("Heard as  ", "تُسمع كـ:  ") + word.mishearings.map {
+                    word.whenItFits.contains($0.lowercased())
+                        ? L.t("\($0) (when it fits)", "\($0) (عندما يناسب السياق)")
+                        : $0
                 }.joined(separator: "  ·  "))
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.primary)
@@ -211,18 +215,18 @@ struct DictionaryEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.roomy) {
-            Text(original == nil ? "Add word" : "Edit word")
+            Text(original == nil ? L.t("Add word", "إضافة كلمة") : L.t("Edit word", "تعديل كلمة"))
                 .font(DS.Font.sheetTitle)
                 .foregroundStyle(DS.Color.textPrimary)
 
-            field("Should be", text: $write, prompt: "Claude Code")
+            field(L.t("Should be", "الكتابة الصحيحة"), text: $write, prompt: "Claude Code")
 
             VStack(alignment: .leading, spacing: DS.Space.snug) {
                 ScrollView {
                     VStack(spacing: DS.Space.snug) {
                         ForEach($heard) { $row in
                             HStack(alignment: .bottom, spacing: DS.Space.snug) {
-                                field("Heard as", text: $row.text, prompt: "cloth code")
+                                field(L.t("Heard as", "تُسمع كـ"), text: $row.text, prompt: L.t("cloth code", "كلاود كود"))
                                 FitPicker(
                                     heard: row.text,
                                     choice: $row.fits)
@@ -234,7 +238,7 @@ struct DictionaryEditor: View {
                                 }
                                 .buttonStyle(.plain)
                                 .foregroundStyle(DS.Color.textTertiary)
-                                .help("Remove")
+                                .help(L.t("Remove", "إزالة"))
                             }
                         }
                     }
@@ -242,17 +246,20 @@ struct DictionaryEditor: View {
                 .frame(maxHeight: 220)
                 .fixedSize(horizontal: false, vertical: heard.count <= 4)
 
-                Button("+ Add another") { heard.append(Heard(text: "")) }
+                Button(L.t("+ Add another", "+ إضافة نطق آخر")) { heard.append(Heard(text: "")) }
                     .buttonStyle(.plain)
                     .font(DS.Font.button)
                     .foregroundStyle(DS.Color.primary)
             }
 
-            Text("“When it fits” reads the sentence first. “Always” replaces every time.")
+            Text(L.t(
+                "“When it fits” reads the sentence first. “Always” replaces every time.",
+                "«عندما يناسب السياق» يقرأ الجملة أولاً. «دائماً» يستبدل الكلمة في كل مرة."
+            ))
                 .font(DS.Font.meta)
                 .foregroundStyle(DS.Color.textTertiary)
 
-            field("Note, optional", text: $note, prompt: "What it is, e.g. our AI coding tool")
+            field(L.t("Note, optional", "ملاحظة (اختياري)"), text: $note, prompt: L.t("What it is, e.g. our AI coding tool", "وصف مختصر، مثلاً أداة البرمجة"))
 
             ForEach(warnings) { warning in
                 HStack(alignment: .top, spacing: DS.Space.snug) {
@@ -271,9 +278,9 @@ struct DictionaryEditor: View {
 
             HStack(spacing: DS.Space.snug) {
                 Spacer()
-                Button("Cancel") { dismiss() }
+                Button(L.t("Cancel", "إلغاء")) { dismiss() }
                     .buttonStyle(.shushSecondary)
-                Button("Save") {
+                Button(L.t("Save", "حفظ")) {
                     guard isValid else { return }
                     onSave(draft)
                     dismiss()
@@ -285,7 +292,7 @@ struct DictionaryEditor: View {
         .padding(DS.Space.section)
         .frame(width: 520)
         .background(DS.Color.surface)
-        .shushText()
+        .shushEnvironment()
     }
 
     private func field(_ label: String, text: Binding<String>, prompt: String) -> some View {
@@ -300,10 +307,10 @@ struct FitPicker: View {
 
     var body: some View {
         SegmentedChoice(
-            options: [(true, "When it fits"), (false, "Always")],
+            options: [(true, L.t("When it fits", "حسب السياق")), (false, L.t("Always", "دائماً"))],
             selection: Binding(get: { choice ?? EverydayWord.matches(heard) }, set: { choice = $0 })
         )
-        .accessibilityLabel("Replace")
+        .accessibilityLabel(L.t("Replace", "استبدال"))
     }
 }
 
@@ -357,6 +364,7 @@ struct FormField<Content: View>: View {
                 .textFieldStyle(.plain)
                 .font(DS.Font.body)
                 .foregroundStyle(DS.Color.textPrimary)
+                .multilineTextAlignment(.leading)
                 .padding(.horizontal, DS.Space.base)
                 .background(DS.Color.surface, in: .rect(cornerRadius: DS.Radius.control))
                 .overlay(

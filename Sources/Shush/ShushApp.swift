@@ -26,7 +26,7 @@ struct ShushApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .appInfo) {
-                Button("Reveal Dictionary File") {
+                Button(L.t("Reveal Dictionary File", "إظهار ملف القاموس")) {
                     NSWorkspace.shared.activateFileViewerSelecting([DictionaryStore.fileURL])
                 }
             }
@@ -53,6 +53,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     /// Hidden until there is a newer version to download.
     private let updateMenuItem = NSMenuItem(title: "", action: #selector(downloadUpdate), keyEquivalent: "")
+    private let openMenuItem = NSMenuItem(title: "", action: #selector(openShush), keyEquivalent: "")
+    private let settingsMenuItem = NSMenuItem(title: "", action: #selector(openSettings), keyEquivalent: ",")
+    private let quitMenuItem = NSMenuItem(title: "", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     /// Set by `ShushApp` once the main window's `onAppear` has fired — AppKit code has no
     /// direct access to SwiftUI's `openWindow`/`openSettings` environment actions.
     var openMainWindow: (() -> Void)?
@@ -63,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // non-activating panel, so dictating into another app never steals its focus — that
         // property belongs to the panel, not to the activation policy.
         NSApp.setActivationPolicy(.regular)
+        Settings.shared.applyAppAppearance()
         NSApp.servicesProvider = rewriteService
         NSUpdateDynamicServices()
         rewriteHotkey.start()
@@ -197,27 +201,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateMenuItem.isHidden = true
         menu.addItem(updateMenuItem)
 
-        let open = NSMenuItem(title: "Open Shush", action: #selector(openShush), keyEquivalent: "")
-        open.target = self
-        open.attributedTitle = NSAttributedString(
-            string: open.title, attributes: [.font: DS.Font.menu(bold: true)])
-        menu.addItem(open)
+        openMenuItem.target = self
+        menu.addItem(openMenuItem)
 
-        let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
-        settings.target = self
-        menu.addItem(settings)
+        settingsMenuItem.target = self
+        menu.addItem(settingsMenuItem)
 
         menu.addItem(.separator())
+        menu.addItem(quitMenuItem)
 
-        let quit = NSMenuItem(title: "Quit Shush", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        menu.addItem(quit)
-
+        refreshStatusMenuTitles()
         return menu
     }
 
+    private func refreshStatusMenuTitles() {
+        let openTitle = L.t("Open Shush", "فتح شُوش")
+        openMenuItem.title = openTitle
+        openMenuItem.attributedTitle = NSAttributedString(
+            string: openTitle, attributes: [.font: DS.Font.menu(bold: true)])
+        settingsMenuItem.title = L.t("Settings…", "الإعدادات…")
+        quitMenuItem.title = L.t("Quit Shush", "إنهاء شُوش")
+    }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
+        refreshStatusMenuTitles()
         let version = UpdateChecker.shared.availableVersion
-        updateMenuItem.title = version.map { "Download Shush \($0)…" } ?? ""
+        updateMenuItem.title = version.map { L.t("Download Shush \($0)…", "تنزيل شُوش \($0)…") } ?? ""
         updateMenuItem.isHidden = version == nil
     }
 

@@ -10,6 +10,17 @@ enum Tone: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
+    @MainActor
+    var tabTitle: String {
+        switch self {
+        case .fix: L.t("Fix", "تصحيح")
+        case .rephrase: L.t("Rephrase", "إعادة صياغة")
+        case .enhance: L.t("Enhance", "تحسين")
+        case .friendly: L.t("Friendly", "ودّي")
+        case .formal: L.t("Formal", "رسمي")
+        }
+    }
+
     fileprivate var task: String {
         switch self {
         case .fix: "Correct only spelling, grammar and punctuation. Change nothing else."

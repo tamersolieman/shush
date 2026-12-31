@@ -12,12 +12,13 @@ enum SettingsSection: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    @MainActor
     var title: String {
         switch self {
-        case .simple: "Simple"
-        case .general: "General"
-        case .dictation: "Dictation"
-        case .writing: "Writing"
+        case .simple: L.t("Simple", "بسيط")
+        case .general: L.t("General", "عام")
+        case .dictation: L.t("Dictation", "الإملاء")
+        case .writing: L.t("Writing", "الكتابة")
         }
     }
 
@@ -46,21 +47,21 @@ private struct SettingsSectionContent: View {
             case .simple:
                 SimpleSection(settings: settings, openDictionary: openDictionary)
             case .general:
-                SettingsCard(title: "App") { AppSection(settings: settings) }
-                SettingsCard(title: "Account") { AccountSection(settings: settings) }
-                SettingsCard(title: "History") { HistorySection(settings: settings) }
-                SettingsCard(title: "About") { AboutSection() }
+                SettingsCard(title: L.t("App", "التطبيق")) { AppSection(settings: settings) }
+                SettingsCard(title: L.t("Account", "الحساب")) { AccountSection(settings: settings) }
+                SettingsCard(title: L.t("History", "السجل")) { HistorySection(settings: settings) }
+                SettingsCard(title: L.t("About", "حول التطبيق")) { AboutSection() }
             case .dictation:
-                SettingsCard(title: "How you dictate") {
+                SettingsCard(title: L.t("How you dictate", "طريقة الإملاء")) {
                     DictationSection(controller: controller, settings: settings)
                 }
-                SettingsCard(title: "Speed and accuracy") { SpeedSection(settings: settings) }
-                SettingsCard(title: "Sound") { AudioSection(settings: settings) }
-                SettingsCard(title: "Language") { LanguageSection(settings: settings) }
+                SettingsCard(title: L.t("Speed and accuracy", "السرعة والدقة")) { SpeedSection(settings: settings) }
+                SettingsCard(title: L.t("Sound", "الصوت")) { AudioSection(settings: settings) }
+                SettingsCard(title: L.t("Language", "اللغة")) { LanguageSection(settings: settings) }
             case .writing:
-                SettingsCard(title: "While dictating") { WritingSection(settings: settings) }
-                SettingsCard(title: "In other apps") { OtherAppsSection(settings: settings) }
-                SettingsCard(title: "Your words") { DictionaryLinkRow(open: openDictionary) }
+                SettingsCard(title: L.t("While dictating", "أثناء الإملاء")) { WritingSection(settings: settings) }
+                SettingsCard(title: L.t("In other apps", "في التطبيقات الأخرى")) { OtherAppsSection(settings: settings) }
+                SettingsCard(title: L.t("Your words", "كلماتك")) { DictionaryLinkRow(open: openDictionary) }
             }
         }
     }
@@ -117,8 +118,7 @@ struct SettingsWindow: View {
         SettingsPageView(controller: controller)
             .background(DS.Color.background)
             .frame(width: 640, height: 720)
-            .shushText()
-            .preferredColorScheme(settings.appearance.colorScheme)
+            .shushEnvironment(settings)
     }
 }
 
@@ -131,9 +131,9 @@ private struct SettingsCard<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title.uppercased())
+            Text(L.isArabic ? title : title.uppercased())
                 .font(DS.Font.sectionHeader)
-                .kerning(0.6)
+                .kerning(L.isArabic ? 0 : 0.6)
                 .foregroundStyle(DS.Color.accent)
                 .padding(.horizontal, DS.Space.roomy)
                 .padding(.top, DS.Space.base)
@@ -220,7 +220,7 @@ private struct SimpleSection: View {
             customNotice
         }
 
-        SettingsCard(title: "Your words") { DictionaryLinkRow(open: openDictionary) }
+        SettingsCard(title: L.t("Your words", "كلماتك")) { DictionaryLinkRow(open: openDictionary) }
     }
 
     private var customNotice: some View {
@@ -231,7 +231,7 @@ private struct SimpleSection: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             if let last = settings.lastPreset {
-                Button("Back to \(last.title)") { settings.apply(last) }
+                Button(L.t("Back to \(last.localizedTitle)", "العودة إلى \(last.localizedTitle)")) { settings.apply(last) }
                     .buttonStyle(.plain)
                     .font(DS.Font.button)
                     .foregroundStyle(DS.Color.primary)
@@ -243,10 +243,17 @@ private struct SimpleSection: View {
 
     private var customMessage: String {
         guard let last = settings.lastPreset else {
-            return "Custom. Your current settings match neither Fast nor Accurate."
+            return L.t(
+                "Custom. Your current settings match neither Fast nor Accurate.",
+                "مخصّص. إعداداتك الحالية لا تطابق وضع سريع ولا دقيق."
+            )
         }
-        let changed = settings.presetValues.differences(from: last.values).joined(separator: ", ")
-        return "Custom. You changed \(changed) in Advanced."
+        let sep = L.isArabic ? "، " : ", "
+        let changed = settings.presetValues.localizedDifferences(from: last.values).joined(separator: sep)
+        return L.t(
+            "Custom. You changed \(changed) in Advanced.",
+            "مخصّص. قمت بتغيير \(changed) في الإعدادات المتقدمة."
+        )
     }
 }
 
@@ -259,21 +266,22 @@ private struct PresetButton: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: DS.Space.snug) {
                 HStack {
-                    Text(preset.title)
+                    Text(preset.localizedTitle)
                         .font(DS.Font.heavy(17))
                         .foregroundStyle(DS.Color.textPrimary)
                     Spacer()
                     Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
                         .foregroundStyle(isSelected ? DS.Color.primary : DS.Color.textTertiary)
                 }
-                Text(preset.summary)
+                Text(preset.localizedSummary)
                     .font(DS.Font.body)
                     .foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(preset.typicalWait)
                     .font(DS.Font.heavy(28))
                     .foregroundStyle(isSelected ? DS.Color.primary : DS.Color.textPrimary)
-                Text("typical wait after you release the key")
+                    .environment(\.layoutDirection, .leftToRight)
+                Text(L.t("typical wait after you release the key", "متوسط الانتظار بعد رفع إصبعك عن المفتاح"))
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.textTertiary)
             }
@@ -295,13 +303,20 @@ private struct DictionaryLinkRow: View {
     let open: () -> Void
 
     var body: some View {
-        SettingsRow(title: "Dictionary") {
+        SettingsRow(title: L.t("Dictionary", "القاموس")) {
             Button(action: open) {
-                Text("Open ›")
+                HStack(spacing: 4) {
+                    Text(L.t("Open", "فتح"))
+                    Image(systemName: L.isArabic ? "chevron.left" : "chevron.right")
+                        .font(.system(size: 10, weight: .bold))
+                }
             }
             .buttonStyle(.shushLink)
         }
-        RowSubtitle("Words and replacements. The same list in Fast and Accurate.")
+        RowSubtitle(L.t(
+            "Words and replacements. The same list in Fast and Accurate.",
+            "الكلمات والاستبدالات. نفس القائمة في وضعي «سريع» و«دقيق»."
+        ))
     }
 }
 
@@ -311,12 +326,19 @@ private struct AppSection: View {
     @Bindable var settings: Settings
 
     var body: some View {
-        ToggleRow(title: "Launch at Login", isOn: $settings.launchAtLogin)
+        ToggleRow(title: L.t("Launch at Login", "التشغيل عند تسجيل الدخول"), isOn: $settings.launchAtLogin)
         CardDivider()
 
-        MenuRow(title: "Theme", value: settings.appearance.displayName) {
+        MenuRow(title: L.t("Theme", "المظهر"), value: settings.appearance.localizedName) {
             ForEach(AppearanceMode.allCases, id: \.self) { mode in
-                Button(mode.displayName) { settings.appearance = mode }
+                Button(mode.localizedName) { settings.appearance = mode }
+            }
+        }
+        CardDivider()
+
+        MenuRow(title: L.t("Interface Language", "لغة الواجهة"), value: settings.appLanguage.displayName) {
+            ForEach(AppLanguage.allCases, id: \.self) { language in
+                Button(language.displayName) { settings.appLanguage = language }
             }
         }
     }
@@ -332,12 +354,12 @@ private struct DictationSection: View {
     @State private var isRecording = false
 
     var body: some View {
-        SettingsRow(title: "Dictation Key") {
+        SettingsRow(title: L.t("Dictation Key", "مفتاح الإملاء")) {
             HStack(spacing: DS.Space.snug) {
                 Button {
                     beginRecording()
                 } label: {
-                    Text(isRecording ? "Press any key…" : settings.pushToTalkKey.displayName)
+                    Text(isRecording ? L.t("Press any key…", "اضغط أي مفتاح…") : settings.pushToTalkKey.displayName)
                         .font(DS.Font.value)
                         .foregroundStyle(isRecording ? DS.Color.primary : DS.Color.textTertiary)
                 }
@@ -350,12 +372,17 @@ private struct DictationSection: View {
                 }
             }
         }
-        RowSubtitle("Escape cancels a recording.")
+        RowSubtitle(L.t("Escape cancels a recording.", "مفتاح Escape يُلغي التسجيل."))
         CardDivider()
 
-        MenuRow(title: "Recording", value: settings.pushToTalkEnabled ? "Hold the key" : "Press to start and stop") {
-            Button("Hold the key") { settings.pushToTalkEnabled = true }
-            Button("Press to start and stop") { settings.pushToTalkEnabled = false }
+        MenuRow(
+            title: L.t("Recording", "التسجيل"),
+            value: settings.pushToTalkEnabled
+                ? L.t("Hold the key", "اضغط مع الاستمرار")
+                : L.t("Press to start and stop", "اضغط للبدء والإيقاف")
+        ) {
+            Button(L.t("Hold the key", "اضغط مع الاستمرار")) { settings.pushToTalkEnabled = true }
+            Button(L.t("Press to start and stop", "اضغط للبدء والإيقاف")) { settings.pushToTalkEnabled = false }
         }
     }
 
@@ -385,21 +412,28 @@ private struct LanguageSection: View {
             let code = String(settings.speechLanguage.prefix(2)).lowercased()
             return (CohereAsrConfig.Language(rawValue: code) ?? .english).englishName
         }
-        return settings.speechLanguage == "auto" ? "Auto Detect" : displayName(for: settings.speechLanguage)
+        return settings.speechLanguage == "auto"
+            ? L.t("Auto Detect", "تحديد تلقائي")
+            : displayName(for: settings.speechLanguage)
     }
 
     var body: some View {
-        SettingsRow(title: "Language") {
+        SettingsRow(title: L.t("Language", "اللغة")) {
             HStack(spacing: DS.Space.snug) {
                 if settings.engine == .cohere {
-                    MenuRow(title: "", value: currentLabel) {
+                    Menu {
                         ForEach(cohereLanguages, id: \.rawValue) { language in
                             Button(language.englishName) { settings.speechLanguage = language.rawValue }
                         }
+                    } label: {
+                        MenuValue(currentLabel)
                     }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
                 } else {
                     Menu {
-                        Button("Auto Detect") { settings.speechLanguage = "auto" }
+                        Button(L.t("Auto Detect", "تحديد تلقائي")) { settings.speechLanguage = "auto" }
                         if !availableLocales.isEmpty { Divider() }
                         ForEach(availableLocales, id: \.identifier) { locale in
                             Button(displayName(for: locale.identifier)) {
@@ -410,7 +444,7 @@ private struct LanguageSection: View {
                         MenuValue(currentLabel)
                     }
                     .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
+                    .menuIndicator(.hidden)
                     .fixedSize()
                 }
                 if settings.speechLanguage != "auto" {
@@ -420,7 +454,7 @@ private struct LanguageSection: View {
         }
         CardDivider()
 
-        ToggleRow(title: "Translate to English", isOn: $settings.translateToEnglish)
+        ToggleRow(title: L.t("Translate to English", "الترجمة إلى الإنجليزية"), isOn: $settings.translateToEnglish)
             .disabled(settings.speechLanguage == "auto")
             .opacity(settings.speechLanguage == "auto" ? 0.5 : 1)
         .task(id: settings.engine) {
@@ -432,7 +466,7 @@ private struct LanguageSection: View {
     }
 
     private func displayName(for identifier: String) -> String {
-        Locale.current.localizedString(forIdentifier: identifier)?.capitalized ?? identifier
+        settings.appLanguage.locale.localizedString(forIdentifier: identifier)?.capitalized ?? identifier
     }
 }
 
@@ -445,15 +479,15 @@ private struct AudioSection: View {
     private var currentMicName: String {
         guard let id = settings.microphoneDeviceID,
               let device = availableMicrophones.first(where: { $0.id == id })
-        else { return "Default" }
+        else { return L.t("Default", "الافتراضي") }
         return device.name
     }
 
     var body: some View {
-        SettingsRow(title: "Microphone") {
+        SettingsRow(title: L.t("Microphone", "الميكروفون")) {
             HStack(spacing: DS.Space.snug) {
                 Menu {
-                    Button("Default") { settings.microphoneDeviceID = nil }
+                    Button(L.t("Default", "الافتراضي")) { settings.microphoneDeviceID = nil }
                     if !availableMicrophones.isEmpty { Divider() }
                     ForEach(availableMicrophones) { device in
                         Button(device.name) { settings.microphoneDeviceID = device.id }
@@ -462,7 +496,7 @@ private struct AudioSection: View {
                     MenuValue(currentMicName)
                 }
                 .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
+                .menuIndicator(.hidden)
                 .fixedSize()
                 if settings.microphoneDeviceID != nil {
                     ResetButton { settings.microphoneDeviceID = nil }
@@ -471,10 +505,10 @@ private struct AudioSection: View {
         }
         CardDivider()
 
-        ToggleRow(title: "Mute While Recording", isOn: $settings.muteWhileRecording)
+        ToggleRow(title: L.t("Mute While Recording", "كتم الصوت أثناء التسجيل"), isOn: $settings.muteWhileRecording)
         CardDivider()
 
-        ToggleRow(title: "Audio Feedback", isOn: $settings.soundEnabled)
+        ToggleRow(title: L.t("Audio Feedback", "تنبيهات صوتية"), isOn: $settings.soundEnabled)
             .task { availableMicrophones = MicrophoneDevices.available() }
     }
 }
@@ -485,49 +519,58 @@ private struct SpeedSection: View {
     @Bindable var settings: Settings
 
     private var cleanupName: String {
-        if !settings.cleanupEnabled { return "Off" }
-        return settings.smartCleanup ? "Smart (AI)" : "Basic"
+        if !settings.cleanupEnabled { return L.t("Off", "متوقف") }
+        return settings.smartCleanup ? L.t("Smart (AI)", "ذكي (AI)") : L.t("Basic", "أساسي")
     }
 
     var body: some View {
-        MenuRow(title: "Speech Engine", value: settings.engine.displayName) {
+        MenuRow(title: L.t("Speech Engine", "محرك الكلام"), value: settings.engine.localizedName) {
             ForEach(SpeechEngineChoice.allCases, id: \.self) { choice in
-                Button(choice.displayName) { settings.engine = choice }
+                Button(choice.localizedName) { settings.engine = choice }
             }
         }
         RowSubtitle(modelNote(settings.engine))
         CardDivider()
 
-        MenuRow(title: "Cleanup", value: cleanupName) {
-            Button("Smart (AI)") {
+        MenuRow(title: L.t("Cleanup", "التنقيح"), value: cleanupName) {
+            Button(L.t("Smart (AI)", "ذكي (AI)")) {
                 settings.cleanupEnabled = true
                 settings.smartCleanup = true
             }
             .disabled(!FoundationModelFormatter.isAvailable)
-            Button("Basic") {
+            Button(L.t("Basic", "أساسي")) {
                 settings.cleanupEnabled = true
                 settings.smartCleanup = false
             }
-            Button("Off") { settings.cleanupEnabled = false }
+            Button(L.t("Off", "متوقف")) { settings.cleanupEnabled = false }
         }
         RowSubtitle(
             FoundationModelFormatter.unavailableReason
-                ?? "Smart uses Apple Intelligence on this Mac. Basic uses fixed rules. The dictionary runs either way."
+                ?? L.t(
+                    "Smart uses Apple Intelligence on this Mac. Basic uses fixed rules. The dictionary runs either way.",
+                    "الوضع الذكي يستخدم Apple Intelligence على جهازك. الوضع الأساسي يعتمد على قواعد ثابتة. القاموس يعمل في الحالتين."
+                )
         )
         CardDivider()
 
-        ToggleRow(title: "Remove Filler Words", isOn: $settings.removeFillerWords)
+        ToggleRow(title: L.t("Remove Filler Words", "إزالة كلمات التردد"), isOn: $settings.removeFillerWords)
         CardDivider()
 
-        ToggleRow(title: "Skip Silence", isOn: $settings.vadEnabled)
-        RowSubtitle("Filters silence out of recordings.")
+        ToggleRow(title: L.t("Skip Silence", "تخطي الصمت"), isOn: $settings.vadEnabled)
+        RowSubtitle(L.t("Filters silence out of recordings.", "يزيل فترات الصمت من التسجيلات."))
     }
 
     private func modelNote(_ choice: SpeechEngineChoice) -> String {
         switch choice {
-        case .apple: "Apple's on-device transcriber. Streams text while you speak; no download."
-        case .appleDictionary: "Apple's dictation engine. Listens for your dictionary words; no live text."
-        case .cohere: "Cohere Transcribe. Covers Arabic and 13 other languages. Resolves on release."
+        case .apple:
+            L.t("Apple's on-device transcriber. Streams text while you speak; no download.",
+                "محرك Apple المدمج على جهازك. يعرض النص مباشرة أثناء التحدث بدون تنزيل.")
+        case .appleDictionary:
+            L.t("Apple's dictation engine. Listens for your dictionary words; no live text.",
+                "محرك الإملاء من Apple. ينتبه لكلمات القاموس؛ بدون عرض مباشر للنص.")
+        case .cohere:
+            L.t("Cohere Transcribe. Covers Arabic and 13 other languages. Resolves on release.",
+                "Cohere Transcribe. يدعم العربية و13 لغة أخرى. يُظهر النص بعد رفع المفتاح.")
         }
     }
 }
@@ -538,19 +581,25 @@ private struct WritingSection: View {
     @Bindable var settings: Settings
 
     var body: some View {
-        ToggleRow(title: "Polish Writing", isOn: $settings.polishWriting)
-        RowSubtitle("Fixes grammar and tightens phrasing. It may reword you. Needs Smart cleanup.")
+        ToggleRow(title: L.t("Polish Writing", "تحسين الصياغة"), isOn: $settings.polishWriting)
+        RowSubtitle(L.t(
+            "Fixes grammar and tightens phrasing. It may reword you. Needs Smart cleanup.",
+            "يُصلح القواعد ويُحسّن الصياغة. قد يُعيد صياغة بعض الجمل. يتطلب التنقيح الذكي."
+        ))
         CardDivider()
 
-        ToggleRow(title: "Check Words in Context", isOn: $settings.checkWhenItFits)
-        RowSubtitle("For dictionary words set to \u{201C}When it fits\u{201D}, reads the sentence before replacing. Off leaves them as heard.")
+        ToggleRow(title: L.t("Check Words in Context", "فحص الكلمات في السياق"), isOn: $settings.checkWhenItFits)
+        RowSubtitle(L.t(
+            "For dictionary words set to \u{201C}When it fits\u{201D}, reads the sentence before replacing. Off leaves them as heard.",
+            "لكلمات القاموس المضبوطة على «عندما يناسب السياق»، يقرأ الجملة قبل الاستبدال. عند الإيقاف تُترك كما سُمعت."
+        ))
         CardDivider()
 
-        ToggleRow(title: "Learn From Corrections", isOn: $settings.learnFromCorrectionsEnabled)
-        RowSubtitle(
-            "After Shush types something, watch briefly for you fixing a word by hand and "
-                + "offer to save it. This reads text from the app you dictated into."
-        )
+        ToggleRow(title: L.t("Learn From Corrections", "التعلّم من تصحيحاتك"), isOn: $settings.learnFromCorrectionsEnabled)
+        RowSubtitle(L.t(
+            "After Shush types something, watch briefly for you fixing a word by hand and offer to save it. This reads text from the app you dictated into.",
+            "بعد أن يكتب شُوش النص، يراقب لفترة وجيزة إذا قمت بتعديل كلمة يدوياً ويقترح حفظها في القاموس."
+        ))
     }
 }
 
@@ -558,11 +607,11 @@ private struct OtherAppsSection: View {
     @Bindable var settings: Settings
 
     var body: some View {
-        ToggleRow(title: "Icon on Selected Text", isOn: $settings.selectionIcon)
-        RowSubtitle(
-            "Shows a Shush button after you select text in another app, to rewrite it. "
-                + "Control + Command + R works with this off."
-        )
+        ToggleRow(title: L.t("Icon on Selected Text", "أيقونة عند تحديد النص"), isOn: $settings.selectionIcon)
+        RowSubtitle(L.t(
+            "Shows a Shush button after you select text in another app, to rewrite it. Control + Command + R works with this off.",
+            "يُظهر زر شُوش بعد تحديد نص في أي تطبيق آخر لإعادة صياغته. الاختصار Control + Command + R يعمل حتى عند إيقافه."
+        ))
     }
 }
 
@@ -572,15 +621,15 @@ private struct HistorySection: View {
     @Bindable var settings: Settings
 
     var body: some View {
-        MenuRow(title: "Keep Transcripts For", value: settings.autoDeleteInterval.displayName) {
+        MenuRow(title: L.t("Keep Transcripts For", "الاحتفاظ بالنصوص لمدة"), value: settings.autoDeleteInterval.localizedName) {
             ForEach(AutoDeleteInterval.allCases, id: \.self) { interval in
-                Button(interval.displayName) { settings.autoDeleteInterval = interval }
+                Button(interval.localizedName) { settings.autoDeleteInterval = interval }
             }
         }
-        RowSubtitle("Only the text is saved, never the audio.")
+        RowSubtitle(L.t("Only the text is saved, never the audio.", "يتم حفظ النص فقط، ولا يتم حفظ الصوت أبداً."))
         CardDivider()
 
-        SettingsRow(title: "History Limit") {
+        SettingsRow(title: L.t("History Limit", "حد السجل")) {
             HStack(spacing: DS.Space.snug) {
                 Stepper(value: $settings.historyLimit, in: 1...1000) {
                     Text("\(settings.historyLimit)")
@@ -588,7 +637,7 @@ private struct HistorySection: View {
                         .foregroundStyle(DS.Color.textPrimary)
                         .frame(width: 32, alignment: .trailing)
                 }
-                Text("entries")
+                Text(L.t("entries", "عنصر"))
                     .font(DS.Font.value)
                     .foregroundStyle(DS.Color.textTertiary)
             }
@@ -606,7 +655,7 @@ private struct AccountSection: View {
 
     var body: some View {
         if let email = settings.googleAccountEmail {
-            SettingsRow(title: "Signed In") {
+            SettingsRow(title: L.t("Signed In", "تم تسجيل الدخول")) {
                 Text(email)
                     .font(DS.Font.value)
                     .foregroundStyle(DS.Color.textTertiary)
@@ -614,24 +663,33 @@ private struct AccountSection: View {
             CardDivider()
 
             if auth.needsReconnect {
-                SettingsRow(title: "Sign-in expired") {
-                    Button(isConnecting ? "Connecting…" : "Reconnect") { connect() }
+                SettingsRow(title: L.t("Sign-in expired", "انتهت صلاحية الجلسة")) {
+                    Button(isConnecting ? L.t("Connecting…", "جارٍ الربط…") : L.t("Reconnect", "إعادة الربط")) { connect() }
                         .buttonStyle(.plain)
                         .font(DS.Font.button)
                         .foregroundStyle(DS.Color.primary)
                         .disabled(isConnecting)
                 }
-                RowSubtitle("Google ended this sign-in, so nothing is syncing. Reconnect to resume — nothing on this Mac was lost.", isError: true)
+                RowSubtitle(L.t(
+                    "Google ended this sign-in, so nothing is syncing. Reconnect to resume — nothing on this Mac was lost.",
+                    "أنهت Google هذه الجلسة فتوقفت المزامنة. أعد الربط للمتابعة — لم يُفقد أي شيء على جهازك."
+                ), isError: true)
                 if let connectError { RowSubtitle(connectError, isError: true) }
                 CardDivider()
             }
 
-            ToggleRow(title: "Sync Settings, Dictionary, Snippets, Transcripts & Stats", isOn: $settings.syncEnabled)
-            RowSubtitle("Synced via a private, app-only folder in your Google Drive.")
+            ToggleRow(
+                title: L.t("Sync Settings, Dictionary, Snippets, Transcripts & Stats", "مزامنة الإعدادات والقاموس والمقتطفات والنصوص والإحصائيات"),
+                isOn: $settings.syncEnabled
+            )
+            RowSubtitle(L.t(
+                "Synced via a private, app-only folder in your Google Drive.",
+                "تتم المزامنة عبر مجلد خاص بالتطبيق فقط في Google Drive."
+            ))
             CardDivider()
 
-            SettingsRow(title: "Last Synced") {
-                Button("Sync Now") { Task { await SyncEngine.shared.syncNow() } }
+            SettingsRow(title: L.t("Last Synced", "آخر مزامنة")) {
+                Button(L.t("Sync Now", "مزامنة الآن")) { Task { await SyncEngine.shared.syncNow() } }
                     .buttonStyle(.plain)
                     .font(DS.Font.button)
                     .foregroundStyle(DS.Color.primary)
@@ -639,21 +697,24 @@ private struct AccountSection: View {
             RowSubtitle(lastSyncSubtitle, isError: settings.lastSyncError != nil)
             CardDivider()
 
-            SettingsRow(title: "Disconnect") {
-                Button("Disconnect") { Task { await auth.disconnect() } }
+            SettingsRow(title: L.t("Disconnect", "فصل الحساب")) {
+                Button(L.t("Disconnect", "فصل الحساب")) { Task { await auth.disconnect() } }
                     .buttonStyle(.plain)
                     .font(DS.Font.button)
                     .foregroundStyle(DS.Color.danger)
             }
         } else {
-            SettingsRow(title: "Google Account") {
-                Button(isConnecting ? "Connecting…" : "Connect") { connect() }
+            SettingsRow(title: L.t("Google Account", "حساب Google")) {
+                Button(isConnecting ? L.t("Connecting…", "جارٍ الربط…") : L.t("Connect", "ربط الحساب")) { connect() }
                     .buttonStyle(.plain)
                     .font(DS.Font.button)
                     .foregroundStyle(DS.Color.primary)
                     .disabled(isConnecting)
             }
-            RowSubtitle("Sync Settings, Dictionary, Snippets, Transcripts and lifetime stats across your Macs via a private, app-only Drive folder.")
+            RowSubtitle(L.t(
+                "Sync Settings, Dictionary, Snippets, Transcripts and lifetime stats across your Macs via a private, app-only Drive folder.",
+                "مزامنة الإعدادات والقاموس والمقتطفات والنصوص والإحصائيات عبر أجهزتك من خلال مجلد خاص في Google Drive."
+            ))
             if let connectError { RowSubtitle(connectError, isError: true) }
         }
     }
@@ -673,12 +734,15 @@ private struct AccountSection: View {
 
     private var lastSyncSubtitle: String {
         if let error = settings.lastSyncError {
-            return "Sync failed: \(error)"
+            return L.t("Sync failed: \(error)", "فشلت المزامنة: \(error)")
         }
         if let date = settings.lastSyncDate {
-            return "Synced \(date.formatted(.relative(presentation: .named)))"
+            let formatter = RelativeDateTimeFormatter()
+            formatter.locale = settings.appLanguage.locale
+            let rel = formatter.localizedString(for: date, relativeTo: Date())
+            return L.t("Synced \(rel)", "تمت المزامنة \(rel)")
         }
-        return "Not synced yet"
+        return L.t("Not synced yet", "لم تتم المزامنة بعد")
     }
 }
 
@@ -692,20 +756,29 @@ private struct AboutSection: View {
     }
 
     var body: some View {
-        SettingsRow(title: "Version") {
-            Button("v\(appVersion) ›") { showChangelog = true }
+        SettingsRow(title: L.t("Version", "الإصدار")) {
+            Button {
+                showChangelog = true
+            } label: {
+                HStack(spacing: 4) {
+                    Text("v\(appVersion)")
+                        .environment(\.layoutDirection, .leftToRight)
+                    Image(systemName: L.isArabic ? "chevron.left" : "chevron.right")
+                        .font(.system(size: 10, weight: .bold))
+                }
+            }
                 .buttonStyle(.plain)
                 .font(DS.Font.button)
                 .foregroundStyle(DS.Color.primary)
-                .help("View the changelog")
+                .help(L.t("View the changelog", "عرض سجل التغييرات"))
                 .sheet(isPresented: $showChangelog) {
                     ChangelogSheet(currentVersion: appVersion)
                 }
         }
         CardDivider()
 
-        SettingsRow(title: "Website") {
-            Button("Visit website") {
+        SettingsRow(title: L.t("Website", "الموقع الإلكتروني")) {
+            Button(L.t("Visit website", "زيارة الموقع")) {
                 NSWorkspace.shared.open(URL(string: "https://www.tamersolieman.com")!)
             }
             .buttonStyle(.plain)
@@ -714,8 +787,8 @@ private struct AboutSection: View {
         }
         CardDivider()
 
-        SettingsRow(title: "App Data Folder") {
-            Button("Open") { NSWorkspace.shared.activateFileViewerSelecting([RunLog.directory]) }
+        SettingsRow(title: L.t("App Data Folder", "مجلد بيانات التطبيق")) {
+            Button(L.t("Open", "فتح")) { NSWorkspace.shared.activateFileViewerSelecting([RunLog.directory]) }
                 .buttonStyle(.plain)
                 .font(DS.Font.button)
                 .foregroundStyle(DS.Color.primary)
@@ -723,12 +796,12 @@ private struct AboutSection: View {
         }
         CardDivider()
 
-        SettingsRow(title: "Grammar Checker") {
+        SettingsRow(title: L.t("Grammar Checker", "المدقق النحوي")) {
             Text("Harper (Apache 2.0)")
                 .font(DS.Font.value)
                 .foregroundStyle(DS.Color.textTertiary)
         }
-        RowSubtitle("By Automattic. The licence is included in the app.")
+        RowSubtitle(L.t("By Automattic. The licence is included in the app.", "من تطوير Automattic. الترخيص مرفق داخل التطبيق."))
     }
 }
 
@@ -738,6 +811,14 @@ struct ReleaseNote: Identifiable {
     var id: String { version }
 
     static let all: [ReleaseNote] = [
+        ReleaseNote(
+            version: "0.14.0",
+            changes: [
+                "Full Arabic (RTL) interface alongside English, with a live language switch at the bottom of the sidebar and in Settings → General.",
+                "Quick Light / Dark theme toggle icon at the bottom of the sidebar, synced across every window, sheet and floating panel.",
+                "Collapse / Expand sidebar icon beside the logo for a compact icon-only rail.",
+            ]
+        ),
         ReleaseNote(
             version: "0.13.1",
             changes: [
@@ -874,15 +955,15 @@ struct ChangelogSheet: View {
         VStack(alignment: .leading, spacing: DS.Space.roomy) {
             HStack {
                 VStack(alignment: .leading, spacing: DS.Space.hair) {
-                    Text("Changelog")
+                    Text(L.t("Changelog", "سجل التغييرات"))
                         .font(DS.Font.sheetTitle)
                         .foregroundStyle(DS.Color.textPrimary)
-                    Text("Shush v\(currentVersion)")
+                    Text(L.t("Shush v\(currentVersion)", "شُوش v\(currentVersion)"))
                         .font(DS.Font.meta)
                         .foregroundStyle(DS.Color.textTertiary)
                 }
                 Spacer()
-                Button("Done") { dismiss() }
+                Button(L.t("Done", "تم")) { dismiss() }
                     .buttonStyle(.shushPrimary)
             }
 
@@ -895,7 +976,7 @@ struct ChangelogSheet: View {
                                     .font(DS.Font.cardTitle)
                                     .foregroundStyle(DS.Color.textPrimary)
                                 if note.version == currentVersion {
-                                    Text("Current")
+                                    Text(L.t("Current", "الحالي"))
                                         .font(DS.Font.meta)
                                         .foregroundStyle(DS.Color.primary)
                                         .padding(.horizontal, DS.Space.snug)
@@ -928,7 +1009,7 @@ struct ChangelogSheet: View {
         .padding(DS.Space.section)
         .frame(width: 480, height: 420)
         .background(DS.Color.surface)
-        .shushText()
+        .shushEnvironment()
     }
 }
 
@@ -963,7 +1044,9 @@ private struct MenuValue: View {
 
     var body: some View {
         // One `Text`, because a borderless menu keeps only the first view of its label.
-        Text("\(value) ›")
+        let chevron = Text(Image(systemName: L.isArabic ? "chevron.left" : "chevron.right"))
+            .font(.system(size: 10, weight: .semibold))
+        Text("\(value) \(chevron)")
             .font(DS.Font.value)
             .foregroundStyle(DS.Color.textSecondary)
     }
@@ -985,6 +1068,6 @@ private struct ResetButton: View {
                 .foregroundStyle(DS.Color.textSecondary)
         }
         .buttonStyle(.plain)
-        .help("Reset to default")
+        .help(L.t("Reset to default", "إعادة للافتراضي"))
     }
 }

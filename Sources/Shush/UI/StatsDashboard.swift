@@ -9,9 +9,12 @@ import SwiftUI
 /// machine.
 struct StatsDashboard: View {
     @State private var lifetimeStore = LifetimeStatsStore.shared
+    @State private var settings = Settings.shared
     // `merged`: this device's totals plus every synced device's last-pushed snapshot. Equals
     // `current` when signed out or never synced, so this is a strict superset of prior behavior.
-    private var stats: DictationStats { DictationStats(stats: lifetimeStore.merged) }
+    private var stats: DictationStats {
+        DictationStats(stats: lifetimeStore.merged, language: settings.appLanguage)
+    }
 
     private let sideColumn: CGFloat = 270
 
@@ -19,7 +22,10 @@ struct StatsDashboard: View {
         ScrollView {
             VStack(spacing: DS.Space.roomy) {
                 if lifetimeStore.merged.totalRuns == 0 {
-                    EmptyPage(title: "No stats yet", detail: "Dictate something — the numbers fill in from there.")
+                    EmptyPage(
+                        title: L.t("No stats yet", "لا توجد إحصائيات بعد"),
+                        detail: L.t("Dictate something — the numbers fill in from there.", "ابدأ بالإملاء وستظهر أرقامك هنا.")
+                    )
                         .frame(minHeight: 300)
                 } else {
                     let stats = stats
@@ -120,6 +126,13 @@ private struct WeekdayCount: Identifiable {
 
 private struct DictationStats {
     let stats: LifetimeStats
+    let language: AppLanguage
+
+    private static let westernLocale = Locale(identifier: "en_US")
+
+    func formatInt(_ value: Int) -> String {
+        value.formatted(.number.locale(Self.westernLocale))
+    }
 
     var wordsPerMinute: Double {
         let totalMinutes = stats.totalAudioSeconds / 60
@@ -149,8 +162,13 @@ private struct DictationStats {
     /// "14.2h", or minutes once under an hour — total time spent dictating, lifetime.
     var totalTimeFormatted: String {
         let hours = stats.totalAudioSeconds / 3600
-        if hours >= 1 { return String(format: "%.1fh", hours) }
-        return "\(max(Int(stats.totalAudioSeconds / 60), 0))m"
+        if hours >= 1 {
+            return language.isArabic
+                ? String(format: "%.1f س", hours)
+                : String(format: "%.1fh", hours)
+        }
+        let mins = max(Int(stats.totalAudioSeconds / 60), 0)
+        return language.isArabic ? "\(mins) د" : "\(mins)m"
     }
 
     var avgWordsPerSession: Int {
@@ -186,7 +204,8 @@ private struct DictationStats {
         let calendar = Calendar.current
         let now = Date()
         let formatter = DateFormatter()
-        formatter.dateFormat = "MMM"
+        formatter.locale = language.locale
+        formatter.dateFormat = language.isArabic ? "MMMM" : "MMM"
 
         let points: [(key: String, label: String, words: Int)] = (0...5).reversed().compactMap { offset in
             guard let date = calendar.date(byAdding: .month, value: -offset, to: now) else { return nil }
@@ -208,7 +227,9 @@ private struct DictationStats {
             totals[(sundayFirst + 6) % 7] += count
         }
         let maxTotal = max(totals.max() ?? 1, 1)
-        let labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        let labels = language.isArabic
+            ? ["الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]
+            : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
         return (0..<7).map { WeekdayCount(label: labels[$0], count: totals[$0], fraction: Double(totals[$0]) / Double(maxTotal)) }
     }
 
@@ -255,7 +276,8 @@ private struct DictationStats {
         var monthLabels: [MonthLabel] = []
         var lastMonth: Int?
         let monthFormatter = DateFormatter()
-        monthFormatter.dateFormat = "MMM"
+        monthFormatter.locale = language.locale
+        monthFormatter.dateFormat = language.isArabic ? "MMMM" : "MMM"
         for (index, column) in columns.enumerated() {
             guard let first = column.compactMap({ $0 }).first else { continue }
             let month = calendar.component(.month, from: first.date)
@@ -337,33 +359,43 @@ private struct KPIStrip: View {
         let streak = stats.streak(page: 0)
         HStack(spacing: DS.Space.base) {
             KPITile(
-                value: stats.totalWords.formatted(), label: "Total words",
+                value: stats.formatInt(stats.totalWords),
+                label: L.t("Total words", "إجمالي الكلمات"),
                 sub: trendSubtitle, tint: DS.Color.wordsTint, subColor: trendColor
             )
             KPITile(
                 value: stats.wordsPerMinute > 0 ? "\(Int(stats.wordsPerMinute.rounded()))" : "—",
-                label: "Words per minute", sub: "avg \(stats.avgWordsPerSession) / session",
+                label: L.t("Words per minute", "كلمة في الدقيقة"),
+                sub: L.t("avg \(stats.avgWordsPerSession) / session", "متوسط \(stats.avgWordsPerSession) / جلسة"),
                 tint: DS.Color.speedTint
             )
             KPITile(
-                value: stats.totalTimeFormatted, label: "Total time",
-                sub: "\(stats.stats.totalRuns.formatted()) sessions", tint: DS.Color.timeTint
+                value: stats.totalTimeFormatted,
+                label: L.t("Total time", "الوقت الإجمالي"),
+                sub: L.t("\(stats.formatInt(stats.stats.totalRuns)) sessions", "\(stats.formatInt(stats.stats.totalRuns)) جلسة"),
+                tint: DS.Color.timeTint
             )
             KPITile(
-                value: "\(streak.current)", label: "Day streak", sub: "best \(streak.longest) days",
+                value: "\(streak.current)",
+                label: L.t("Day streak", "أيام متتالية"),
+                sub: L.t("best \(streak.longest) days", "الأفضل \(streak.longest) أيام"),
                 tint: DS.Color.streakTint
             )
             KPITile(
-                value: String(format: "%.1f%%", stats.correctionRatePercent), label: "Correction rate",
-                sub: "\(stats.dictionaryFixes) fixes", tint: DS.Color.correctionTint
+                value: String(format: "%.1f%%", stats.correctionRatePercent),
+                label: L.t("Correction rate", "نسبة التصحيح"),
+                sub: L.t("\(stats.dictionaryFixes) fixes", "\(stats.dictionaryFixes) تصحيحات"),
+                tint: DS.Color.correctionTint
             )
         }
         .fixedSize(horizontal: false, vertical: true)
     }
 
     private var trendSubtitle: String {
-        guard let trend = stats.monthOverMonth else { return "this month" }
-        return "\(trend >= 0 ? "↑" : "↓") \(abs(Int(trend.rounded())))% this month"
+        guard let trend = stats.monthOverMonth else { return L.t("this month", "هذا الشهر") }
+        let arrow = trend >= 0 ? "↑" : "↓"
+        let pct = abs(Int(trend.rounded()))
+        return L.t("\(arrow) \(pct)% this month", "\(arrow) \(pct)% هذا الشهر")
     }
 
     private var trendColor: Color { (stats.monthOverMonth ?? 0) >= 0 ? DS.Color.textSecondary : DS.Color.danger }
@@ -406,12 +438,12 @@ private struct MonthlyTrendCard: View {
 
     var body: some View {
         StatCard {
-            CardHeader(title: "Monthly words dictated")
+            CardHeader(title: L.t("Monthly words dictated", "الكلمات المُملَاة شهرياً"))
 
             HStack(alignment: .bottom, spacing: DS.Space.roomy) {
                 ForEach(stats.monthlyTrend) { point in
                     VStack(spacing: DS.Space.tight) {
-                        Text(point.words.formatted())
+                        Text(stats.formatInt(point.words))
                             .font(DS.Font.meta)
                             .foregroundStyle(DS.Color.textTertiary)
                         RoundedRectangle(cornerRadius: DS.Radius.chip)
@@ -421,6 +453,8 @@ private struct MonthlyTrendCard: View {
                         Text(point.label)
                             .font(DS.Font.meta)
                             .foregroundStyle(DS.Color.textTertiary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -438,13 +472,13 @@ private struct DesktopUsageCard: View {
     var body: some View {
         StatCard {
             HStack {
-                CardHeader(title: "Desktop usage")
+                CardHeader(title: L.t("Desktop usage", "الاستخدام حسب التطبيق"))
                 Spacer()
-                Text("\(usage.count) apps").font(DS.Font.meta).foregroundStyle(DS.Color.textTertiary)
+                Text(L.t("\(usage.count) apps", "\(usage.count) تطبيقات")).font(DS.Font.meta).foregroundStyle(DS.Color.textTertiary)
             }
 
             if usage.isEmpty {
-                Text("Dictate into a few different apps to see this fill in.")
+                Text(L.t("Dictate into a few different apps to see this fill in.", "أملِ داخل عدة تطبيقات مختلفة لتظهر الإحصائيات هنا."))
                     .font(DS.Font.label)
                     .foregroundStyle(DS.Color.textSecondary)
             } else {
@@ -458,7 +492,8 @@ private struct DesktopUsageCard: View {
     }
 
     private func row(_ app: AppUsage) -> some View {
-        VStack(spacing: DS.Space.tight) {
+        let countText = app.runCount.formatted(.number.locale(Locale(identifier: "en_US")))
+        return VStack(spacing: DS.Space.tight) {
             HStack(spacing: DS.Space.snug) {
                 AppIcon(bundleID: app.bundleID).frame(width: 16, height: 16)
                 Text(app.name)
@@ -466,7 +501,7 @@ private struct DesktopUsageCard: View {
                     .foregroundStyle(DS.Color.textPrimary)
                     .lineLimit(1)
                 Spacer()
-                Text("\(app.runCount) · \(Int((app.fraction * 100).rounded()))%")
+                Text("\(countText) · \(Int((app.fraction * 100).rounded()))%")
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.textTertiary)
             }
@@ -539,11 +574,14 @@ private struct CorrectionAccuracyCard: View {
 
     var body: some View {
         StatCard {
-            CardHeader(title: "Correction accuracy")
+            CardHeader(title: L.t("Correction accuracy", "دقة التصحيح"))
             Text(String(format: "%.1f%%", 100 - stats.correctionRatePercent))
                 .font(DS.Font.heavy(34))
                 .foregroundStyle(DS.Color.primary)
-            Text("\(stats.wordsCorrected.formatted()) of \(stats.totalWords.formatted()) words auto-corrected")
+            Text(L.t(
+                "\(stats.formatInt(stats.wordsCorrected)) of \(stats.formatInt(stats.totalWords)) words auto-corrected",
+                "\(stats.formatInt(stats.wordsCorrected)) من \(stats.formatInt(stats.totalWords)) كلمة تم تصحيحها تلقائياً"
+            ))
                 .font(DS.Font.meta)
                 .foregroundStyle(DS.Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -556,8 +594,8 @@ private struct DictionaryFixesCard: View {
 
     var body: some View {
         StatCard {
-            CardHeader(title: "Correction rules fired")
-            Text("\(stats.dictionaryFixes)")
+            CardHeader(title: L.t("Correction rules fired", "قواعد التصحيح المُطبّقة"))
+            Text("\(stats.formatInt(stats.dictionaryFixes))")
                 .font(DS.Font.heavy(34))
                 .foregroundStyle(DS.Color.textPrimary)
         }
@@ -569,7 +607,7 @@ private struct BusiestWeekdayCard: View {
 
     var body: some View {
         StatCard {
-            CardHeader(title: "Busiest day of week")
+            CardHeader(title: L.t("Busiest day of week", "أكثر أيام الأسبوع نشاطاً"))
 
             VStack(spacing: DS.Space.snug) {
                 ForEach(stats.busiestWeekdays) { day in
@@ -577,7 +615,7 @@ private struct BusiestWeekdayCard: View {
                         Text(day.label)
                             .font(DS.Font.meta)
                             .foregroundStyle(DS.Color.textTertiary)
-                            .frame(width: 30, alignment: .leading)
+                            .frame(width: stats.language.isArabic ? 48 : 30, alignment: .leading)
                         DynamicBar(
                             fraction: day.fraction,
                             tint: day.fraction >= 0.999 ? DS.Color.accent : DS.Color.primary
@@ -602,7 +640,7 @@ private struct StreakCard: View {
 
     private let cell: CGFloat = 16
     private let spacing: CGFloat = 4
-    private let gutter: CGFloat = 38
+    private var gutter: CGFloat { stats.language.isArabic ? 44 : 38 }
 
     /// However many weeks fit at a fixed, GitHub-style cell size — filling the card by
     /// showing more history rather than blowing up individual squares.
@@ -616,9 +654,9 @@ private struct StreakCard: View {
         let streak = stats.streak(page: page, weeksSpanned: weeksSpanned)
         StatCard {
             HStack {
-                CardHeader(title: "\(streak.current) day streak")
+                CardHeader(title: L.t("\(streak.current) day streak", "سلسلة \(streak.current) أيام"))
                 Spacer()
-                Text("Longest: \(streak.longest) days")
+                Text(L.t("Longest: \(streak.longest) days", "الأطول: \(streak.longest) أيام"))
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.textTertiary)
             }
@@ -632,7 +670,14 @@ private struct StreakCard: View {
                 // drew. This sizer sits behind it purely to report the true slot width.
                 ZStack(alignment: .topLeading) {
                     Color.clear
-                    StreakGrid(streak: streak, weeksSpanned: weeksSpanned, cell: cell, spacing: spacing, gutter: gutter)
+                    StreakGrid(
+                        streak: streak,
+                        weeksSpanned: weeksSpanned,
+                        cell: cell,
+                        spacing: spacing,
+                        gutter: gutter,
+                        isArabic: stats.language.isArabic
+                    )
                 }
                 .frame(maxWidth: .infinity)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
@@ -642,20 +687,20 @@ private struct StreakCard: View {
 
             HStack {
                 HStack(spacing: DS.Space.tight) {
-                    Text("More").font(DS.Font.meta).foregroundStyle(DS.Color.textTertiary)
+                    Text(L.t("More", "أكثر")).font(DS.Font.meta).foregroundStyle(DS.Color.textTertiary)
                     ForEach(Array(StreakGrid.scale.reversed().enumerated()), id: \.offset) { _, shade in
                         RoundedRectangle(cornerRadius: 3)
                             .fill(shade)
                             .frame(width: 12, height: 12)
                     }
-                    Text("Less").font(DS.Font.meta).foregroundStyle(DS.Color.textTertiary)
+                    Text(L.t("Less", "أقل")).font(DS.Font.meta).foregroundStyle(DS.Color.textTertiary)
                 }
                 Spacer()
                 HStack(spacing: DS.Space.tight) {
                     RoundedRectangle(cornerRadius: 2)
                         .strokeBorder(DS.Color.accent, lineWidth: 1.5)
                         .frame(width: 12, height: 12)
-                    Text("Current streak").font(DS.Font.meta).foregroundStyle(DS.Color.textTertiary)
+                    Text(L.t("Current streak", "السلسلة الحالية")).font(DS.Font.meta).foregroundStyle(DS.Color.textTertiary)
                 }
             }
         }
@@ -671,6 +716,7 @@ private struct PageButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemName)
+                .flipsForRightToLeftLayoutDirection(true)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(enabled ? DS.Color.textSecondary : DS.Color.textTertiary.opacity(0.4))
         }
@@ -689,6 +735,7 @@ private struct StreakGrid: View {
     let cell: CGFloat
     let spacing: CGFloat
     let gutter: CGFloat
+    let isArabic: Bool
 
     private var maxCount: Int {
         max(streak.columns.flatMap { $0 }.compactMap { $0?.count }.max() ?? 1, 1)
@@ -696,9 +743,7 @@ private struct StreakGrid: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.tight) {
-            // Month labels, offset past the weekday gutter and positioned per column —
-            // an HStack of fixed-width slots would clip "Sep" etc., so each label is
-            // placed by absolute offset instead.
+            // Month labels placed with leading padding so they track columns in both LTR and RTL.
             ZStack(alignment: .topLeading) {
                 Color.clear.frame(height: 14)
                 ForEach(streak.monthLabels) { label in
@@ -706,7 +751,7 @@ private struct StreakGrid: View {
                         .font(DS.Font.meta)
                         .foregroundStyle(DS.Color.textTertiary)
                         .fixedSize()
-                        .offset(x: gutter + CGFloat(label.columnIndex) * (cell + spacing))
+                        .padding(.leading, gutter + CGFloat(label.columnIndex) * (cell + spacing))
                 }
             }
 
@@ -735,7 +780,10 @@ private struct StreakGrid: View {
     }
 
     private func weekdayLabel(_ row: Int) -> String {
-        ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][row]
+        if isArabic {
+            return ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"][row]
+        }
+        return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][row]
     }
 
     private func dayCell(_ day: StreakDay?) -> some View {

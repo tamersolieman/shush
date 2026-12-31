@@ -41,33 +41,46 @@ struct FitNoticeView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.snug) {
-            Text(notice.changes.map { "\($0.heard) → \($0.write)" }.joined(separator: "   "))
-                .font(DS.Font.label)
-                .foregroundStyle(DS.Color.textPrimary)
-                .lineLimit(1)
+            HStack(spacing: DS.Space.base) {
+                ForEach(Array(notice.changes.enumerated()), id: \.offset) { _, change in
+                    HStack(spacing: DS.Space.tight) {
+                        Text(change.heard)
+                            .font(DS.Font.label)
+                            .foregroundStyle(DS.Color.textPrimary)
+                        Image(systemName: L.isArabic ? "arrow.left" : "arrow.right")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(DS.Color.textTertiary)
+                        Text(change.write)
+                            .font(DS.Font.label)
+                            .foregroundStyle(DS.Color.textPrimary)
+                    }
+                }
+            }
+            .lineLimit(1)
 
-            Text(copied ? "Original copied. Paste it over the text." : "Changed because it fits the sentence.")
+            Text(copied
+                 ? L.t("Original copied. Paste it over the text.", "تم نسخ النص الأصلي. الصقه فوق النص.")
+                 : L.t("Changed because it fits the sentence.", "تم التغيير لأنه يناسب السياق."))
                 .font(DS.Font.meta)
                 .foregroundStyle(DS.Color.textTertiary)
 
             HStack(spacing: DS.Space.snug) {
                 Spacer()
                 if !copied {
-                    Button("Keep original") {
+                    Button(L.t("Keep original", "إبقاء الأصل")) {
                         if notice.keepOriginal() { onDismiss() } else { copied = true }
                     }
                     .buttonStyle(.shushLink)
                     .padding(.trailing, DS.Space.base)
                 }
-                Button("OK", action: onDismiss)
+                Button(L.t("OK", "حسناً"), action: onDismiss)
                     .buttonStyle(ShushButtonStyle(kind: .primary, height: 30))
             }
         }
         .padding(DS.Space.roomy)
         .frame(width: 360, alignment: .leading)
         .card()
-        .shushText()
-        .preferredColorScheme(Settings.shared.appearance.colorScheme)
+        .shushEnvironment()
         .onHover(perform: onHoverChange)
     }
 }
