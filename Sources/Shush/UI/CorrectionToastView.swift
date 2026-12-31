@@ -20,7 +20,7 @@ struct CorrectionToastView: View {
                     .font(DS.Font.body)
                     .foregroundStyle(DS.Color.textSecondary)
                     .strikethrough()
-                Image(systemName: "arrow.right")
+                Image(systemName: L.isArabic ? "arrow.left" : "arrow.right")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(DS.Color.textTertiary)
                 Text(correction.write)
@@ -29,7 +29,7 @@ struct CorrectionToastView: View {
             }
             .lineLimit(1)
 
-            Text("Save this as a dictionary correction?")
+            Text(L.t("Save this as a dictionary correction?", "هل تريد حفظ هذا كتصحيح في القاموس؟"))
                 .font(DS.Font.meta)
                 .foregroundStyle(DS.Color.textTertiary)
 
@@ -49,18 +49,17 @@ struct CorrectionToastView: View {
 
             HStack(spacing: DS.Space.snug) {
                 Spacer()
-                Button("Dismiss", action: onDismiss)
+                Button(L.t("Dismiss", "تجاهل"), action: onDismiss)
                     .buttonStyle(.shushLink)
                     .padding(.trailing, DS.Space.base)
-                Button(warnings.isEmpty ? "Save" : "Save Anyway", action: onSave)
+                Button(warnings.isEmpty ? L.t("Save", "حفظ") : L.t("Save Anyway", "حفظ على أي حال"), action: onSave)
                     .buttonStyle(ShushButtonStyle(kind: .primary, height: 30))
             }
         }
         .padding(DS.Space.roomy)
         .frame(width: 360, alignment: .leading)
         .card()
-        .shushText()
-        .preferredColorScheme(Settings.shared.appearance.colorScheme)
+        .shushEnvironment()
         .onHover(perform: onHoverChange)
     }
 }

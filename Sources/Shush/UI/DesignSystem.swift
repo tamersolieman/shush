@@ -181,6 +181,16 @@ extension View {
     func shushText() -> some View {
         font(DS.Font.body).foregroundStyle(DS.Color.textPrimary)
     }
+
+    /// Applies typography, theme, interface direction and locale at the root of every window,
+    /// sheet and floating panel so switching theme or language updates every surface at once.
+    @MainActor
+    func shushEnvironment(_ settings: Settings = .shared) -> some View {
+        shushText()
+            .preferredColorScheme(settings.appearance.colorScheme)
+            .environment(\.layoutDirection, settings.appLanguage.layoutDirection)
+            .environment(\.locale, settings.appLanguage.locale)
+    }
 }
 
 /// The buttons of the design: filled blue, outlined, and bare blue text.

@@ -16,23 +16,30 @@ struct MainWindow: View {
     @State private var sidebarVisible = true
 
     /// The pages are chosen in the sidebar; the arguments let the screen tests start elsewhere.
-    init(controller: DictationController, section: Section = .dashboard, settingsSection: SettingsSection = .simple) {
+    init(
+        controller: DictationController,
+        section: Section = .dashboard,
+        settingsSection: SettingsSection = .simple,
+        sidebarVisible: Bool = true
+    ) {
         self.controller = controller
         _section = State(initialValue: section)
         _settingsSection = State(initialValue: settingsSection)
+        _sidebarVisible = State(initialValue: sidebarVisible)
     }
 
     enum Section: String, CaseIterable, Identifiable {
         case dashboard, transcripts, dictionary, snippets, settings
 
         var id: String { rawValue }
+        @MainActor
         var title: String {
             switch self {
-            case .dashboard: "Dashboard"
-            case .transcripts: "Transcripts"
-            case .dictionary: "Dictionary"
-            case .snippets: "Snippets"
-            case .settings: "Settings"
+            case .dashboard: L.t("Dashboard", "لوحة المعلومات")
+            case .transcripts: L.t("Transcripts", "النصوص")
+            case .dictionary: L.t("Dictionary", "القاموس")
+            case .snippets: L.t("Snippets", "المقتطفات")
+            case .settings: L.t("Settings", "الإعدادات")
             }
         }
         var icon: String {
@@ -48,7 +55,12 @@ struct MainWindow: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Sidebar(section: $section, settingsSection: $settingsSection, isCollapsed: !sidebarVisible)
+            Sidebar(
+                section: $section,
+                settingsSection: $settingsSection,
+                sidebarVisible: $sidebarVisible,
+                settings: settings
+            )
             ContentArea(
                 controller: controller, section: section, settingsSection: settingsSection,
                 openDictionary: { section = .dictionary }
@@ -59,23 +71,11 @@ struct MainWindow: View {
         // fixed-ish right column needs more room, especially with the sidebar expanded.
         .frame(minWidth: 1100, minHeight: 640)
         .background(DS.Color.background)
-        .shushText()
-        .preferredColorScheme(settings.appearance.colorScheme)
+        .shushEnvironment(settings)
         .onChange(of: router.showDictionary, initial: true) { _, show in
             guard show else { return }
             section = .dictionary
             router.showDictionary = false
-        }
-        .toolbar {
-            ToolbarItem(placement: .navigation) {
-                Button {
-                    sidebarVisible.toggle()
-                } label: {
-                    Image(systemName: "sidebar.leading")
-                }
-                .keyboardShortcut("s", modifiers: [.command, .control])
-                .help(sidebarVisible ? "Collapse Sidebar" : "Expand Sidebar")
-            }
         }
     }
 }
@@ -87,25 +87,16 @@ private struct Sidebar: View {
     @Binding var settingsSection: SettingsSection
     /// Collapsed keeps every nav item as an icon-only rail instead of hiding the sidebar
     /// outright — same idea as Xcode/Mail's collapsed sidebar.
-    let isCollapsed: Bool
+    @Binding var sidebarVisible: Bool
+    @Bindable var settings: Settings
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isCollapsed: Bool { !sidebarVisible }
+    private var isDark: Bool { settings.appearance.isDark(given: colorScheme) }
 
     var body: some View {
         VStack(alignment: isCollapsed ? .center : .leading, spacing: DS.Space.section) {
-            HStack(spacing: DS.Space.snug) {
-                BrandTile(size: 36)
-                if !isCollapsed {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("Shush")
-                            .font(DS.Font.logo)
-                            .foregroundStyle(DS.Color.textPrimary)
-                        // Tajawal's damma stands above the line and would be cut off; the invisible
-                        // larger space makes the line tall enough for it.
-                        Text("\(Text(verbatim: "\u{200B}").font(DS.Font.bold(20)))شُوش")
-                            .font(DS.Font.bold(13))
-                            .foregroundStyle(DS.Color.accent)
-                    }
-                }
-            }
+            header
 
             VStack(alignment: isCollapsed ? .center : .leading, spacing: DS.Space.tight) {
                 ForEach(MainWindow.Section.allCases.filter { $0 != .settings }) { candidate in
@@ -123,15 +114,149 @@ private struct Sidebar: View {
 
             Spacer()
 
-            Signature(isCollapsed: isCollapsed)
+            VStack(alignment: isCollapsed ? .center : .leading, spacing: DS.Space.base) {
+                utilityIcons
+                Signature(isCollapsed: isCollapsed)
+            }
         }
         .padding(isCollapsed ? DS.Space.base : DS.Space.base + DS.Space.tight)
-        .frame(width: isCollapsed ? 64 : 230)
+        .frame(width: isCollapsed ? 68 : 232)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(DS.Color.sidebarBackground)
         .overlay(alignment: .trailing) {
             Rectangle().fill(DS.Color.border).frame(width: DS.Border.hairline)
         }
+    }
+
+    @ViewBuilder
+    private var header: some View {
+        if isCollapsed {
+            VStack(spacing: 10) {
+                BrandTile(size: 36)
+                collapseButton
+            }
+        } else {
+            HStack(spacing: DS.Space.snug) {
+                BrandTile(size: 36)
+                brandLabels
+                Spacer(minLength: 0)
+                collapseButton
+            }
+        }
+    }
+
+    private var brandLabels: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if settings.appLanguage.isArabic {
+                // Tajawal's damma stands above the line and would be cut off; the invisible
+                // larger space makes the line tall enough for it.
+                Text("\(Text(verbatim: "\u{200B}").font(DS.Font.heavy(24)))شُوش")
+                    .font(DS.Font.logo)
+                    .foregroundStyle(DS.Color.textPrimary)
+                Text("Shush")
+                    .font(DS.Font.bold(12))
+                    .foregroundStyle(DS.Color.accent)
+            } else {
+                Text("Shush")
+                    .font(DS.Font.logo)
+                    .foregroundStyle(DS.Color.textPrimary)
+                Text("\(Text(verbatim: "\u{200B}").font(DS.Font.bold(20)))شُوش")
+                    .font(DS.Font.bold(13))
+                    .foregroundStyle(DS.Color.accent)
+            }
+        }
+    }
+
+    private var collapseButton: some View {
+        SidebarIconButton(
+            isSquare: true,
+            help: isCollapsed
+                ? L.t("Expand Sidebar", "توسيع القائمة")
+                : L.t("Collapse Sidebar", "طيّ القائمة")
+        ) {
+            sidebarVisible.toggle()
+        } label: {
+            Image(systemName: "sidebar.leading")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(DS.Color.textSecondary)
+        }
+        .keyboardShortcut("s", modifiers: [.command, .control])
+    }
+
+    @ViewBuilder
+    private var utilityIcons: some View {
+        if isCollapsed {
+            VStack(spacing: DS.Space.snug) {
+                themeButton
+                languageButton(compact: true)
+            }
+        } else {
+            HStack(spacing: DS.Space.snug) {
+                languageButton(compact: false)
+                Spacer(minLength: 0)
+                themeButton
+            }
+        }
+    }
+
+    private var themeButton: some View {
+        SidebarIconButton(
+            isSquare: true,
+            help: isDark
+                ? L.t("Switch to Light Theme", "التبديل إلى الوضع الفاتح")
+                : L.t("Switch to Dark Theme", "التبديل إلى الوضع الداكن")
+        ) {
+            settings.toggleLightDark(currentScheme: colorScheme)
+        } label: {
+            Image(systemName: isDark ? "sun.max" : "moon")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(isDark ? DS.Color.accent : DS.Color.textSecondary)
+        }
+    }
+
+    private func languageButton(compact: Bool) -> some View {
+        SidebarIconButton(
+            isSquare: compact,
+            help: settings.appLanguage.isArabic
+                ? "Switch to English"
+                : "التبديل إلى العربية"
+        ) {
+            settings.appLanguage = settings.appLanguage.toggled
+        } label: {
+            HStack(spacing: 5) {
+                if !compact {
+                    Image(systemName: "globe")
+                        .font(.system(size: 12, weight: .medium))
+                }
+                Text(settings.appLanguage.switchButtonTitle)
+                    .font(DS.Font.bold(12))
+            }
+            .foregroundStyle(DS.Color.textSecondary)
+        }
+    }
+}
+
+private struct SidebarIconButton<Label: View>: View {
+    let isSquare: Bool
+    let help: String
+    let action: () -> Void
+    @ViewBuilder var label: Label
+
+    var body: some View {
+        Button(action: action) {
+            label
+                .padding(.horizontal, isSquare ? 0 : DS.Space.snug)
+                .frame(minWidth: 32, minHeight: 32)
+                .frame(width: isSquare ? 32 : nil, height: 32)
+                .background(DS.Color.raised, in: .rect(cornerRadius: 9))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 9)
+                        .strokeBorder(DS.Color.border, lineWidth: DS.Border.hairline)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
     }
 }
 
@@ -147,7 +272,7 @@ private struct Signature: View {
                     Image(nsImage: image).resizable().scaledToFit().frame(width: 20, height: 26)
                 }
                 if !isCollapsed {
-                    Text("by Tamer Solieman")
+                    Text(L.t("by Tamer Solieman", "بواسطة تامر سليمان"))
                         .font(DS.Font.meta)
                         .foregroundStyle(DS.Color.textTertiary)
                 }
@@ -180,7 +305,7 @@ private struct SettingsNavGroup: View {
                         .foregroundStyle(isGroupSelected ? DS.Color.primary : DS.Color.textSecondary)
                         .frame(width: 16)
                     if !isCollapsed {
-                        Text("Settings")
+                        Text(L.t("Settings", "الإعدادات"))
                             .font(isGroupSelected ? DS.Font.navSelected : DS.Font.navLabel)
                             .foregroundStyle(isGroupSelected ? DS.Color.primary : DS.Color.textSecondary)
                         Spacer(minLength: 0)
@@ -194,7 +319,7 @@ private struct SettingsNavGroup: View {
                 .background(isGroupSelected && isCollapsed ? DS.Color.raised : .clear, in: .rect(cornerRadius: DS.Radius.control))
             }
             .buttonStyle(.plain)
-            .help("Settings")
+            .help(L.t("Settings", "الإعدادات"))
 
             if isExpanded, !isCollapsed {
                 VStack(alignment: .leading, spacing: DS.Space.tight) {
@@ -216,7 +341,7 @@ private struct SettingsNavGroup: View {
                                 .font(.system(size: 12, weight: .medium))
                                 .foregroundStyle(DS.Color.textSecondary)
                                 .frame(width: 14)
-                            Text("Advanced")
+                            Text(L.t("Advanced", "متقدم"))
                                 .font(DS.Font.navLabel)
                                 .foregroundStyle(DS.Color.textSecondary)
                             Spacer(minLength: 0)
@@ -255,10 +380,9 @@ private struct NavChevron: View {
     let isExpanded: Bool
 
     var body: some View {
-        Image(systemName: "chevron.right")
+        Image(systemName: isExpanded ? "chevron.down" : (L.isArabic ? "chevron.left" : "chevron.right"))
             .font(.system(size: 10, weight: .semibold))
             .foregroundStyle(DS.Color.textSecondary)
-            .rotationEffect(.degrees(isExpanded ? 90 : 0))
     }
 }
 
@@ -381,12 +505,15 @@ struct UpdateNotice: View {
 
     var body: some View {
         HStack(spacing: DS.Space.roomy) {
-            Text("New version available: Shush \(version). Download it, quit Shush, then drag the new one into Applications.")
+            Text(L.t(
+                "New version available: Shush \(version). Download it, quit Shush, then drag the new one into Applications.",
+                "يتوفر إصدار جديد: شُوش \(version). قم بتنزيله، وأغلق شُوش، ثم اسحب النسخة الجديدة إلى التطبيقات."
+            ))
                 .font(DS.Font.body)
                 .foregroundStyle(DS.Color.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Button("Download", action: download)
+            Button(L.t("Download", "تنزيل"), action: download)
                 .buttonStyle(.shushPrimary)
         }
         .padding(DS.Space.roomy)
@@ -427,7 +554,7 @@ private struct RecordControl: View {
                     Circle()
                         .fill(DS.Color.textOnAccent)
                         .frame(width: 7, height: 7)
-                    Text(isRecording ? "Stop" : "Record")
+                    Text(isRecording ? L.t("Stop", "إيقاف") : L.t("Record", "تسجيل"))
                         .font(DS.Font.button)
                         .foregroundStyle(DS.Color.textOnAccent)
                 }
@@ -472,12 +599,14 @@ private struct TranscriptionsPage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SearchBar(text: $query, placeholder: "Search transcripts")
+            SearchBar(text: $query, placeholder: L.t("Search transcripts", "ابحث في النصوص"))
 
             if runs.isEmpty {
                 EmptyPage(
-                    title: store.runs.isEmpty ? "No transcripts yet" : "No matches",
-                    detail: store.runs.isEmpty ? "Hit Record to start dictating." : "Try a different search."
+                    title: store.runs.isEmpty ? L.t("No transcripts yet", "لا توجد نصوص بعد") : L.t("No matches", "لا توجد نتائج"),
+                    detail: store.runs.isEmpty
+                        ? L.t("Hit Record to start dictating.", "اضغط على تسجيل لبدء الإملاء.")
+                        : L.t("Try a different search.", "جرّب كلمة بحث أخرى.")
                 )
             } else {
                 ScrollView {
@@ -515,15 +644,15 @@ private struct TranscriptCard: View {
                 .readingDirection(of: run.text)
 
             HStack(spacing: DS.Space.roomy) {
-                Text("\(run.engine) · \(run.date.formatted(date: .omitted, time: .shortened))")
+                Text("\(localizedEngine(run.engine)) · \(run.date.formatted(date: .omitted, time: .shortened))")
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.textTertiary)
                 Spacer()
-                Button("Check grammar") { isChecking = true }
+                Button(L.t("Check grammar", "تدقيق نحوي")) { isChecking = true }
                     .buttonStyle(.shushLink)
-                Button("Fix a word") { isFixing = true }
+                Button(L.t("Fix a word", "تصحيح كلمة")) { isFixing = true }
                     .buttonStyle(.shushLink)
-                Button(didCopy ? "Copied" : "Copy") {
+                Button(didCopy ? L.t("Copied", "تم النسخ") : L.t("Copy", "نسخ")) {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(run.text, forType: .string)
                     didCopy = true
@@ -541,7 +670,7 @@ private struct TranscriptCard: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("Delete")
+                .help(L.t("Delete", "حذف"))
             }
         }
         .padding(DS.Space.wide)
@@ -552,6 +681,17 @@ private struct TranscriptCard: View {
         }
         .sheet(isPresented: $isChecking) {
             GrammarSheet(run: run)
+        }
+    }
+
+    private func localizedEngine(_ raw: String) -> String {
+        guard L.isArabic else { return raw }
+        switch raw {
+        case "Apple (streaming)": return "Apple (مباشر)"
+        case "Apple (hears your dictionary)": return "Apple (القاموس)"
+        case "TinyASR (Arabic)": return "TinyASR (عربي)"
+        case "Cohere Transcribe (batch)": return "Cohere (دُفعة واحدة)"
+        default: return raw
         }
     }
 }
@@ -569,10 +709,19 @@ struct SearchBar: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 12))
                 .foregroundStyle(DS.Color.textSecondary)
-            TextField(placeholder, text: $text)
-                .textFieldStyle(.plain)
-                .font(DS.Font.body)
-                .foregroundStyle(DS.Color.textPrimary)
+            ZStack(alignment: .leading) {
+                if text.isEmpty {
+                    Text(placeholder)
+                        .font(DS.Font.body)
+                        .foregroundStyle(DS.Color.textTertiary)
+                        .allowsHitTesting(false)
+                }
+                TextField("", text: $text)
+                    .textFieldStyle(.plain)
+                    .font(DS.Font.body)
+                    .foregroundStyle(DS.Color.textPrimary)
+                    .multilineTextAlignment(.leading)
+            }
         }
         .padding(.horizontal, DS.Space.roomy)
         .frame(height: 42)

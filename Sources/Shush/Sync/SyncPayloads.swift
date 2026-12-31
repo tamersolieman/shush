@@ -39,6 +39,8 @@ struct SettingsSnapshot: Codable {
     var autoDeleteInterval: String
     /// Kept for backwards compatibility with <= 0.11.1 clients that decode it as a required Bool.
     var showWhatsNew: Bool? = false
+    /// Optional so older clients without UI language support still decode cleanly.
+    var appLanguage: String? = nil
 }
 
 struct SettingsPayload: Codable {

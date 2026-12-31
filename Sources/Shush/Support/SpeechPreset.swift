@@ -33,6 +33,20 @@ enum SpeechPreset: String, CaseIterable, Sendable {
             if checkWhenItFits != other.checkWhenItFits { names.append("Check words in context") }
             return names
         }
+
+        @MainActor
+        func localizedDifferences(from other: Values) -> [String] {
+            var names: [String] = []
+            if engine != other.engine { names.append(L.t("Speech engine", "محرك الكلام")) }
+            if cleanupEnabled != other.cleanupEnabled || smartCleanup != other.smartCleanup {
+                names.append(L.t("Cleanup", "التنقيح"))
+            }
+            if polishWriting != other.polishWriting { names.append(L.t("Polish writing", "تحسين الصياغة")) }
+            if removeFillerWords != other.removeFillerWords { names.append(L.t("Remove filler words", "إزالة كلمات التردد")) }
+            if vadEnabled != other.vadEnabled { names.append(L.t("Skip silence", "تخطي الصمت")) }
+            if checkWhenItFits != other.checkWhenItFits { names.append(L.t("Check words in context", "فحص الكلمات في السياق")) }
+            return names
+        }
     }
 
     var values: Values {
@@ -55,10 +69,26 @@ enum SpeechPreset: String, CaseIterable, Sendable {
         }
     }
 
+    @MainActor
+    var localizedTitle: String {
+        switch self {
+        case .fast: L.t("Fast", "سريع")
+        case .accurate: L.t("Accurate", "دقيق")
+        }
+    }
+
     var summary: String {
         switch self {
         case .fast: "Your words, tidied by fixed rules."
         case .accurate: "Listens for your dictionary words."
+        }
+    }
+
+    @MainActor
+    var localizedSummary: String {
+        switch self {
+        case .fast: L.t("Your words, tidied by fixed rules.", "كلماتك مُرتّبة وفق قواعد ثابتة وسريعة.")
+        case .accurate: L.t("Listens for your dictionary words.", "ينتبه لكلمات القاموس الخاص بك بدقة أعلى.")
         }
     }
 

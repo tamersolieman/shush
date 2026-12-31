@@ -16,7 +16,7 @@ struct HUDView: View {
             toggleLanguage: { controller.toggleLanguage() },
             cancel: { controller.cancelCurrentRecording() }
         )
-        .preferredColorScheme(settings.appearance.colorScheme)
+        .shushEnvironment(settings)
     }
 }
 
@@ -139,7 +139,9 @@ struct HUDPill: View {
     }
 
     private var listening: String {
-        if let download { return "Downloading Arabic… \(download)%" }
+        if let download {
+            return L.t("Downloading Arabic… \(download)%", "جارٍ تنزيل النموذج العربي… \(download)%")
+        }
         return isArabic ? "أستمع إليك…" : "Listening…"
     }
 }
@@ -160,7 +162,10 @@ private struct LanguageChip: View {
                 .background(isArabic ? DS.Color.primary : DS.Color.raised, in: .capsule)
         }
         .buttonStyle(.plain)
-        .help("Switch between English and Arabic (Space while holding the dictation key)")
+        .help(L.t(
+            "Switch between English and Arabic (Space while holding the dictation key)",
+            "التبديل بين العربية والإنجليزية (اضغط Space أثناء الضغط على مفتاح الإملاء)"
+        ))
     }
 
     private var title: String {
@@ -185,7 +190,7 @@ private struct CloseButton: View {
                 .background(DS.Color.raised, in: .circle)
         }
         .buttonStyle(.plain)
-        .help("Cancel recording")
+        .help(L.t("Cancel recording", "إلغاء التسجيل"))
     }
 }
 

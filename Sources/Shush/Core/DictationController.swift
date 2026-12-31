@@ -424,7 +424,10 @@ final class DictationController {
         guard downloadTask == nil else { return }
         arabicDownload = 0
         downloadTask = Task { @MainActor in
-            var notice = "Arabic is ready. Tap Space while holding your key to switch."
+            var notice = L.t(
+                "Arabic is ready. Tap Space while holding your key to switch.",
+                "العربية جاهزة. اضغط Space أثناء الاستمرار على المفتاح للتبديل."
+            )
             do {
                 try await ArabicModel.install { fraction in
                     Task { @MainActor in
@@ -434,7 +437,10 @@ final class DictationController {
                 }
             } catch {
                 Log.speech.error("Arabic model download failed: \(error.localizedDescription, privacy: .public)")
-                notice = "Couldn’t get the Arabic model. Check your connection and try again."
+                notice = L.t(
+                    "Couldn’t get the Arabic model. Check your connection and try again.",
+                    "تعذّر تنزيل النموذج العربي. تحقق من الاتصال وحاول مجدداً."
+                )
             }
             guard !Task.isCancelled else { return }
             downloadTask = nil

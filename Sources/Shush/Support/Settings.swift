@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 import ServiceManagement
@@ -18,6 +19,15 @@ enum AppearanceMode: String, CaseIterable, Sendable {
         }
     }
 
+    @MainActor
+    var localizedName: String {
+        switch self {
+        case .system: L.t("System", "تلقائي")
+        case .light: L.t("Light", "فاتح")
+        case .dark: L.t("Dark", "داكن")
+        }
+    }
+
     /// `nil` lets SwiftUI fall through to the system setting — `.preferredColorScheme` only
     /// forces an override for `.light`/`.dark`.
     var colorScheme: ColorScheme? {
@@ -25,6 +35,23 @@ enum AppearanceMode: String, CaseIterable, Sendable {
         case .system: nil
         case .light: .light
         case .dark: .dark
+        }
+    }
+
+    /// AppKit appearance so window titlebars, menus and sheets match SwiftUI immediately.
+    var nsAppearance: NSAppearance? {
+        switch self {
+        case .system: nil
+        case .light: NSAppearance(named: .aqua)
+        case .dark: NSAppearance(named: .darkAqua)
+        }
+    }
+
+    func isDark(given systemScheme: ColorScheme) -> Bool {
+        switch self {
+        case .system: systemScheme == .dark
+        case .light: false
+        case .dark: true
         }
     }
 }
@@ -44,6 +71,17 @@ enum AutoDeleteInterval: String, CaseIterable, Sendable {
         case .threeDays: "After 3 days"
         case .sevenDays: "After 7 days"
         case .thirtyDays: "After 30 days"
+        }
+    }
+
+    @MainActor
+    var localizedName: String {
+        switch self {
+        case .never: L.t("Never", "أبداً")
+        case .oneDay: L.t("After 1 day", "بعد يوم واحد")
+        case .threeDays: L.t("After 3 days", "بعد 3 أيام")
+        case .sevenDays: L.t("After 7 days", "بعد 7 أيام")
+        case .thirtyDays: L.t("After 30 days", "بعد 30 يوماً")
         }
     }
 
@@ -72,6 +110,15 @@ enum SpeechEngineChoice: String, CaseIterable, Sendable {
         case .apple: "Apple (streaming)"
         case .appleDictionary: "Apple (hears your dictionary)"
         case .cohere: "Cohere Transcribe (batch)"
+        }
+    }
+
+    @MainActor
+    var localizedName: String {
+        switch self {
+        case .apple: L.t("Apple (streaming)", "Apple (مباشر)")
+        case .appleDictionary: L.t("Apple (hears your dictionary)", "Apple (يدعم القاموس)")
+        case .cohere: L.t("Cohere Transcribe (batch)", "Cohere Transcribe (دُفعة واحدة)")
         }
     }
 
@@ -228,7 +275,28 @@ final class Settings {
     /// window's actual drawn appearance, so this is enough to make every token switch —
     /// nothing else needs to know about it.
     var appearance: AppearanceMode {
-        didSet { defaults.set(appearance.rawValue, forKey: Keys.appearance); markDirtyForSync() }
+        didSet {
+            defaults.set(appearance.rawValue, forKey: Keys.appearance)
+            applyAppAppearance()
+            markDirtyForSync()
+        }
+    }
+
+    /// The interface language (English or Arabic). Switched live from the sidebar or Settings.
+    var appLanguage: AppLanguage {
+        didSet {
+            defaults.set(appLanguage.rawValue, forKey: Keys.appLanguage)
+            markDirtyForSync()
+        }
+    }
+
+    func toggleLightDark(currentScheme: ColorScheme) {
+        appearance = appearance.isDark(given: currentScheme) ? .light : .dark
+    }
+
+    /// Keeps AppKit chrome (window titlebars, sheets, menus) aligned with SwiftUI.
+    func applyAppAppearance() {
+        NSApp?.appearance = appearance.nsAppearance
     }
 
     /// Oldest entries beyond this count are trimmed from `RunLog` whenever a new one is
@@ -313,6 +381,7 @@ final class Settings {
         static let microphoneDeviceID = "microphoneDeviceID"
         static let muteWhileRecording = "muteWhileRecording"
         static let appearance = "appearance"
+        static let appLanguage = "appLanguage"
         static let historyLimit = "historyLimit"
         static let autoDeleteInterval = "autoDeleteInterval"
         static let googleAccountEmail = "googleAccountEmail"
@@ -348,6 +417,7 @@ final class Settings {
         microphoneDeviceID = defaults.string(forKey: Keys.microphoneDeviceID)
         muteWhileRecording = defaults.object(forKey: Keys.muteWhileRecording) as? Bool ?? false
         appearance = AppearanceMode(rawValue: defaults.string(forKey: Keys.appearance) ?? "") ?? .system
+        appLanguage = AppLanguage(rawValue: defaults.string(forKey: Keys.appLanguage) ?? "") ?? .english
         let storedLimit = defaults.object(forKey: Keys.historyLimit) as? Int
         historyLimit = storedLimit ?? 10
         autoDeleteInterval = AutoDeleteInterval(
@@ -388,7 +458,8 @@ final class Settings {
             muteWhileRecording: muteWhileRecording,
             appearance: appearance.rawValue,
             historyLimit: historyLimit,
-            autoDeleteInterval: autoDeleteInterval.rawValue
+            autoDeleteInterval: autoDeleteInterval.rawValue,
+            appLanguage: appLanguage.rawValue
         )
     }
 
@@ -410,6 +481,9 @@ final class Settings {
         translateToEnglish = snapshot.translateToEnglish
         muteWhileRecording = snapshot.muteWhileRecording
         appearance = AppearanceMode(rawValue: snapshot.appearance) ?? appearance
+        if let syncedLanguage = snapshot.appLanguage, let parsed = AppLanguage(rawValue: syncedLanguage) {
+            appLanguage = parsed
+        }
         historyLimit = snapshot.historyLimit
         autoDeleteInterval = AutoDeleteInterval(rawValue: snapshot.autoDeleteInterval) ?? autoDeleteInterval
         settingsLastModified = updatedAt

@@ -105,7 +105,7 @@ final class RewritePanel: NSPanel {
 }
 
 struct RewriteView: View {
-    static let width: CGFloat = 320
+    static var width: CGFloat { L.isArabic ? 360 : 320 }
     static let maxHeight: CGFloat = 320
     private static let maxTextHeight: CGFloat = 220
 
@@ -136,7 +136,7 @@ struct RewriteView: View {
                                 .textRenderer(NewWordUnderline())
                                 .readingDirection(of: result)
                         } else {
-                            Text("Rewriting…").foregroundStyle(DS.Color.textTertiary)
+                            Text(L.t("Rewriting…", "جارٍ إعادة الصياغة…")).foregroundStyle(DS.Color.textTertiary)
                         }
                     }
                     .font(DS.Font.popupBody)
@@ -160,7 +160,7 @@ struct RewriteView: View {
 
             HStack(spacing: DS.Space.base) {
                 Spacer()
-                Button("Copy") {
+                Button(L.t("Copy", "نسخ")) {
                     guard let result else { return }
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(result, forType: .string)
@@ -173,14 +173,14 @@ struct RewriteView: View {
                 .opacity(result == nil ? 0.4 : 1)
                 .disabled(result == nil)
 
-                Button("Replace") {
+                Button(L.t("Replace", "استبدال")) {
                     guard let result else { return }
                     Task {
                         if await SelectionReplacer.replace(original, with: result, in: app) {
                             close()
                         } else {
                             // The new text stays on screen above the explanation.
-                            problem = "Could not replace it. Copy and paste instead."
+                            problem = L.t("Could not replace it. Copy and paste instead.", "تعذّر الاستبدال. انسخ النص والصقه يدوياً.")
                         }
                     }
                 }
@@ -192,15 +192,17 @@ struct RewriteView: View {
                 .background(DS.Color.primary, in: .capsule)
                 .opacity(result == nil || problem != nil ? 0.4 : 1)
                 .disabled(result == nil || problem != nil)
-                .help("New words are underlined. Replacing can lose bold, links or lists. ⌘Z brings the text back.")
+                .help(L.t(
+                    "New words are underlined. Replacing can lose bold, links or lists. ⌘Z brings the text back.",
+                    "الكلمات الجديدة تحتها خط. قد يفقد الاستبدال التنسيق أو الروابط. اضغط ⌘Z للتراجع."
+                ))
             }
         }
         .padding(.vertical, 10)
         .padding(.horizontal, DS.Space.base)
         .frame(width: Self.width)
         .card()
-        .shushText()
-        .preferredColorScheme(Settings.shared.appearance.colorScheme)
+        .shushEnvironment()
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { resized($0) }
         .frame(maxHeight: .infinity, alignment: .top)
@@ -213,7 +215,7 @@ struct RewriteView: View {
     private var tabs: some View {
         HStack(spacing: DS.Space.tight) {
             ForEach(Tone.allCases) { option in
-                Button(option == .fix ? "Fix" : option.rawValue) { run(option) }
+                Button(option.tabTitle) { run(option) }
                     .buttonStyle(.plain)
                     .font(DS.Font.popupTab)
                     .foregroundStyle(option == tone ? DS.Color.textOnAccent : DS.Color.textSecondary)
@@ -231,7 +233,7 @@ struct RewriteView: View {
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Close")
+            .accessibilityLabel(L.t("Close", "إغلاق"))
         }
     }
 

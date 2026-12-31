@@ -13,29 +13,44 @@ import Testing
 struct ScreenSnapshotTests {
     @Test("Every screen, light and dark")
     func pictures() async throws {
-        let (limit, appearance) = (Settings.shared.historyLimit, Settings.shared.appearance)
-        defer { (Settings.shared.historyLimit, Settings.shared.appearance) = (limit, appearance) }
+        let (limit, appearance, language) = (
+            Settings.shared.historyLimit, Settings.shared.appearance, Settings.shared.appLanguage
+        )
+        defer {
+            Settings.shared.historyLimit = limit
+            Settings.shared.appearance = appearance
+            Settings.shared.appLanguage = language
+        }
         try ScreenFixtures.seed()
         seedWords()
         let controller = DictationController()
 
-        for dark in [false, true] {
-            let mode = dark ? "dark" : "light"
-            let pages: [(String, MainWindow.Section, SettingsSection, CGFloat)] = [
-                ("dashboard", .dashboard, .simple, 860), ("transcripts", .transcripts, .simple, 720),
-                ("dictionary", .dictionary, .simple, 720), ("snippets", .snippets, .simple, 720),
-                ("settings-simple", .settings, .simple, 720), ("settings-general", .settings, .general, 900),
-                ("settings-dictation", .settings, .dictation, 940), ("settings-writing", .settings, .writing, 720),
-            ]
-            for (name, section, settings, height) in pages {
-                try await shoot(
-                    MainWindow(controller: controller, section: section, settingsSection: settings),
-                    size: NSSize(width: 1100, height: height), name: "\(name)-\(mode)", dark: dark)
+        for lang in AppLanguage.allCases {
+            Settings.shared.appLanguage = lang
+            let prefix = lang == .arabic ? "ar-" : ""
+            for dark in [false, true] {
+                let mode = dark ? "dark" : "light"
+                let pages: [(String, MainWindow.Section, SettingsSection, CGFloat)] = [
+                    ("dashboard", .dashboard, .simple, 860), ("transcripts", .transcripts, .simple, 720),
+                    ("dictionary", .dictionary, .simple, 720), ("snippets", .snippets, .simple, 720),
+                    ("settings-simple", .settings, .simple, 720), ("settings-general", .settings, .general, 900),
+                    ("settings-dictation", .settings, .dictation, 940), ("settings-writing", .settings, .writing, 720),
+                ]
+                for (name, section, settings, height) in pages {
+                    try await shoot(
+                        MainWindow(controller: controller, section: section, settingsSection: settings),
+                        size: NSSize(width: 1100, height: height), name: "\(prefix)\(name)-\(mode)", dark: dark)
+                }
+                if !dark {
+                    try await shoot(
+                        MainWindow(controller: controller, section: .dashboard, settingsSection: .simple, sidebarVisible: false),
+                        size: NSSize(width: 1100, height: 860), name: "\(prefix)dashboard-collapsed-\(mode)", dark: dark)
+                }
+                try await shoot(popups, size: NSSize(width: 960, height: 760), name: "\(prefix)popups-\(mode)", dark: dark)
+                try await shoot(rewrites, size: NSSize(width: 400, height: 760), name: "\(prefix)rewrite-\(mode)", dark: dark)
+                try await shoot(pills, size: NSSize(width: 940, height: 500), name: "\(prefix)pills-\(mode)", dark: dark)
+                try await shoot(dialogs, size: NSSize(width: 1640, height: 700), name: "\(prefix)dialogs-\(mode)", dark: dark)
             }
-            try await shoot(popups, size: NSSize(width: 960, height: 760), name: "popups-\(mode)", dark: dark)
-            try await shoot(rewrites, size: NSSize(width: 380, height: 760), name: "rewrite-\(mode)", dark: dark)
-            try await shoot(pills, size: NSSize(width: 940, height: 500), name: "pills-\(mode)", dark: dark)
-            try await shoot(dialogs, size: NSSize(width: 1640, height: 700), name: "dialogs-\(mode)", dark: dark)
         }
     }
 
@@ -76,6 +91,7 @@ struct ScreenSnapshotTests {
         .padding(30)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(DS.Color.background)
+        .shushEnvironment()
     }
 
     private var rewrites: some View {
@@ -88,6 +104,7 @@ struct ScreenSnapshotTests {
         .padding(30)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(DS.Color.background)
+        .shushEnvironment()
     }
 
     private func rewrite(_ result: String?, _ problem: String?) -> some View {
@@ -122,6 +139,7 @@ struct ScreenSnapshotTests {
         .padding(30)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(DS.Color.background)
+        .shushEnvironment()
     }
 
     private func pill(
@@ -147,6 +165,7 @@ struct ScreenSnapshotTests {
         .padding(30)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(DS.Color.background)
+        .shushEnvironment()
     }
 
     private func shoot(_ view: some View, size: NSSize, name: String, dark: Bool) async throws {
