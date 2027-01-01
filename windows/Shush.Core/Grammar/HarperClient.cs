@@ -20,7 +20,7 @@ public sealed record GrammarFix(int Start, int Length, string Text);
 
 /// <summary>
 /// Talks to the bundled <c>harper-ls</c> over its standard input and output (no network). Text is
-/// sent as unsaved <c>untitled:</c> documents, and every file Harper may write is pointed inside
+/// sent as unsaved <c>untitled:</c> documents, and every file Harper is told about is inside
 /// its own folder. Mirrors <c>HarperClient.swift</c>.
 /// </summary>
 public sealed class HarperClient : IDisposable
@@ -161,14 +161,16 @@ public sealed class HarperClient : IDisposable
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
-        foreach (var name in new[] { "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "XDG_DATA_HOME" })
-        {
-            info.Environment[name] = _home;
-        }
+        // Unlike on the Mac, the home folders are left alone: Windows can't answer "where is
+        // the user's data" when they point at an empty folder, and Harper stops there. The
+        // files it writes are all named in Settings(), inside _home.
         _process = Process.Start(info) ?? throw new InvalidOperationException("Harper did not start.");
         // Read or it blocks once the pipe fills; the last line says why it stopped.
         _lastError = "";
-        _process.ErrorDataReceived += (_, e) => { if (!string.IsNullOrWhiteSpace(e.Data)) _lastError = e.Data; };
+        _process.ErrorDataReceived += (_, e) =>
+        {
+            if (!string.IsNullOrWhiteSpace(e.Data) && _lastError.Length < 1000) _lastError += e.Data + " ";
+        };
         _process.BeginErrorReadLine();
 
         var id = ++_nextId;
