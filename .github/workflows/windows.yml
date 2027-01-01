@@ -25,18 +25,6 @@ jobs:
         run: dotnet test windows/Shush.Dictionary.Tests
       - name: Test core
         run: dotnet test windows/Shush.Core.Tests
-      # Temporary: show whether renaming the single exe is what crashed it on a real PC.
-      - name: Reproduce the renamed single exe
-        shell: pwsh
-        run: |
-          dotnet publish windows/Shush.App/Shush.App.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64
-          Copy-Item windows/versions/Shush.App.exe "$env:RUNNER_TEMP\Shush-Windows.exe"
-          $p = Start-Process "$env:RUNNER_TEMP\Shush-Windows.exe" -PassThru
-          Start-Sleep -Seconds 20
-          Write-Output "renamed exe exited: $($p.HasExited)"
-          Get-Content "$env:LOCALAPPDATA\Shush\logs\shush.log" -ErrorAction SilentlyContinue
-          if (-not $p.HasExited) { $p.Kill() }
-          Remove-Item "$env:LOCALAPPDATA\Shush\logs\shush.log" -ErrorAction SilentlyContinue
       - name: Publish the app
         run: dotnet publish windows/Shush.App/Shush.App.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64 -p:PublishSingleFile=false -o windows/publish
       - name: Build the installer
