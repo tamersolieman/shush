@@ -28,9 +28,17 @@ public sealed class DictationController : IDisposable
 
     public event Action? StateChanged;
 
+    public bool IsArabic { get; private set; }
+    /// <summary>How much of the Arabic model has arrived, as a percentage, while it is downloading.</summary>
+    public int? ArabicDownload { get; private set; }
+
     private readonly HotkeyMonitor _hotkey = new();
     private readonly AudioCapture _capture = new();
-    private readonly Func<ITranscriptionEngine> _makeEngine;
+    private readonly Func<bool, ITranscriptionEngine> _makeEngine;
+    private readonly object _audioGate = new();
+    /// <summary>The recording so far, replayed to the other engine when the language changes.</summary>
+    private readonly List<AudioChunk> _heard = [];
+    private bool? _keyboard;
     private readonly Func<DictionaryCorrector> _makeCorrector;
 
     private ITranscriptionEngine? _engine;
@@ -39,7 +47,7 @@ public sealed class DictationController : IDisposable
     private DateTime? _holdStarted;
     private bool _mutedForRecording;
 
-    public DictationController(Func<ITranscriptionEngine> makeEngine, Func<DictionaryCorrector> makeCorrector)
+    public DictationController(Func<bool, ITranscriptionEngine> makeEngine, Func<DictionaryCorrector> makeCorrector)
     {
         _makeEngine = makeEngine;
         _makeCorrector = makeCorrector;
@@ -68,6 +76,9 @@ public sealed class DictationController : IDisposable
         {
             if (Settings.Shared.PushToTalkEnabled) EndDictation();
         };
+        _hotkey.TakesSpace = () => Settings.Shared.PushToTalkEnabled
+            && State is DictationState.Starting or DictationState.Listening;
+        _hotkey.OnSpace = ToggleLanguage;
         var started = _hotkey.Start();
         if (started) Log.Hotkey.Info($"Activated with key={Settings.Shared.PushToTalkKey.DisplayName}");
         else Log.Hotkey.Error($"Failed to register hook for key={Settings.Shared.PushToTalkKey.DisplayName}");
@@ -113,6 +124,7 @@ public sealed class DictationController : IDisposable
     {
         if (State != DictationState.Idle) return;
         Log.App.Info($"Dictation starting (engine={Settings.Shared.Engine})");
+        PickLanguage();
         SetState(DictationState.Starting);
         Transcript = "";
         _holdStarted = DateTime.UtcNow;
@@ -124,17 +136,25 @@ public sealed class DictationController : IDisposable
 
         try
         {
-            _engine = _makeEngine();
-            _engine.BiasPhrases = DictionaryBiasing.BiasPhrases(DictionaryStore.Shared.Entries);
-            _sessionCts = new CancellationTokenSource();
-
-            var chunks = _engine.StartAsync(_sessionCts.Token);
+            lock (_audioGate)
+            {
+                _heard.Clear();
+                StartEngine();
+            }
 
             _capture.Start(
                 Settings.Shared.MicrophoneDeviceId,
-                Settings.Shared.VadEnabled,
+                // TinyASR finds the pauses itself, and needs to hear them.
+                Settings.Shared.VadEnabled && !IsArabic,
                 Settings.Shared.Engine.ShowsLiveText() ? 0.8 : 0.35,
-                onBuffer: chunk => _ = _engine!.FeedAsync(chunk),
+                onBuffer: chunk =>
+                {
+                    lock (_audioGate)
+                    {
+                        _heard.Add(chunk);
+                        _ = _engine?.FeedAsync(chunk);
+                    }
+                },
                 onLevel: level => Level += (level - Level) * 0.35f);
 
             if (State != DictationState.Starting)
@@ -145,8 +165,6 @@ public sealed class DictationController : IDisposable
 
             SetState(DictationState.Listening);
             if (Settings.Shared.SoundEnabled) SystemSound.Tick();
-
-            _consumeTask = ConsumeAsync(chunks);
         }
         catch (Exception ex)
         {
@@ -155,16 +173,106 @@ public sealed class DictationController : IDisposable
         }
     }
 
-    private async Task<string> ConsumeAsync(IAsyncEnumerable<TranscriptionChunk> chunks)
+    /// <summary>Starts the engine for the current language and gives it what has been heard.</summary>
+    private void StartEngine()
+    {
+        _engine = _makeEngine(IsArabic);
+        _engine.BiasPhrases = DictionaryBiasing.BiasPhrases(DictionaryStore.Shared.Entries);
+        _sessionCts = new CancellationTokenSource();
+        _consumeTask = ConsumeAsync(_engine.StartAsync(_sessionCts.Token), _sessionCts.Token);
+        foreach (var chunk in _heard) _ = _engine.FeedAsync(chunk);
+    }
+
+    /// <summary>
+    /// The keyboard decides; without an Arabic keyboard, the last language used does. Arabic
+    /// waits for its model, and English carries on while that arrives.
+    /// </summary>
+    private void PickLanguage()
+    {
+        _keyboard = KeyboardLanguage.CurrentIsArabic();
+        IsArabic = _keyboard ?? Settings.Shared.ArabicDictation;
+        if (IsArabic && !ArabicModel.IsInstalled)
+        {
+            IsArabic = false;
+            _ = DownloadArabicAsync();
+        }
+    }
+
+    /// <summary>Switches between English and Arabic during a recording: the pill's button, or
+    /// Space while the key is held. The keyboard moves with it.</summary>
+    public void ToggleLanguage()
+    {
+        if (Use(!IsArabic)) _keyboard = IsArabic;
+        else return;
+        KeyboardLanguage.Select(IsArabic);
+    }
+
+    /// <summary>Called while recording: a change of keyboard language changes the recording too.</summary>
+    public void FollowKeyboard()
+    {
+        var now = KeyboardLanguage.CurrentIsArabic();
+        if (now == _keyboard) return;
+        _keyboard = now;
+        if (now is bool arabic && arabic != IsArabic) Use(arabic);
+    }
+
+    private bool Use(bool arabic)
+    {
+        if (State is not (DictationState.Starting or DictationState.Listening)) return false;
+        if (arabic && !ArabicModel.IsInstalled)
+        {
+            _ = DownloadArabicAsync();
+            return false;
+        }
+
+        lock (_audioGate)
+        {
+            _sessionCts?.Cancel();
+            if (_engine is not null) _ = _engine.DisposeAsync();
+            IsArabic = arabic;
+            Transcript = "";
+            StartEngine();
+        }
+        Settings.Shared.ArabicDictation = arabic;
+        Settings.Shared.Save();
+        return true;
+    }
+
+    private async Task DownloadArabicAsync()
+    {
+        if (ArabicDownload is not null) return;
+        ArabicDownload = 0;
+        try
+        {
+            await Task.Run(() => ArabicModel.InstallAsync(percent => ArabicDownload = percent));
+            Log.Speech.Info("Arabic model installed");
+        }
+        catch (Exception ex)
+        {
+            Log.Speech.Error("Arabic model download failed", ex);
+            if (State == DictationState.Idle) Fail("Couldn’t get the Arabic model. Check your connection and try again.");
+        }
+        finally
+        {
+            ArabicDownload = null;
+        }
+    }
+
+    private async Task<string> ConsumeAsync(IAsyncEnumerable<TranscriptionChunk> chunks, CancellationToken session)
     {
         var latest = "";
         try
         {
             await foreach (var chunk in chunks)
             {
+                if (session.IsCancellationRequested) break;
                 latest = chunk.Text;
                 Transcript = latest;
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // Cancelled, or replaced by the other language's engine.
         }
         catch (Exception ex)
         {
@@ -215,7 +323,7 @@ public sealed class DictationController : IDisposable
             {
                 RunLog.Record(new DictationRun(
                     Date: releasedAt,
-                    Engine: Settings.Shared.Engine.ToString(),
+                    Engine: IsArabic ? "TinyASR (Arabic)" : Settings.Shared.Engine.ToString(),
                     AudioSeconds: _holdStarted is null ? 0 : (releasedAt - _holdStarted.Value).TotalSeconds,
                     ProcessSeconds: (DateTime.UtcNow - releasedAt).TotalSeconds,
                     Text: output,

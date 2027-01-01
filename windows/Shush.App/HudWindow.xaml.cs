@@ -207,7 +207,13 @@ public sealed partial class HudWindow : Window
         var state = _controller.State;
         var isError = state == DictationController.DictationState.Error;
 
+        if (state is DictationController.DictationState.Starting or DictationController.DictationState.Listening)
+        {
+            _controller.FollowKeyboard();
+        }
+
         LabelText.Text = LabelFor(state);
+        ShowLanguage();
 
         // ClearValue restores the XAML-declared ThemeResource binding (DSTextPrimaryBrush);
         // DSDangerBrush is a flat, non-themed resource (see DesignSystem.xaml), so setting it
@@ -225,6 +231,20 @@ public sealed partial class HudWindow : Window
         _appWindow.Show(false);
         LabelText.Text = "Listening…";
         DrawWave(DictationController.DictationState.Listening);
+    }
+
+    private void ShowLanguage()
+    {
+        var arabic = _controller.IsArabic;
+        LanguageButton.Content = _controller.ArabicDownload is int percent ? $"ع {percent}%" : arabic ? "ع" : "EN";
+        LanguageButton.Background = arabic ? WaveColorProbe.Background : RaisedColorProbe.Background;
+        LanguageButton.Foreground = arabic ? OnAccentColorProbe.Background : RaisedColorProbe.BorderBrush;
+    }
+
+    private void LanguageButton_Click(object sender, RoutedEventArgs e)
+    {
+        _controller.ToggleLanguage();
+        RefreshContent();
     }
 
     private static readonly double[] WaveShape = [0.8, 0.3, 1.0, 0.5, 0.55, 1.0, 0.3, 0.85, 0.75, 0.35, 1.0, 0.45];
@@ -252,14 +272,18 @@ public sealed partial class HudWindow : Window
     /// <summary>Mirrors HUDView.label's exact state-to-text mapping.</summary>
     private string LabelFor(DictationController.DictationState state) => state switch
     {
-        DictationController.DictationState.Starting => "Listening…",
+        DictationController.DictationState.Starting => _controller.IsArabic ? "أستمع إليك…" : "Listening…",
         DictationController.DictationState.Listening =>
-            string.IsNullOrEmpty(_controller.Transcript) ? "Listening…" : _controller.Transcript,
+            string.IsNullOrEmpty(_controller.Transcript)
+                ? _controller.IsArabic ? "أستمع إليك…" : "Listening…"
+                : _controller.Transcript,
         // Whisper (batch) transcribes in one pass on release, so there's nothing to show until
         // it lands - say what's happening instead of leaving an empty pill, same reasoning as
         // the Swift comment this mirrors.
         DictationController.DictationState.Finishing =>
-            string.IsNullOrEmpty(_controller.Transcript) ? "Transcribing…" : _controller.Transcript,
+            string.IsNullOrEmpty(_controller.Transcript)
+                ? _controller.IsArabic ? "جارٍ الكتابة…" : "Transcribing…"
+                : _controller.Transcript,
         DictationController.DictationState.Error => _controller.ErrorMessage ?? "Something went wrong.",
         _ => "",
     };

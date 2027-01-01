@@ -33,6 +33,9 @@
     <Content Include="..\..\Resources\Fonts\Tajawal-Regular.ttf;..\..\Resources\Fonts\Tajawal-Medium.ttf;..\..\Resources\Fonts\Tajawal-Bold.ttf;..\..\Resources\Fonts\Tajawal-ExtraBold.ttf" Link="Assets\Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\Resources\Mark\*.svg" Link="Assets\Mark\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\Shush.ico" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Built from source by scripts\Build-TinyAsr.ps1; it hears Arabic. -->
+    <Content Include="..\tinyasr-build\tinyasr.dll" Condition="Exists('..\tinyasr-build\tinyasr.dll')" Link="tinyasr.dll" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Resources\TinyASR-LICENSE.txt" Link="TinyASR-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

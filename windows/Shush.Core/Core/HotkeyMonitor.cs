@@ -50,6 +50,11 @@ public sealed class HotkeyMonitor : IDisposable
     private readonly LowLevelKeyboardProc _proc;
     private bool _isPressed;
     private SynchronizationContext? _context;
+    private bool _swallowedSpace;
+
+    /// <summary>Whether a Space tapped while the key is held belongs to Shush; asked in the hook.</summary>
+    public Func<bool>? TakesSpace { get; set; }
+    public Action? OnSpace { get; set; }
 
     public PushToTalkKey Key { get; set; } = PushToTalkKey.Default;
     public Action? OnPress { get; set; }
@@ -77,6 +82,7 @@ public sealed class HotkeyMonitor : IDisposable
             _hookHandle = nint.Zero;
         }
         _isPressed = false;
+        _swallowedSpace = false;
     }
 
     private nint HookCallback(int nCode, nint wParam, nint lParam)
@@ -90,6 +96,23 @@ public sealed class HotkeyMonitor : IDisposable
         var msg = (int)wParam;
         var isDown = msg is WM_KEYDOWN or WM_SYSKEYDOWN;
         var isUp = msg is WM_KEYUP or WM_SYSKEYUP;
+
+        const int space = 0x20;
+        if ((int)info.vkCode == space && Key.VirtualKeyCode != space)
+        {
+            if (isDown && _swallowedSpace) return 1;
+            if (isDown && _isPressed && TakesSpace?.Invoke() == true)
+            {
+                _swallowedSpace = true;
+                Raise(OnSpace);
+                return 1;
+            }
+            if (isUp && _swallowedSpace)
+            {
+                _swallowedSpace = false;
+                return 1;
+            }
+        }
 
         if ((isDown || isUp) && (int)info.vkCode == Key.VirtualKeyCode)
         {

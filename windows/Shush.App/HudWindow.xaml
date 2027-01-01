@@ -27,7 +27,7 @@
             CornerRadius="{StaticResource DSRadiusHud}">
             <Grid>
                 <Rectangle Height="2" Margin="28,0" VerticalAlignment="Bottom" Fill="{ThemeResource DSAccentBrush}" />
-                <Grid Margin="22,12,44,12" ColumnSpacing="{StaticResource DSSpaceRoomy}">
+                <Grid Margin="22,12,84,12" ColumnSpacing="{StaticResource DSSpaceRoomy}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -48,8 +48,26 @@
                 </Grid>
                 <!-- Lends the bars the theme's blue. -->
                 <Border x:Name="WaveColorProbe" Background="{ThemeResource DSPrimaryBrush}" Visibility="Collapsed" />
+                <Border x:Name="RaisedColorProbe" Background="{ThemeResource DSSurfaceSecondaryBrush}" BorderBrush="{ThemeResource DSTextSecondaryBrush}" Visibility="Collapsed" />
+                <Border x:Name="OnAccentColorProbe" Background="{ThemeResource DSTextOnAccentBrush}" Visibility="Collapsed" />
             </Grid>
         </Border>
+
+        <!-- The language being heard. Clicking it switches, as does tapping Space while the key is held. -->
+        <Button
+            x:Name="LanguageButton"
+            MinWidth="34"
+            Height="22"
+            Margin="0,10,38,0"
+            Padding="6,0"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Top"
+            BorderThickness="0"
+            Click="LanguageButton_Click"
+            CornerRadius="{StaticResource DSRadiusPill}"
+            Content="EN"
+            FontSize="11"
+            ToolTipService.ToolTip="Switch between English and Arabic (Space while holding the key)" />
 
         <Button
             x:Name="CloseButton"
