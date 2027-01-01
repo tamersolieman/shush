@@ -30,13 +30,24 @@ jobs:
         run: windows\scripts\Build-TinyAsr.ps1
       - name: Publish the app
         run: dotnet publish windows/Shush.App/Shush.App.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64 -p:PublishSingleFile=false -o windows/publish
+      # Harper checks spelling and grammar offline. The version is pinned and its checksum checked.
+      - name: Add the grammar checker
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP\harper.zip"
+          Invoke-WebRequest "https://github.com/Automattic/harper/releases/download/v3.4.0/harper-ls-x86_64-pc-windows-msvc.zip" -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne '07B1EED553827CC98483B7FC15DA018EE76BD357B977AB04F3C07D9DE820EDE9') { throw "the grammar checker download does not match" }
+          Expand-Archive $zip -DestinationPath windows\publish\harper -Force
       - name: Build the installer
         shell: pwsh
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
-          & $iscc "/DSource=$PWD\windows\publish" "/DOutput=$PWD\windows\dist" windows\installer\shush.iss
+          $version = ([xml](Get-Content windows\Shush.App\Shush.App.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          Set-Content windows-version.txt $version -NoNewline
+          & $iscc "/DSource=$PWD\windows\publish" "/DOutput=$PWD\windows\dist" "/DVersion=$version" windows\installer\shush.iss
           if ($LASTEXITCODE -ne 0) { throw "installer build failed" }
+          Copy-Item windows-version.txt windows\dist\
       # Installed the way a person would get it, from a download the browser renamed.
       - name: Install it
         shell: pwsh
@@ -97,6 +108,7 @@ jobs:
              AppTallies = @{ slack = @{ Name = 'Slack'; Count = 1300 }; word = @{ Name = 'Word'; Count = 1100 } }
              DayCounts = $days; MonthWords = @{ $now.ToString('yyyy-MM') = 30000 } } | ConvertTo-Json -Depth 4 | Set-Content "$data\lifetime-stats.json" -Encoding utf8NoBOM
           "claude code`r`ncloud code -> Claude Code`r`nJira" | Set-Content "$data\dictionary.txt" -Encoding utf8NoBOM
+          '[{"cue":"my calendly","enabled":true,"text":"calendly.com/you"}]' | Set-Content "$data\snippets.json" -Encoding utf8NoBOM
           $p = Start-Process "$env:LOCALAPPDATA\Programs\Shush\Shush.App.exe" -ArgumentList '--screenshots', "$env:GITHUB_WORKSPACE\windows\shots" -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "the pictures timed out" }
           if ($p.ExitCode -ne 0) { Get-Content "$data\logs\shush.log" -Tail 40; throw "the pictures failed" }
@@ -140,7 +152,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Shush-windows-x64
-          path: windows/dist/Shush-Setup.exe
+          path: |
+            windows/dist/Shush-Setup.exe
+            windows/dist/windows-version.txt
           if-no-files-found: error
 
   # The README's Windows button points at this one release, so its link never changes. It is
@@ -165,7 +179,9 @@ jobs:
           gh release view windows-latest >/dev/null 2>&1 ||
             gh release create windows-latest --target "$GITHUB_SHA" --prerelease \
               --title "Shush for Windows (test build)" \
-              --notes "Early Windows test build, not signed. It does not have all the Mac features yet."
+              --notes "Windows test build, not signed."
           gh release upload windows-latest Shush-Setup.exe windows/tools/shush-check.cmd --clobber
+          # Uploaded last: it is what tells installed copies that a newer build is ready.
+          gh release upload windows-latest windows-version.txt --clobber
           # The single exe crashed when the browser saved it under another name.
           gh release delete-asset windows-latest Shush-Windows.exe --yes 2>/dev/null || true

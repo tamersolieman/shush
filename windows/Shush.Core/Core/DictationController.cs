@@ -28,6 +28,15 @@ public sealed class DictationController : IDisposable
 
     public event Action? StateChanged;
 
+    /// <summary>Text was just typed into another app. Raised on the UI thread.</summary>
+    public event Action<string>? Typed;
+    /// <summary>"When it fits" changed words: the changes, what was typed, and the text without them.</summary>
+    public event Action<IReadOnlyList<FitChange>, string, string>? FitsApplied;
+    /// <summary>The rewrite shortcut was pressed.</summary>
+    public event Action? RewriteRequested;
+    /// <summary>Escape was pressed anywhere.</summary>
+    public event Action? Escaped;
+
     public bool IsArabic { get; private set; }
     /// <summary>How much of the Arabic model has arrived, as a percentage, while it is downloading.</summary>
     public int? ArabicDownload { get; private set; }
@@ -46,6 +55,8 @@ public sealed class DictationController : IDisposable
     private Task<string>? _consumeTask;
     private DateTime? _holdStarted;
     private bool _mutedForRecording;
+    /// <summary>Counts recordings, so work left over from a cancelled one is dropped.</summary>
+    private int _session;
 
     public DictationController(Func<bool, ITranscriptionEngine> makeEngine, Func<DictionaryCorrector> makeCorrector)
     {
@@ -79,6 +90,13 @@ public sealed class DictationController : IDisposable
         _hotkey.TakesSpace = () => Settings.Shared.PushToTalkEnabled
             && State is DictationState.Starting or DictationState.Listening;
         _hotkey.OnSpace = ToggleLanguage;
+        _hotkey.OnEscape = () =>
+        {
+            if (IsActive(State)) CancelDictation();
+            Escaped?.Invoke();
+        };
+        _hotkey.TakesRewrite = () => Settings.Shared.RewriteShortcut && State == DictationState.Idle;
+        _hotkey.OnRewrite = () => RewriteRequested?.Invoke();
         var started = _hotkey.Start();
         if (started) Log.Hotkey.Info($"Activated with key={Settings.Shared.PushToTalkKey.DisplayName}");
         else Log.Hotkey.Error($"Failed to register hook for key={Settings.Shared.PushToTalkKey.DisplayName}");
@@ -111,7 +129,7 @@ public sealed class DictationController : IDisposable
 
     public void CancelCurrentRecording() => CancelDictation();
 
-    private static bool IsActive(DictationState state) =>
+    public static bool IsActive(DictationState state) =>
         state is DictationState.Starting or DictationState.Listening or DictationState.Finishing;
 
     private void SetState(DictationState state)
@@ -123,6 +141,7 @@ public sealed class DictationController : IDisposable
     private async void BeginDictation()
     {
         if (State != DictationState.Idle) return;
+        _session++;
         Log.App.Info($"Dictation starting (engine={Settings.Shared.Engine})");
         PickLanguage();
         SetState(DictationState.Starting);
@@ -131,7 +150,7 @@ public sealed class DictationController : IDisposable
 
         if (Settings.Shared.MuteWhileRecording)
         {
-            _mutedForRecording = SystemAudio.SetOutputMuted(true);
+            _mutedForRecording = SystemAudio.Mute();
         }
 
         try
@@ -287,6 +306,8 @@ public sealed class DictationController : IDisposable
     private async void EndDictation()
     {
         if (!IsActive(State) || State == DictationState.Finishing) return;
+        var session = _session;
+        bool Stale() => session != _session || State != DictationState.Finishing;
         SetState(DictationState.Finishing);
         _capture.Stop();
         Level = 0;
@@ -301,13 +322,14 @@ public sealed class DictationController : IDisposable
 
             if (completed != finishTask)
             {
+                if (Stale()) return;
                 Log.Speech.Error("Transcription timed out after 30s");
                 Fail("Transcription took too long and was cancelled.");
                 return;
             }
 
             var raw = await finishTask;
-            if (State != DictationState.Finishing) return; // failed or cancelled meanwhile
+            if (Stale()) return; // failed or cancelled meanwhile
             if (string.IsNullOrWhiteSpace(raw))
             {
                 Log.App.Info("Dictation produced no text (silence/VAD) - nothing recorded or injected");
@@ -316,8 +338,9 @@ public sealed class DictationController : IDisposable
                 return;
             }
 
-            var corrector = _makeCorrector();
-            var (output, corrections) = corrector.Apply(raw);
+            var processed = await ProcessAsync(raw);
+            if (Stale()) return; // cancelled during cleanup
+            var (output, corrections) = (processed.Text, processed.Corrections);
             Log.App.Info($"Dictation finished: {output.Length} chars, {corrections.Count} correction(s) applied");
 
             var (appName, appBundleId) = CaptureForegroundApp();
@@ -341,16 +364,70 @@ public sealed class DictationController : IDisposable
                 Log.App.Error("Failed to record run to history/lifetime stats", ex);
             }
 
-            TextInjector.Insert(output);
+            var paste = TextInjector.InsertAsync(output);
             if (Settings.Shared.SoundEnabled) SystemSound.Pop();
-
             SetState(DictationState.Idle);
             Transcript = "";
+            await paste;
+
+            if (!processed.IsSnippet) Typed?.Invoke(output);
+            if (processed.Fits.Count > 0 && DictionaryCorrector.Reverting(processed.Fits, output) is { } original)
+            {
+                FitsApplied?.Invoke(processed.Fits, output, original);
+            }
+        }
+        catch (Exception ex)
+        {
+            // This is async void: anything thrown here would close the app.
+            Log.App.Error("Finishing a dictation failed", ex);
+            if (!Stale()) Fail("Something went wrong while typing the text.");
         }
         finally
         {
-            _holdStarted = null;
+            if (session == _session) _holdStarted = null;
         }
+    }
+
+    private sealed record Processed(
+        string Text, IReadOnlyList<AppliedCorrection> Corrections, IReadOnlyList<FitChange> Fits, bool IsSnippet);
+
+    /// <summary>
+    /// What happens to the words between hearing and typing. Mirrors the same stretch of
+    /// <c>DictationController.swift</c>.
+    /// </summary>
+    private async Task<Processed> ProcessAsync(string raw)
+    {
+        var settings = Settings.Shared;
+        // A snippet cue is matched on the raw transcript and its text typed verbatim: cleanup
+        // and the dictionary would rewrite a link or a signature.
+        if (SnippetStore.Shared.Match(raw) is { } snippet) return new(snippet.Text, [], [], true);
+
+        var corrector = _makeCorrector();
+        var (heard, early) = corrector.Apply(raw);
+        if (IsArabic)
+        {
+            // Cleanup and "When it fits" are written for English.
+            if (settings.CleanupEnabled) heard = SelfCorrector.Apply(heard).Text;
+            return new(heard, early, [], false);
+        }
+
+        var cleaned = heard;
+        IReadOnlyList<string> terms = DictionaryBiasing.BiasPhrases(DictionaryStore.Shared.Entries);
+        if (settings.CleanupEnabled) cleaned = SelfCorrector.Apply(cleaned, terms).Text;
+        IReadOnlyList<FitChange> fits = [];
+        if (settings.CheckWhenItFits) (cleaned, fits) = await OnlineModel.FitAsync(corrector, cleaned);
+        if (settings.CleanupEnabled)
+        {
+            var smart = settings.SmartCleanup ? await OnlineModel.CleanupAsync(cleaned, terms) : null;
+            cleaned = smart ?? RuleBasedCleanup.Format(cleaned, settings.RemoveFillerWords);
+        }
+        // And again after cleanup, for anything it brought together.
+        var late = corrector.Apply(cleaned, early.Select(c => c.To).ToHashSet());
+        var applied = early
+            .Concat(fits.Select(f => new AppliedCorrection(f.Heard, f.Write, 1)))
+            .Concat(late.Applied)
+            .ToList();
+        return new(late.Text, applied, fits, false);
     }
 
     private async Task<string> FinishAndCollect()
@@ -384,7 +461,7 @@ public sealed class DictationController : IDisposable
     private void UnmuteIfNeeded()
     {
         if (!_mutedForRecording) return;
-        SystemAudio.SetOutputMuted(false);
+        SystemAudio.Unmute();
         _mutedForRecording = false;
     }
 
@@ -393,7 +470,10 @@ public sealed class DictationController : IDisposable
         Log.App.Error($"Dictation failed: {message}");
         _capture.Stop();
         _sessionCts?.Cancel();
+        var engine = _engine;
         _engine = null;
+        if (engine is not null) _ = engine.DisposeAsync();
+        UnmuteIfNeeded();
         ErrorMessage = message;
         SetState(DictationState.Error);
         Level = 0;

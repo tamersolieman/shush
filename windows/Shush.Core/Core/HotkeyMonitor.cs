@@ -55,6 +55,18 @@ public sealed class HotkeyMonitor : IDisposable
     /// <summary>Whether a Space tapped while the key is held belongs to Shush; asked in the hook.</summary>
     public Func<bool>? TakesSpace { get; set; }
     public Action? OnSpace { get; set; }
+    /// <summary>Escape was pressed. It is not swallowed: the app in front gets it too.</summary>
+    public Action? OnEscape { get; set; }
+
+    /// <summary>Whether Ctrl + Alt + R belongs to Shush right now; asked in the hook.</summary>
+    public Func<bool>? TakesRewrite { get; set; }
+    public Action? OnRewrite { get; set; }
+    private bool _swallowedRewrite;
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int vKey);
+
+    private static bool Held(int key) => (GetAsyncKeyState(key) & 0x8000) != 0;
 
     public PushToTalkKey Key { get; set; } = PushToTalkKey.Default;
     public Action? OnPress { get; set; }
@@ -83,6 +95,7 @@ public sealed class HotkeyMonitor : IDisposable
         }
         _isPressed = false;
         _swallowedSpace = false;
+        _swallowedRewrite = false;
     }
 
     private nint HookCallback(int nCode, nint wParam, nint lParam)
@@ -96,6 +109,25 @@ public sealed class HotkeyMonitor : IDisposable
         var msg = (int)wParam;
         var isDown = msg is WM_KEYDOWN or WM_SYSKEYDOWN;
         var isUp = msg is WM_KEYUP or WM_SYSKEYUP;
+
+        const int escape = 0x1B;
+        if ((int)info.vkCode == escape && isDown && Key.VirtualKeyCode != escape) Raise(OnEscape);
+
+        // Ctrl (0x11) + Alt (0x12) + R.
+        if ((int)info.vkCode == 'R')
+        {
+            if (isDown && (_swallowedRewrite || (Held(0x11) && Held(0x12) && TakesRewrite?.Invoke() == true)))
+            {
+                if (!_swallowedRewrite) Raise(OnRewrite);
+                _swallowedRewrite = true;
+                return 1;
+            }
+            if (isUp && _swallowedRewrite)
+            {
+                _swallowedRewrite = false;
+                return 1;
+            }
+        }
 
         const int space = 0x20;
         if ((int)info.vkCode == space && Key.VirtualKeyCode != space)

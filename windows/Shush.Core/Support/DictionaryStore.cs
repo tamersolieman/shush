@@ -65,14 +65,34 @@ public sealed class DictionaryStore
         Save();
     }
 
-    /// <summary>Case- and diacritic-insensitive search across both sides of an entry.</summary>
+    /// <summary>Adds or edits a word with all its mishearings. <paramref name="original"/> is the spelling being edited.</summary>
+    public void Save(DictionaryWord word, string? original)
+    {
+        Entries = DictionaryWord.Saving(word, original, Entries);
+        Save();
+    }
+
+    public void SetEnabled(string write, bool enabled)
+    {
+        Entries = Entries.Select(e => e.Write == write ? e with { IsEnabled = enabled } : e).ToList();
+        Save();
+    }
+
+    public void Delete(string write)
+    {
+        Entries = Entries.Where(e => e.Write != write).ToList();
+        Save();
+    }
+
+    /// <summary>Case- and diacritic-insensitive search across both sides of an entry and its note.</summary>
     public IReadOnlyList<DictionaryEntry> Filtered(string query)
     {
         var trimmed = query.Trim();
         if (trimmed.Length == 0) return Entries;
         return Entries.Where(e =>
                 e.Write.Contains(trimmed, StringComparison.InvariantCultureIgnoreCase) ||
-                e.Hear.Contains(trimmed, StringComparison.InvariantCultureIgnoreCase))
+                e.Hear.Contains(trimmed, StringComparison.InvariantCultureIgnoreCase) ||
+                e.Note.Contains(trimmed, StringComparison.InvariantCultureIgnoreCase))
             .ToList();
     }
 
@@ -91,71 +111,61 @@ public sealed class DictionaryStore
         try
         {
             var text = File.ReadAllText(FilePath);
-            Entries = Parse(text);
+            // Entries keep their identity across a reload, so an open editor still finds them.
+            var known = Entries.GroupBy(e => e.FileLine).ToDictionary(g => g.Key, g => g.First().Id);
+            Entries = Parse(text).Select(e => known.TryGetValue(e.FileLine, out var id) ? e with { Id = id } : e).ToList();
         }
-        catch
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
             Entries = [];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Held by an editor for a moment: keep what is loaded, or the next save would
+            // write an empty dictionary over it.
+            Log.App.Error("Couldn't read dictionary.txt", ex);
+            return;
         }
         Changed?.Invoke();
     }
 
-    public static List<DictionaryEntry> Parse(string text)
+    public static List<DictionaryEntry> Parse(string text) => DictionaryFile.Parse(text);
+
+    /// <summary>Raised after an edit made on this PC, so sync can push it.</summary>
+    public event Action? Edited;
+
+    /// <summary>Takes the Drive copy, without counting as an edit made here.</summary>
+    public void ApplyRemote(string text)
     {
-        var result = new List<DictionaryEntry>();
-        foreach (var rawLine in text.Split('\n'))
-        {
-            var line = rawLine.Trim();
-            if (line.Length == 0) continue;
-
-            // "# off:" is a disabled entry; any other comment is just a comment.
-            var isEnabled = true;
-            if (line.StartsWith('#'))
-            {
-                var stripped = line[1..].Trim();
-                if (!stripped.StartsWith("off:", StringComparison.OrdinalIgnoreCase)) continue;
-                line = stripped[4..].Trim();
-                isEnabled = false;
-                if (line.Length == 0) continue;
-            }
-
-            var arrowIndex = line.IndexOf("->", StringComparison.Ordinal);
-            if (arrowIndex >= 0)
-            {
-                var hear = line[..arrowIndex].Trim();
-                var write = line[(arrowIndex + 2)..].Trim();
-                if (hear.Length == 0 || write.Length == 0) continue;
-                result.Add(new DictionaryEntry { EntryKind = DictionaryEntry.Kind.Correction, Write = write, Hear = hear, IsEnabled = isEnabled });
-                continue;
-            }
-
-            result.Add(new DictionaryEntry { EntryKind = DictionaryEntry.Kind.Term, Write = line, IsEnabled = isEnabled });
-        }
-        return result;
+        Write(text);
+        Load();
     }
 
-    private const string Header =
-        "# Shush dictionary\n" +
-        "#\n" +
-        "#   Anthropic                 a term — the engine is told this word exists\n" +
-        "#   cloud code -> Claude Code a correction — when you hear X, write Y\n" +
-        "#   # off: some rule -> Rule  a disabled entry\n" +
-        "#\n" +
-        "# Edit this file directly if you like; the app picks up changes immediately.\n\n";
+    /// <summary>Folds the Drive copy into this one when both changed since they last agreed.</summary>
+    public void Merge(string remoteText)
+    {
+        Entries = DictionaryFile.Union(Entries, Parse(remoteText));
+        Save();
+    }
 
-    private void Save()
+    private void Write(string text)
     {
         _isSaving = true;
         try
         {
-            var body = string.Join("\n", Entries.Select(e => e.FileLine));
-            File.WriteAllText(FilePath, Header + body + "\n");
+            File.WriteAllText(FilePath, text);
         }
         finally
         {
             _isSaving = false;
         }
+    }
+
+    private void Save()
+    {
+        Write(DictionaryFile.Write(Entries));
         Changed?.Invoke();
+        Edited?.Invoke();
     }
 
     // MARK: - External edits

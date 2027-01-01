@@ -22,7 +22,10 @@ public sealed class WhisperEngine(GgmlType modelSize = GgmlType.Base) : ITranscr
     public IReadOnlyList<string> BiasPhrases { get; set; } = [];
     public bool ShowsLiveText => false;
 
-    private WhisperFactory? _factory;
+    /// <summary>Loading a model takes a while, so each is loaded once and kept.</summary>
+    private static readonly Dictionary<string, WhisperFactory> Factories = [];
+    private static readonly SemaphoreSlim Loading = new(1, 1);
+
     private WhisperProcessor? _processor;
     private readonly List<byte> _pcmBuffer = [];
     private readonly Channel<TranscriptionChunk> _channel = Channel.CreateUnbounded<TranscriptionChunk>();
@@ -44,9 +47,13 @@ public sealed class WhisperEngine(GgmlType modelSize = GgmlType.Base) : ITranscr
         }
 
         Log.Speech.Info($"Downloading Whisper model ({modelSize}) to {path}");
-        await using var modelStream = await WhisperGgmlDownloader.GetGgmlModelAsync(modelSize, cancellationToken: cancellationToken);
-        await using var fileStream = File.Create(path);
-        await modelStream.CopyToAsync(fileStream, cancellationToken);
+        var partial = path + ".partial";
+        await using (var modelStream = await WhisperGgmlDownloader.GetGgmlModelAsync(modelSize, cancellationToken: cancellationToken))
+        await using (var fileStream = File.Create(partial))
+        {
+            await modelStream.CopyToAsync(fileStream, cancellationToken);
+        }
+        File.Move(partial, path, overwrite: true);
         Log.Speech.Info($"Whisper model download complete: {path}");
         return path;
     }
@@ -75,9 +82,14 @@ public sealed class WhisperEngine(GgmlType modelSize = GgmlType.Base) : ITranscr
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
         var modelPath = await EnsureModelAsync(modelSize, cancellationToken);
+        WhisperFactory? factory;
+        await Loading.WaitAsync(cancellationToken);
         try
         {
-            _factory = WhisperFactory.FromPath(modelPath);
+            if (!Factories.TryGetValue(modelPath, out factory))
+            {
+                factory = Factories[modelPath] = WhisperFactory.FromPath(modelPath);
+            }
         }
         catch (Exception ex)
         {
@@ -87,8 +99,15 @@ public sealed class WhisperEngine(GgmlType modelSize = GgmlType.Base) : ITranscr
             Log.Speech.Error($"WhisperFactory.FromPath failed for model={modelPath}", ex);
             throw;
         }
+        finally
+        {
+            Loading.Release();
+        }
 
-        var builder = _factory.CreateBuilder().WithLanguage("auto");
+        var language = Settings.Shared.SpeechLanguage;
+        var builder = factory.CreateBuilder().WithLanguage(
+            language.Length >= 2 && language != "auto" ? language[..2].ToLowerInvariant() : "auto");
+        if (Settings.Shared.TranslateToEnglish) builder = builder.WithTranslate();
         if (BiasPhrases.Count > 0)
         {
             builder = builder.WithPrompt(string.Join(", ", BiasPhrases));
@@ -132,9 +151,9 @@ public sealed class WhisperEngine(GgmlType modelSize = GgmlType.Base) : ITranscr
 
     public async ValueTask DisposeAsync()
     {
-        _processor?.Dispose();
-        _factory?.Dispose();
+        // DisposeAsync waits for a transcription still running (a recording cancelled late).
+        if (_processor is { } processor) await processor.DisposeAsync();
+        _processor = null;
         _pcmBuffer.Clear();
-        await ValueTask.CompletedTask;
     }
 }

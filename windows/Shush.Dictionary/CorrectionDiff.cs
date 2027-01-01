@@ -69,7 +69,7 @@ public static class CorrectionDiff
     }
 
     private static List<string> Words(string text) =>
-        text.Split([' ', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries).ToList();
+        text.Split(new[] { ' ', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries).ToList();
 
     private static string LettersAndDigits(string text) =>
         new(text.Where(char.IsLetterOrDigit).ToArray());

@@ -6,6 +6,7 @@ using Windows.Graphics.Imaging;
 using Windows.Storage.Streams;
 using Shush.Core.Core;
 using Shush.Core.Support;
+using Shush.Core.Sync;
 using Shush.Core.Transcription;
 using Whisper.net;
 using Whisper.net.Ggml;
@@ -30,10 +31,17 @@ namespace Shush.App;
 /// </summary>
 public partial class App : Application
 {
-    private Window? _window;
+    private MainWindow? _window;
     private HudWindow? _hud;
+    private TrayIcon? _tray;
+    private bool _quitting;
+    private static Mutex? _single;
+    private const string ShowSignal = "ShushShowWindow";
 
     public static DictationController Dictation { get; private set; } = null!;
+    internal static Window? MainWindowInstance { get; private set; }
+    internal static nint MainWindowHandle =>
+        MainWindowInstance is { } window ? WinRT.Interop.WindowNative.GetWindowHandle(window) : 0;
 
     public App()
     {
@@ -88,20 +96,140 @@ public partial class App : Application
             return;
         }
 
+        // A second start only brings the first one's window forward: two copies would both
+        // answer the shortcut.
+        _single = new Mutex(true, "ShushRunning", out var first);
+        if (!first)
+        {
+            if (EventWaitHandle.TryOpenExisting(ShowSignal, out var signal)) signal.Set();
+            Environment.Exit(0);
+        }
+
         Dictation = new DictationController(
             makeEngine: arabic => arabic ? TinyAsrEngine.Arabic()
-                : Settings.Shared.Engine == SpeechEngineChoice.Whisper ? new LivePreviewEngine(new WhisperEngine())
-                : new WindowsSpeechEngine(),
+                : Settings.Shared.Engine == SpeechEngineChoice.Whisper
+                    ? new LivePreviewEngine(new WhisperEngine(ModelSize))
+                    : new WindowsSpeechEngine(),
             makeCorrector: () => DictionaryStore.Shared.Corrector);
 
         _window = new MainWindow();
+        MainWindowInstance = _window;
+        // Closing the window leaves Shush by the clock; Quit is in the icon's menu.
+        _window.AppWindow.Closing += (window, e) =>
+        {
+            if (_quitting) return;
+            e.Cancel = true;
+            window.Hide();
+        };
         _window.Closed += MainWindow_Closed;
-        _window.Activate();
+        if (!arguments.Contains("--background")) _window.Activate();
+
+        var queue = _window.DispatcherQueue;
+        var show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowSignal);
+        ThreadPool.RegisterWaitForSingleObject(
+            show, (_, _) => queue.TryEnqueue(ShowMainWindow), null, Timeout.Infinite, executeOnlyOnce: false);
+
+        _tray = new TrayIcon(
+            Path.Combine(AppContext.BaseDirectory, "Assets", "Shush.ico"),
+            [(L.T("Open Shush"), ShowMainWindow), (L.T("Quit"), Quit)],
+            ShowMainWindow);
 
         _hud = new HudWindow(Dictation);
 
+        Dictation.StateChanged += () => queue.TryEnqueue(() =>
+        {
+            if (Dictation.State != DictationController.DictationState.Starting) return;
+            CorrectionWatcher.Cancel();
+            Notices.Dismiss();
+        });
+        Dictation.Typed += text =>
+        {
+            if (!Settings.Shared.LearnFromCorrectionsEnabled) return;
+            CorrectionWatcher.Observe(text, correction => queue.TryEnqueue(() => Notices.Correction(correction)));
+        };
+        Dictation.FitsApplied += Notices.Fit;
+        // The preview never has the keyboard, so Escape reaches it through the shortcut hook.
+        Dictation.Escaped += () => queue.TryEnqueue(RewriteWindow.Close);
+        Dictation.RewriteRequested += () => queue.TryEnqueue(() => _ = RewriteWindow.OpenAsync());
+
         Dictation.Activate();
+        RunLog.EnforceRetention();
+        SyncEngine.Shared.Start();
         _ = FetchPreviewModelAsync();
+        if (Settings.Shared.AccurateModel) _ = FetchAccurateModelAsync();
+        if (Settings.Shared.CheckForUpdates) _ = CheckForUpdatesAsync();
+        ShowWhatsNewAfterUpdate();
+    }
+
+    private static GgmlType ModelSize =>
+        Settings.Shared.AccurateModel && File.Exists(ModelPath(GgmlType.Small)) ? GgmlType.Small : GgmlType.Base;
+
+    private static string ModelPath(GgmlType type) => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Shush", "models", $"ggml-{type.ToString().ToLowerInvariant()}.bin");
+
+    /// <summary>The larger model, fetched in the background; "Base" is used until it is here.</summary>
+    internal static async Task FetchAccurateModelAsync()
+    {
+        try
+        {
+            await Task.Run(() => WhisperEngine.EnsureModelAsync(GgmlType.Small));
+        }
+        catch (Exception ex)
+        {
+            Log.Speech.Error("Accurate model download failed", ex);
+        }
+    }
+
+    private void ShowMainWindow()
+    {
+        _window!.AppWindow.Show();
+        _window.Activate();
+    }
+
+    private void Quit()
+    {
+        _quitting = true;
+        _window!.Close();
+    }
+
+    /// <summary>Checks now, then once a day.</summary>
+    private async Task CheckForUpdatesAsync()
+    {
+        var current = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0);
+        var told = "";
+        while (!_quitting)
+        {
+            if (await UpdateChecker.NewerThanAsync(current) is { } latest && latest != told)
+            {
+                told = latest;
+                _window!.ShowUpdate(latest);
+                _tray?.Notify("Shush", L.IsArabic ? $"يتوفر إصدار {latest}" : $"Version {latest} is available");
+            }
+            await Task.Delay(TimeSpan.FromDays(1));
+        }
+    }
+
+    private void ShowWhatsNewAfterUpdate()
+    {
+        var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "";
+        var settings = Settings.Shared;
+        if (settings.LastRunVersion == version) return;
+        settings.LastRunVersion = version;
+        settings.Save();
+        if (!settings.ShowWhatsNew) return;
+        var root = (FrameworkElement)_window!.Content;
+        root.Loaded += (_, _) => _ = ShowWhatsNewAsync(root.XamlRoot);
+    }
+
+    internal static async Task ShowWhatsNewAsync(Microsoft.UI.Xaml.XamlRoot root)
+    {
+        var notes = Ui.Column(8,
+            Ui.Text("Dictation in Arabic and English, with the words showing as you speak."),
+            Ui.Text("Cleanup, spoken corrections, snippets and a dictionary that fixes what it mishears."),
+            Ui.Text("Fix a word, check grammar, and rewrite selected text with Ctrl + Alt + R."),
+            Ui.Text("An Arabic interface, Google Drive sync with your Mac, and an icon by the clock."));
+        await Ui.Dialog(root, "What's new", notes, null, "OK").ShowAsync();
     }
 
     /// <summary>The model behind the live English words, fetched quietly if it is missing.</summary>
@@ -140,6 +268,19 @@ public partial class App : Application
                     await SaveAsync(root, Path.Combine(folder, $"{page.Name}-{theme}.png"));
                 }
             }
+
+            // The Arabic interface, without saving the choice.
+            Settings.Shared.ArabicInterface = true;
+            root.RequestedTheme = ElementTheme.Light;
+            window.Relocalize();
+            foreach (var page in MainWindow.Pages)
+            {
+                window.Open(MainWindow.Pages[0]);
+                window.Open(page);
+                await Task.Delay(1500);
+                await SaveAsync(root, Path.Combine(folder, $"{page.Name}-Arabic.png"));
+            }
+            Settings.Shared.ArabicInterface = false;
 
             var hud = new HudWindow(Dictation);
             hud.ShowSample();
@@ -230,6 +371,12 @@ public partial class App : Application
             var model = await WhisperEngine.EnsureModelAsync(GgmlType.Tiny);
             using var factory = WhisperFactory.FromPath(model);
             using var processor = factory.CreateBuilder().Build();
+            var harper = Shush.Core.Grammar.HarperClient.Shared
+                ?? throw new InvalidOperationException("The grammar checker is missing");
+            var flags = await harper.CheckAsync("This is an test of the checker.", ["Shush"]);
+            harper.Dispose();
+            Log.App.Info($"Grammar: {flags.Count} problem(s), fixes: {string.Join(", ", flags.SelectMany(f => f.Fixes).Select(f => f.Text))}");
+            if (flags.Count == 0) throw new InvalidOperationException("The grammar checker found nothing");
             Environment.Exit(0);
         }
         catch (Exception ex)
@@ -243,6 +390,10 @@ public partial class App : Application
     {
         Dictation.Deactivate();
         Dictation.Dispose();
+        Notices.Dismiss();
+        RewriteWindow.Close();
+        _tray?.Dispose();
         _hud?.Close();
+        Environment.Exit(0);
     }
 }
