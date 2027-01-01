@@ -50,6 +50,7 @@ public sealed class DictationController : IDisposable
         _hotkey.Key = Settings.Shared.PushToTalkKey;
         _hotkey.OnPress = () =>
         {
+            Log.Hotkey.Info($"Key pressed while {State}");
             if (Settings.Shared.PushToTalkEnabled)
             {
                 BeginDictation();
@@ -196,6 +197,7 @@ public sealed class DictationController : IDisposable
             }
 
             var raw = await finishTask;
+            if (State != DictationState.Finishing) return; // failed or cancelled meanwhile
             if (string.IsNullOrWhiteSpace(raw))
             {
                 Log.App.Info("Dictation produced no text (silence/VAD) - nothing recorded or injected");
@@ -265,7 +267,7 @@ public sealed class DictationController : IDisposable
     private async Task Teardown()
     {
         _capture.Stop();
-        if (_engine is not null) await _engine.FinishAsync();
+        if (_engine is not null) await _engine.DisposeAsync();
         SetState(DictationState.Idle);
     }
 
