@@ -96,6 +96,19 @@ jobs:
           $p = Start-Process "$env:LOCALAPPDATA\Programs\Shush\Shush.App.exe" -ArgumentList '--screenshots', "$env:GITHUB_WORKSPACE\windows\shots" -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "the pictures timed out" }
           if ($p.ExitCode -ne 0) { Get-Content "$data\logs\shush.log" -Tail 40; throw "the pictures failed" }
+      - name: Print the pictures into the log
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $jpg = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
+          $q = [System.Drawing.Imaging.EncoderParameters]::new(1)
+          $q.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new([System.Drawing.Imaging.Encoder]::Quality, [long]80)
+          Get-ChildItem windows/shots/*.png | ForEach-Object {
+            $image = [System.Drawing.Image]::FromFile($_.FullName)
+            $out = [System.IO.MemoryStream]::new()
+            $image.Save($out, $jpg, $q)
+            Write-Output "SHOT $($_.BaseName) $([Convert]::ToBase64String($out.ToArray()))"
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: screens
