@@ -1,0 +1,116 @@
+using System.IO;
+using System.Text.Json;
+using Shush.Dictionary;
+
+namespace Shush.Core.Support;
+
+/// <summary>One completed dictation. Mirrors <c>DictationRun.swift</c>.</summary>
+public sealed record DictationRun(
+    DateTime Date,
+    string Engine,
+    double AudioSeconds,
+    double ProcessSeconds,
+    string Text,
+    Guid? Id = null,
+    string? Group = null,
+    IReadOnlyList<AppliedCorrection>? Corrections = null,
+    string? AppName = null,
+    string? AppBundleId = null)
+{
+    public Guid RunId { get; } = Id ?? Guid.NewGuid();
+    public double RealtimeFactor => AudioSeconds / Math.Max(ProcessSeconds, 0.0001);
+    public int Characters => Text.Length;
+    public int WordCount => Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+}
+
+/// <summary>
+/// Appends every dictation to a JSONL file. Mirrors <c>RunLog.swift</c>'s persistence and
+/// retention logic; the HTML dashboard generation (<c>DashboardHTML.swift</c>) is a Phase 3
+/// UI concern, ported separately.
+/// </summary>
+public static class RunLog
+{
+    public static string Directory
+    {
+        get
+        {
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Shush");
+            System.IO.Directory.CreateDirectory(dir);
+            return dir;
+        }
+    }
+
+    private static string RunsPath => Path.Combine(Directory, "runs.jsonl");
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = null };
+
+    public static void Record(DictationRun run)
+    {
+        Append(run);
+        LifetimeStatsStore.Shared.Record(run);
+        EnforceRetention();
+    }
+
+    private static void Append(DictationRun run)
+    {
+        var line = JsonSerializer.Serialize(run, JsonOptions) + "\n";
+        File.AppendAllText(RunsPath, line);
+    }
+
+    public static List<DictationRun> Load()
+    {
+        if (!File.Exists(RunsPath)) return [];
+        var result = new List<DictationRun>();
+        foreach (var line in File.ReadLines(RunsPath))
+        {
+            if (line.Length == 0) continue;
+            try
+            {
+                var run = JsonSerializer.Deserialize<DictationRun>(line, JsonOptions);
+                if (run is not null) result.Add(run);
+            }
+            catch { /* skip a malformed line rather than losing the rest of the history */ }
+        }
+        return result;
+    }
+
+    public static void Delete(Guid id) => Rewrite(Load().Where(r => r.RunId != id).ToList());
+
+    public static void DeleteGroup(string group) => Rewrite(Load().Where(r => r.Group != group).ToList());
+
+    public static void Clear()
+    {
+        if (File.Exists(RunsPath)) File.Delete(RunsPath);
+    }
+
+    private static void Rewrite(List<DictationRun> runs)
+    {
+        var body = string.Join("\n", runs.Select(r => JsonSerializer.Serialize(r, JsonOptions)));
+        File.WriteAllText(RunsPath, runs.Count == 0 ? "" : body + "\n");
+    }
+
+    /// <summary>
+    /// Purges entries past <see cref="Settings.AutoDeleteInterval"/>, then trims down to
+    /// <see cref="Settings.HistoryLimit"/> most-recent entries.
+    /// </summary>
+    private static void EnforceRetention()
+    {
+        var runs = Load();
+        var before = runs.Count;
+
+        var maxAge = Settings.Shared.AutoDeleteInterval.MaxAge();
+        if (maxAge is not null)
+        {
+            var cutoff = DateTime.UtcNow - maxAge.Value;
+            runs = runs.Where(r => r.Date >= cutoff).ToList();
+        }
+
+        var limit = Settings.Shared.HistoryLimit;
+        if (limit > 0 && runs.Count > limit)
+        {
+            runs = runs.Skip(runs.Count - limit).ToList();
+        }
+
+        if (runs.Count != before) Rewrite(runs);
+    }
+}

@@ -1,0 +1,81 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Unpackaged (no MSIX) + self-contained Windows App SDK: the app carries its own copy of
+      the WinAppSDK runtime, so it runs on a machine that doesn't have it installed, and it
+      launches as a plain .exe with no package identity — see
+      https://learn.microsoft.com/windows/apps/package-and-deploy/unpackage-winui-app.
+    -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+
+    <OutputType>WinExe</OutputType>
+    <!-- Same TFM as Shush.Core so it can be project-referenced directly. -->
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>Shush.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Platforms>x86;x64;ARM64</Platforms>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-$([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant())</RuntimeIdentifier>
+    <UseWinUI>true</UseWinUI>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Manifest Include="$(ApplicationManifest)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Shush.Core\Shush.Core.csproj" />
+    <ProjectReference Include="..\Shush.Dictionary\Shush.Dictionary.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Current stable as of 2026-09 (confirmed via `dotnet new winui-navview`'s live NuGet
+      resolution, not from memory) — pin exact versions rather than floating.
+    -->
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.4.0" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2705" />
+  </ItemGroup>
+
+  <!--
+    Release-only single-file publish settings: PublishSingleFile bundles the WinAppSDK
+    runtime, Whisper.net's native libs, NAudio, etc. into one self-extracting .exe instead of
+    the ~150 MB / 360-file folder a normal build/publish produces. EnableMsixTooling is
+    required by Microsoft.WindowsAppSDK.SingleFile.targets for resources.pri generation even
+    though this is an unpackaged app (WindowsPackageType=None above) — confirmed via a real
+    build attempt, not from memory: without it, publish fails with "PublishSingleFile requires
+    EnableMsixTooling for embedded resources.pri generation."
+    Debug is untouched (still the normal multi-file, fast-to-build output under bin/Debug).
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <EnableMsixTooling>true</EnableMsixTooling>
+  </PropertyGroup>
+
+  <!--
+    Archives every `dotnet publish -c Release` into versions/ — the previous versions/ exe
+    moves to versions/previous versions/<timestamp>/Shush.App.exe, and this publish's single
+    Shush.App.exe becomes the new versions/ latest. See scripts/Archive-Build.ps1 and
+    scripts/Build-Version.ps1 (the one-line way to trigger this).
+
+    Deliberately hooked on AfterTargets="Publish", not "Build": PublishSingleFile bundling
+    only happens during an actual publish, and a build-hooked target that itself shells out to
+    `dotnet publish` would recurse forever, since Publish's own prerequisite Build phase would
+    re-fire an AfterTargets="Build" hook. Hooking Publish directly has no such recursion risk —
+    the archive script here is plain file I/O, not another publish invocation.
+
+    The versions/ folder itself is git-tracked (not ignored) by design, but committing an
+    archived exe is still a deliberate step you take — this only stages the file on disk.
+  -->
+  <Target Name="PostPublishArchive" AfterTargets="Publish" Condition="'$(Configuration)' == 'Release'">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)..\scripts\Archive-Build.ps1&quot; -PublishExePath &quot;$(PublishDir)Shush.App.exe&quot;" />
+  </Target>
+
+</Project>

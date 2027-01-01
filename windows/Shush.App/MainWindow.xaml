@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Sidebar-nav shell — port of MainWindow.swift's persistent left sidebar (Dashboard /
+  Transcripts / Dictionary / Settings) plus content area. NavigationView's built-in
+  pane-toggle button gives the same "collapse to icon rail" behavior the Swift version
+  hand-rolled with `sidebarVisible` — no custom collapse logic needed here.
+-->
+<Window
+    x:Class="Shush.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:local="using:Shush.App"
+    mc:Ignorable="d">
+
+    <NavigationView
+        x:Name="NavView"
+        Background="{ThemeResource DSBackgroundBrush}"
+        IsBackButtonVisible="Collapsed"
+        IsSettingsVisible="False"
+        PaneDisplayMode="Left"
+        SelectionChanged="NavView_SelectionChanged">
+        <NavigationView.MenuItems>
+            <NavigationViewItem Content="Dashboard" IsSelected="True" Tag="dashboard">
+                <NavigationViewItem.Icon>
+                    <FontIcon Glyph="&#xE80F;" />
+                </NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem Content="Transcripts" Tag="transcripts">
+                <NavigationViewItem.Icon>
+                    <FontIcon Glyph="&#xE8A5;" />
+                </NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem Content="Dictionary" Tag="dictionary">
+                <NavigationViewItem.Icon>
+                    <FontIcon Glyph="&#xE70F;" />
+                </NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem Content="Settings" Tag="settings">
+                <NavigationViewItem.Icon>
+                    <FontIcon Glyph="&#xE713;" />
+                </NavigationViewItem.Icon>
+            </NavigationViewItem>
+        </NavigationView.MenuItems>
+
+        <Frame x:Name="NavFrame" />
+    </NavigationView>
+</Window>

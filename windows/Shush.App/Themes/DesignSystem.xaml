@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Port of reference-macos/Sources/Shush/UI/DesignSystem.swift's `DS` enum — every
+  color/type/spacing/radius/border value the app uses lives here; views should reference
+  these resources (StaticResource for spacing/radius/type, ThemeResource for colors) rather
+  than declaring ad-hoc values, same rule as the Swift original.
+
+  Light/dark: WinUI resolves ThemeDictionaries against the element tree's ActualTheme
+  automatically, live, including a per-window RequestedTheme override — this replaces the
+  Swift version's hand-rolled `face(light:dark:)` NSColor dynamic provider. MainWindow sets
+  RequestedTheme from Settings.Appearance (System/Light/Dark) the same way the Swift window
+  root used `.preferredColorScheme(settings.appearance.colorScheme)`.
+-->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ResourceDictionary.ThemeDictionaries>
+
+        <!-- DS.Color light values -->
+        <ResourceDictionary x:Key="Light">
+            <Color x:Key="DSBackgroundColor">#FFFFFF</Color>
+            <Color x:Key="DSSurfaceColor">#F9FAFB</Color>
+            <Color x:Key="DSSurfaceSecondaryColor">#EFEFEF</Color>
+            <Color x:Key="DSSidebarBackgroundColor">#F3F4F6</Color>
+            <Color x:Key="DSTextPrimaryColor">#1A1A1A</Color>
+            <Color x:Key="DSTextSecondaryColor">#666666</Color>
+            <Color x:Key="DSTextTertiaryColor">#999999</Color>
+            <Color x:Key="DSBorderColor">#E5E5E5</Color>
+            <Color x:Key="DSDividerColor">#EFEFEF</Color>
+            <Color x:Key="DSPrimaryColor">#3B82F6</Color>
+            <!-- Flat #DBEAFE in the source file (no dark pairing there); see the Dark
+                 dictionary below for why this token gets a real dark value here instead. -->
+            <Color x:Key="DSPrimaryLightColor">#DBEAFE</Color>
+
+            <SolidColorBrush x:Key="DSBackgroundBrush" Color="{StaticResource DSBackgroundColor}" />
+            <SolidColorBrush x:Key="DSSurfaceBrush" Color="{StaticResource DSSurfaceColor}" />
+            <SolidColorBrush x:Key="DSSurfaceSecondaryBrush" Color="{StaticResource DSSurfaceSecondaryColor}" />
+            <SolidColorBrush x:Key="DSSidebarBackgroundBrush" Color="{StaticResource DSSidebarBackgroundColor}" />
+            <SolidColorBrush x:Key="DSTextPrimaryBrush" Color="{StaticResource DSTextPrimaryColor}" />
+            <SolidColorBrush x:Key="DSTextSecondaryBrush" Color="{StaticResource DSTextSecondaryColor}" />
+            <SolidColorBrush x:Key="DSTextTertiaryBrush" Color="{StaticResource DSTextTertiaryColor}" />
+            <SolidColorBrush x:Key="DSBorderBrush" Color="{StaticResource DSBorderColor}" />
+            <SolidColorBrush x:Key="DSDividerBrush" Color="{StaticResource DSDividerColor}" />
+            <SolidColorBrush x:Key="DSPrimaryBrush" Color="{StaticResource DSPrimaryColor}" />
+            <SolidColorBrush x:Key="DSPrimaryLightBrush" Color="{StaticResource DSPrimaryLightColor}" />
+        </ResourceDictionary>
+
+        <!-- DS.Color dark values -->
+        <ResourceDictionary x:Key="Dark">
+            <Color x:Key="DSBackgroundColor">#0F172A</Color>
+            <Color x:Key="DSSurfaceColor">#1E293B</Color>
+            <Color x:Key="DSSurfaceSecondaryColor">#334155</Color>
+            <Color x:Key="DSSidebarBackgroundColor">#1A202C</Color>
+            <Color x:Key="DSTextPrimaryColor">#F1F5F9</Color>
+            <Color x:Key="DSTextSecondaryColor">#CBD5E1</Color>
+            <Color x:Key="DSTextTertiaryColor">#94A3B8</Color>
+            <Color x:Key="DSBorderColor">#334155</Color>
+            <Color x:Key="DSDividerColor">#334155</Color>
+            <Color x:Key="DSPrimaryColor">#60A5FA</Color>
+            <!-- Muted dark-blue tint standing in for the source file's flat #DBEAFE, so the
+                 "selected nav row" fill doesn't glare pale-blue on a dark sidebar. -->
+            <Color x:Key="DSPrimaryLightColor">#1E3A5F</Color>
+
+            <SolidColorBrush x:Key="DSBackgroundBrush" Color="{StaticResource DSBackgroundColor}" />
+            <SolidColorBrush x:Key="DSSurfaceBrush" Color="{StaticResource DSSurfaceColor}" />
+            <SolidColorBrush x:Key="DSSurfaceSecondaryBrush" Color="{StaticResource DSSurfaceSecondaryColor}" />
+            <SolidColorBrush x:Key="DSSidebarBackgroundBrush" Color="{StaticResource DSSidebarBackgroundColor}" />
+            <SolidColorBrush x:Key="DSTextPrimaryBrush" Color="{StaticResource DSTextPrimaryColor}" />
+            <SolidColorBrush x:Key="DSTextSecondaryBrush" Color="{StaticResource DSTextSecondaryColor}" />
+            <SolidColorBrush x:Key="DSTextTertiaryBrush" Color="{StaticResource DSTextTertiaryColor}" />
+            <SolidColorBrush x:Key="DSBorderBrush" Color="{StaticResource DSBorderColor}" />
+            <SolidColorBrush x:Key="DSDividerBrush" Color="{StaticResource DSDividerColor}" />
+            <SolidColorBrush x:Key="DSPrimaryBrush" Color="{StaticResource DSPrimaryColor}" />
+            <SolidColorBrush x:Key="DSPrimaryLightBrush" Color="{StaticResource DSPrimaryLightColor}" />
+        </ResourceDictionary>
+
+    </ResourceDictionary.ThemeDictionaries>
+
+    <!-- DS.Color semantic accents — not themed in the source file either, same in both appearances. -->
+    <Color x:Key="DSSuccessColor">#22C55E</Color>
+    <Color x:Key="DSWarningColor">#F59E0B</Color>
+    <Color x:Key="DSDangerColor">#EF4444</Color>
+    <Color x:Key="DSPurpleColor">#8B5CF6</Color>
+    <Color x:Key="DSRoseColor">#F43F5E</Color>
+
+    <SolidColorBrush x:Key="DSSuccessBrush" Color="{StaticResource DSSuccessColor}" />
+    <SolidColorBrush x:Key="DSWarningBrush" Color="{StaticResource DSWarningColor}" />
+    <SolidColorBrush x:Key="DSDangerBrush" Color="{StaticResource DSDangerColor}" />
+    <SolidColorBrush x:Key="DSPurpleBrush" Color="{StaticResource DSPurpleColor}" />
+    <SolidColorBrush x:Key="DSRoseBrush" Color="{StaticResource DSRoseColor}" />
+
+    <!--
+      Dashboard "icon chip" tints — a flat ~15% mix of each semantic accent, mirroring
+      StatsDashboard.swift's `IconChip` (`tint.opacity(0.15)` behind an SF Symbol). Flat like
+      their full-strength counterparts above, since none of these five accents vary by theme.
+    -->
+    <SolidColorBrush x:Key="DSPurpleLightBrush" Color="#268B5CF6" />
+    <SolidColorBrush x:Key="DSWarningLightBrush" Color="#26F59E0B" />
+    <SolidColorBrush x:Key="DSRoseLightBrush" Color="#26F43F5E" />
+    <SolidColorBrush x:Key="DSSuccessLightBrush" Color="#2622C55E" />
+
+    <!-- DS.Space -->
+    <x:Double x:Key="DSSpaceHair">2</x:Double>
+    <x:Double x:Key="DSSpaceTight">4</x:Double>
+    <x:Double x:Key="DSSpaceSnug">8</x:Double>
+    <x:Double x:Key="DSSpaceBase">12</x:Double>
+    <x:Double x:Key="DSSpaceRoomy">16</x:Double>
+    <x:Double x:Key="DSSpaceWide">20</x:Double>
+    <x:Double x:Key="DSSpaceSection">24</x:Double>
+    <x:Double x:Key="DSSpacePanel">32</x:Double>
+
+    <!-- DS.Radius -->
+    <CornerRadius x:Key="DSRadiusNone">0</CornerRadius>
+    <CornerRadius x:Key="DSRadiusChip">6</CornerRadius>
+    <CornerRadius x:Key="DSRadiusControl">8</CornerRadius>
+    <CornerRadius x:Key="DSRadiusCard">12</CornerRadius>
+    <CornerRadius x:Key="DSRadiusPill">999</CornerRadius>
+
+    <!-- DS.Border -->
+    <!--
+      Typed as Thickness (not x:Double) even though DS.swift's Swift source models this as a
+      flat CGFloat — every consumer binds it to a BorderThickness property (Thickness-typed),
+      and resolving a boxed x:Double into a Thickness-typed DP via {StaticResource} at markup-
+      apply time (rather than a literal string like BorderThickness="1", which the XAML
+      compiler converts to Thickness at compile time instead) crashes natively inside
+      Microsoft.UI.Xaml.dll in this Windows App SDK version - reproduced via
+      HudWindow.xaml's `BorderThickness="{StaticResource DSBorderHairline}"` binding. Typing
+      the resource itself as Thickness sidesteps the runtime conversion entirely.
+    -->
+    <Thickness x:Key="DSBorderHairline">1</Thickness>
+
+    <!--
+      Thickness-typed aliases of DSSpaceBase/DSSpaceRoomy for the specific consumers that bind
+      them to a Padding property (Thickness-typed) rather than Spacing/ColumnSpacing
+      (double-typed) — same root cause as DSBorderHairline above: a Thickness-typed DP resolving
+      an x:Double resource via {StaticResource} crashes natively inside Microsoft.UI.Xaml.dll
+      (reproduced live via DictionaryPage.xaml, TranscriptsPage.xaml, and
+      DictionaryEntryDialog.xaml's own Padding bindings, which is what these two resources fix).
+      DSSpaceBase/DSSpaceRoomy themselves stay x:Double, since most of their call sites are
+      legitimately double-typed (Spacing, ColumnSpacing) and retyping them would just move the
+      crash to those consumers instead.
+    -->
+    <Thickness x:Key="DSPaddingBase">12</Thickness>
+    <Thickness x:Key="DSPaddingRoomy">16</Thickness>
+
+    <!--
+      DS.Font — the Swift side hands out a SwiftUI.Font per role; the WinUI equivalent of "a
+      reusable named text style" is a TargetType="TextBlock" Style, so each role becomes one
+      here instead of a bare font-size resource.
+    -->
+    <Style x:Key="DSLogoTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style x:Key="DSPageTitleTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="DSNavLabelTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style x:Key="DSSectionHeaderTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style x:Key="DSLabelTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style x:Key="DSValueTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+    <Style x:Key="DSBodyTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+    <Style x:Key="DSMetaTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+    <Style x:Key="DSButtonTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style x:Key="DSMetricValueTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="32" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style x:Key="DSMetricTitleTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style x:Key="DSMetricSubtitleTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+    <Style x:Key="DSStreakNumberTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="36" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <!-- DS.Font.counter — monospaced digits for the record-elapsed-time readout. -->
+    <Style x:Key="DSCounterTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontFamily" Value="Consolas" />
+    </Style>
+
+</ResourceDictionary>
