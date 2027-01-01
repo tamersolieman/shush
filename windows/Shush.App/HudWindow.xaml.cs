@@ -233,6 +233,15 @@ public sealed partial class HudWindow : Window
         DrawWave(DictationController.DictationState.Listening);
     }
 
+    /// <summary>The bar holds two lines, so a long dictation shows its latest words.</summary>
+    private static string Tail(string text)
+    {
+        const int room = 80;
+        if (text.Length <= room) return text;
+        var cut = text.IndexOf(' ', text.Length - room);
+        return "…" + text[(cut < 0 ? text.Length - room : cut + 1)..];
+    }
+
     private void ShowLanguage()
     {
         var arabic = _controller.IsArabic;
@@ -276,14 +285,14 @@ public sealed partial class HudWindow : Window
         DictationController.DictationState.Listening =>
             string.IsNullOrEmpty(_controller.Transcript)
                 ? _controller.IsArabic ? "أستمع إليك…" : "Listening…"
-                : _controller.Transcript,
+                : Tail(_controller.Transcript),
         // Whisper (batch) transcribes in one pass on release, so there's nothing to show until
         // it lands - say what's happening instead of leaving an empty pill, same reasoning as
         // the Swift comment this mirrors.
         DictationController.DictationState.Finishing =>
             string.IsNullOrEmpty(_controller.Transcript)
                 ? _controller.IsArabic ? "جارٍ الكتابة…" : "Transcribing…"
-                : _controller.Transcript,
+                : Tail(_controller.Transcript),
         DictationController.DictationState.Error => _controller.ErrorMessage ?? "Something went wrong.",
         _ => "",
     };

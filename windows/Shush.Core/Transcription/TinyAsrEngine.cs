@@ -8,15 +8,25 @@ using Shush.Core.Support;
 namespace Shush.Core.Transcription;
 
 /// <summary>
-/// Arabic, with TinyASR, as in <c>TinyASREngine.swift</c>: live text while the key is held, and
+/// TinyASR. For Arabic, as in <c>TinyASREngine.swift</c>: live text while the key is held, and
 /// a second, more accurate pass over the same audio that gives the text typed on release.
 /// The library isn't thread safe per object, so the session and the second pass each stay on
 /// one task of their own; the audio thread only queues samples.
 /// </summary>
 public sealed class TinyAsrEngine : ITranscriptionEngine
 {
-    /// <summary>The model's Egyptian setting.</summary>
-    private const string Dialect = "ar-EG";
+    private readonly SpeechModel _model;
+    private readonly string _language;
+    private readonly bool _secondPass;
+
+    private TinyAsrEngine(SpeechModel model, string language, bool secondPass) =>
+        (_model, _language, _secondPass) = (model, language, secondPass);
+
+    /// <summary>Live text and a second pass, with the model's Egyptian setting.</summary>
+    public static TinyAsrEngine Arabic() => new(SpeechModel.Arabic, "ar-EG", true);
+
+    /// <summary>Live English words only, for <see cref="LivePreviewEngine"/>.</summary>
+    public static TinyAsrEngine EnglishPreview() => new(SpeechModel.EnglishPreview, "en", false);
 
     public IReadOnlyList<string> BiasPhrases { get; set; } = [];
     public bool ShowsLiveText => true;
@@ -27,7 +37,7 @@ public sealed class TinyAsrEngine : ITranscriptionEngine
     private volatile bool _discarded;
 
     private static readonly SemaphoreSlim Loading = new(1, 1);
-    private static nint _models;
+    private static readonly Dictionary<string, nint> Loaded = [];
 
     public async IAsyncEnumerable<TranscriptionChunk> StartAsync(
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
@@ -43,11 +53,11 @@ public sealed class TinyAsrEngine : ITranscriptionEngine
     {
         try
         {
-            var models = await Task.Run(LoadModelsAsync);
+            var models = await Task.Run(() => LoadModelsAsync(_model));
             var hints = string.Join(", ", BiasPhrases);
             var shown = "";
             var live = Task.Run(() => LiveAsync(models, hints, text => shown = text));
-            var second = Task.Run(() => SecondPassAsync(models, hints));
+            var second = _secondPass ? Task.Run(() => SecondPassAsync(models, hints)) : Task.FromResult("");
             await Task.WhenAll(live, second);
 
             if (!_discarded)
@@ -66,18 +76,18 @@ public sealed class TinyAsrEngine : ITranscriptionEngine
     }
 
     /// <summary>Loading takes a moment, so the models are kept once loaded.</summary>
-    private static async Task<nint> LoadModelsAsync()
+    private static async Task<nint> LoadModelsAsync(SpeechModel model)
     {
         await Loading.WaitAsync();
         try
         {
-            if (_models != 0) return _models;
+            if (Loaded.TryGetValue(model.SpeechPath, out var loaded)) return loaded;
             var error = new byte[512];
-            var models = tinyasr_load_file(ArabicModel.SpeechPath, ArabicModel.VoiceDetectorPath, error, (nuint)error.Length);
+            var models = tinyasr_load_file(model.SpeechPath, model.VoiceDetectorPath, error, (nuint)error.Length);
             if (models == 0) throw new TranscriptionException(Message(error));
             // Steps wait for their slowest thread, so the physical cores only.
             tinyasr_set_threads(models, (uint)Math.Clamp(Environment.ProcessorCount / 2, 1, 8));
-            return _models = models;
+            return Loaded[model.SpeechPath] = models;
         }
         finally
         {
@@ -89,7 +99,7 @@ public sealed class TinyAsrEngine : ITranscriptionEngine
     {
         var error = new byte[512];
         // Beam 4 and the light live mode, as on the Mac.
-        var session = tinyasr_session_new(models, Dialect, 0, 4, 1, error, (nuint)error.Length);
+        var session = tinyasr_session_new(models, _language, 0, 4, 1, error, (nuint)error.Length);
         if (session == 0) throw new TranscriptionException(Message(error));
         try
         {
@@ -113,7 +123,7 @@ public sealed class TinyAsrEngine : ITranscriptionEngine
     private async Task<string> SecondPassAsync(nint models, string hints)
     {
         var error = new byte[512];
-        var file = tinyasr_file_new(models, Dialect, 4, error, (nuint)error.Length);
+        var file = tinyasr_file_new(models, _language, 4, error, (nuint)error.Length);
         if (file == 0)
         {
             Log.Speech.Error($"TinyASR second pass failed: {Message(error)}");
@@ -204,7 +214,7 @@ public sealed class TinyAsrEngine : ITranscriptionEngine
         if (samples.Length > 0)
         {
             _live.Writer.TryWrite(samples);
-            _second.Writer.TryWrite(samples);
+            if (_secondPass) _second.Writer.TryWrite(samples);
         }
         return ValueTask.CompletedTask;
     }
