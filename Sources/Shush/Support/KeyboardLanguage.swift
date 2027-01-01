@@ -38,7 +38,7 @@ struct KeyboardLanguage {
         return isArabic(current) ? .arabic : .english
     }
 
-    private static func isArabic(_ languages: [String]) -> Bool {
+    private nonisolated static func isArabic(_ languages: [String]) -> Bool {
         languages.first.map { $0 == "ar" || $0.hasPrefix("ar-") } ?? false
     }
 
@@ -50,7 +50,7 @@ struct KeyboardLanguage {
         return TISCreateInputSourceList(filter, false)?.takeRetainedValue() as? [TISInputSource] ?? []
     }
 
-    private static func languages(of source: TISInputSource) -> [String] {
+    private nonisolated static func languages(of source: TISInputSource) -> [String] {
         guard let value = TISGetInputSourceProperty(source, kTISPropertyInputSourceLanguages) else { return [] }
         return Unmanaged<CFArray>.fromOpaque(value).takeUnretainedValue() as? [String] ?? []
     }
