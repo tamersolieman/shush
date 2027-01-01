@@ -26,21 +26,42 @@ jobs:
       - name: Test core
         run: dotnet test windows/Shush.Core.Tests
       - name: Publish the app
-        run: dotnet publish windows/Shush.App/Shush.App.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64
-      - name: Check the exe loads its speech libraries
+        run: dotnet publish windows/Shush.App/Shush.App.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64 -p:PublishSingleFile=false -o windows/publish
+      - name: Build the installer
         shell: pwsh
         run: |
-          $p = Start-Process windows/versions/Shush.App.exe -ArgumentList '--self-test' -PassThru
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DSource=$PWD\windows\publish" "/DOutput=$PWD\windows\dist" windows\installer\shush.iss
+          if ($LASTEXITCODE -ne 0) { throw "installer build failed" }
+      # Installed the way a person would get it, from a download the browser renamed.
+      - name: Install it
+        shell: pwsh
+        run: |
+          Copy-Item windows\dist\Shush-Setup.exe "$env:RUNNER_TEMP\Shush-Setup (1).exe"
+          $p = Start-Process "$env:RUNNER_TEMP\Shush-Setup (1).exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "install failed: $($p.ExitCode)" }
+      - name: Check every screen and the speech libraries load
+        shell: pwsh
+        run: |
+          $p = Start-Process "$env:LOCALAPPDATA\Programs\Shush\Shush.App.exe" -ArgumentList '--self-test' -PassThru
           if (-not $p.WaitForExit(300000)) { $p.Kill(); $code = 'timeout' } else { $code = $p.ExitCode }
-          Get-Content "$env:LOCALAPPDATA\Shush\logs\shush.log" -ErrorAction SilentlyContinue
+          $log = Get-Content "$env:LOCALAPPDATA\Shush\logs\shush.log" -Raw
+          Write-Output $log
           if ($code -ne 0) { throw "self-test failed: $code" }
-      - name: Check the app stays open
+          if ($log -match '\[ERROR\]' -or $log -notmatch 'every screen loaded') { throw "a screen did not load" }
+      - name: Check the app opens its window and stays open
         shell: pwsh
         run: |
-          $p = Start-Process windows/versions/Shush.App.exe -PassThru
+          Remove-Item "$env:LOCALAPPDATA\Shush\logs\shush.log"
+          $p = Start-Process "$env:LOCALAPPDATA\Programs\Shush\Shush.App.exe" -PassThru
           Start-Sleep -Seconds 20
-          Get-Content "$env:LOCALAPPDATA\Shush\logs\shush.log" -ErrorAction SilentlyContinue
+          $log = Get-Content "$env:LOCALAPPDATA\Shush\logs\shush.log" -Raw
+          Write-Output $log
           if ($p.HasExited) { throw "the app closed by itself: $($p.ExitCode)" }
+          $p.Refresh()
+          Write-Output "window: '$($p.MainWindowTitle)'"
+          if ($log -match '\[ERROR\]' -or $log -notmatch 'Activated with key') { throw "the window did not open" }
           $p.Kill()
       - name: Check the PC check script runs
         shell: pwsh
@@ -52,7 +73,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Shush-windows-x64
-          path: windows/versions/Shush.App.exe
+          path: windows/dist/Shush-Setup.exe
           if-no-files-found: error
 
   # The README's Windows button points at this one release, so its link never changes. It is
@@ -69,14 +90,15 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Shush-windows-x64
-      - name: Publish the exe to the windows-latest release
+      - name: Publish the installer to the windows-latest release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          mv Shush.App.exe Shush-Windows.exe
           gh release view windows-latest >/dev/null 2>&1 ||
             gh release create windows-latest --target "$GITHUB_SHA" --prerelease \
               --title "Shush for Windows (test build)" \
               --notes "Early Windows test build, not signed. It does not have all the Mac features yet."
-          gh release upload windows-latest Shush-Windows.exe windows/tools/shush-check.cmd --clobber
+          gh release upload windows-latest Shush-Setup.exe windows/tools/shush-check.cmd --clobber
+          # The single exe crashed when the browser saved it under another name.
+          gh release delete-asset windows-latest Shush-Windows.exe --yes 2>/dev/null || true
