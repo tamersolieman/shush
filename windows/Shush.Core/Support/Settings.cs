@@ -49,6 +49,10 @@ public sealed class Settings
 
     public SpeechEngineChoice Engine { get; set; } = SpeechEngineChoice.Whisper;
 
+    /// <summary>The language last dictated in, which the next recording starts in when there is
+    /// no Arabic keyboard to follow.</summary>
+    public bool ArabicDictation { get; set; }
+
     public bool CleanupEnabled { get; set; } = true;
     public bool SoundEnabled { get; set; } = true;
     public bool VadEnabled { get; set; } = true;
