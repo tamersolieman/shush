@@ -128,7 +128,7 @@
                                 VerticalAlignment="Center"
                                 Background="{ThemeResource DSSurfaceSecondaryBrush}"
                                 Click="PushToTalkKeyButton_Click"
-                                CornerRadius="{StaticResource DSRadiusPill}">
+                                CornerRadius="{StaticResource DSRadiusControl}">
                                 <TextBlock
                                     x:Name="PushToTalkKeyButtonText"
                                     Foreground="{ThemeResource DSTextPrimaryBrush}"

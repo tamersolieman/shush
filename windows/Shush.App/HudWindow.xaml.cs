@@ -223,6 +223,7 @@ public sealed partial class HudWindow : Window
     {
         Reposition();
         _appWindow.Show(false);
+        LabelText.Text = "Listening…";
         DrawWave(DictationController.DictationState.Listening);
     }
 
