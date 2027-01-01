@@ -42,6 +42,13 @@ jobs:
           Get-Content "$env:LOCALAPPDATA\Shush\logs\shush.log" -ErrorAction SilentlyContinue
           if ($p.HasExited) { throw "the app closed by itself: $($p.ExitCode)" }
           $p.Kill()
+      - name: Check the PC check script runs
+        shell: pwsh
+        run: |
+          "" | cmd /c windows\tools\shush-check.cmd
+          $file = Join-Path ([Environment]::GetFolderPath('Desktop')) 'shush-check.txt'
+          Get-Content $file
+          if (-not (Select-String -Path $file -Pattern 'RAM GB: \d')) { throw "the check script did not report" }
       - uses: actions/upload-artifact@v4
         with:
           name: Shush-windows-x64
@@ -58,6 +65,7 @@ jobs:
       contents: write
     concurrency: windows-release
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: Shush-windows-x64
@@ -71,4 +79,4 @@ jobs:
             gh release create windows-latest --target "$GITHUB_SHA" --prerelease \
               --title "Shush for Windows (test build)" \
               --notes "Early Windows test build, not signed. It does not have all the Mac features yet."
-          gh release upload windows-latest Shush-Windows.exe --clobber
+          gh release upload windows-latest Shush-Windows.exe windows/tools/shush-check.cmd --clobber
