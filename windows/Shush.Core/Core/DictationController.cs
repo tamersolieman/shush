@@ -28,6 +28,13 @@ public sealed class DictationController : IDisposable
 
     public event Action? StateChanged;
 
+    /// <summary>Text was just typed into another app. Raised on the UI thread.</summary>
+    public event Action<string>? Typed;
+    /// <summary>"When it fits" changed words: the changes, and the text without them.</summary>
+    public event Action<IReadOnlyList<FitChange>, string>? FitsApplied;
+    /// <summary>The rewrite shortcut was pressed.</summary>
+    public event Action? RewriteRequested;
+
     public bool IsArabic { get; private set; }
     /// <summary>How much of the Arabic model has arrived, as a percentage, while it is downloading.</summary>
     public int? ArabicDownload { get; private set; }
@@ -79,6 +86,9 @@ public sealed class DictationController : IDisposable
         _hotkey.TakesSpace = () => Settings.Shared.PushToTalkEnabled
             && State is DictationState.Starting or DictationState.Listening;
         _hotkey.OnSpace = ToggleLanguage;
+        _hotkey.OnEscape = () => { if (IsActive(State)) CancelDictation(); };
+        _hotkey.TakesRewrite = () => Settings.Shared.RewriteShortcut && State == DictationState.Idle;
+        _hotkey.OnRewrite = () => RewriteRequested?.Invoke();
         var started = _hotkey.Start();
         if (started) Log.Hotkey.Info($"Activated with key={Settings.Shared.PushToTalkKey.DisplayName}");
         else Log.Hotkey.Error($"Failed to register hook for key={Settings.Shared.PushToTalkKey.DisplayName}");
@@ -316,8 +326,9 @@ public sealed class DictationController : IDisposable
                 return;
             }
 
-            var corrector = _makeCorrector();
-            var (output, corrections) = corrector.Apply(raw);
+            var processed = await ProcessAsync(raw);
+            if (State != DictationState.Finishing) return; // cancelled during cleanup
+            var (output, corrections) = (processed.Text, processed.Corrections);
             Log.App.Info($"Dictation finished: {output.Length} chars, {corrections.Count} correction(s) applied");
 
             var (appName, appBundleId) = CaptureForegroundApp();
@@ -343,6 +354,11 @@ public sealed class DictationController : IDisposable
 
             TextInjector.Insert(output);
             if (Settings.Shared.SoundEnabled) SystemSound.Pop();
+            if (!processed.IsSnippet) Typed?.Invoke(output);
+            if (processed.Fits.Count > 0 && DictionaryCorrector.Reverting(processed.Fits, output) is { } original)
+            {
+                FitsApplied?.Invoke(processed.Fits, original);
+            }
 
             SetState(DictationState.Idle);
             Transcript = "";
@@ -351,6 +367,48 @@ public sealed class DictationController : IDisposable
         {
             _holdStarted = null;
         }
+    }
+
+    private sealed record Processed(
+        string Text, IReadOnlyList<AppliedCorrection> Corrections, IReadOnlyList<FitChange> Fits, bool IsSnippet);
+
+    /// <summary>
+    /// What happens to the words between hearing and typing. Mirrors the same stretch of
+    /// <c>DictationController.swift</c>.
+    /// </summary>
+    private async Task<Processed> ProcessAsync(string raw)
+    {
+        var settings = Settings.Shared;
+        // A snippet cue is matched on the raw transcript and its text typed verbatim: cleanup
+        // and the dictionary would rewrite a link or a signature.
+        if (SnippetStore.Shared.Match(raw) is { } snippet) return new(snippet.Text, [], [], true);
+
+        var corrector = _makeCorrector();
+        var (heard, early) = corrector.Apply(raw);
+        if (IsArabic)
+        {
+            // Cleanup and "When it fits" are written for English.
+            if (settings.CleanupEnabled) heard = SelfCorrector.Apply(heard).Text;
+            return new(heard, early, [], false);
+        }
+
+        var cleaned = heard;
+        IReadOnlyList<string> terms = DictionaryBiasing.BiasPhrases(DictionaryStore.Shared.Entries);
+        if (settings.CleanupEnabled) cleaned = SelfCorrector.Apply(cleaned, terms).Text;
+        IReadOnlyList<FitChange> fits = [];
+        if (settings.CheckWhenItFits) (cleaned, fits) = await OnlineModel.FitAsync(corrector, cleaned);
+        if (settings.CleanupEnabled)
+        {
+            var smart = settings.SmartCleanup ? await OnlineModel.CleanupAsync(cleaned, terms) : null;
+            cleaned = smart ?? RuleBasedCleanup.Format(cleaned, settings.RemoveFillerWords);
+        }
+        // And again after cleanup, for anything it brought together.
+        var late = corrector.Apply(cleaned, early.Select(c => c.To).ToHashSet());
+        var applied = early
+            .Concat(fits.Select(f => new AppliedCorrection(f.Heard, f.Write, 1)))
+            .Concat(late.Applied)
+            .ToList();
+        return new(late.Text, applied, fits, false);
     }
 
     private async Task<string> FinishAndCollect()

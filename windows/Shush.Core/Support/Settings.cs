@@ -49,11 +49,30 @@ public sealed class Settings
 
     public SpeechEngineChoice Engine { get; set; } = SpeechEngineChoice.Whisper;
 
+    /// <summary>Whisper's larger "Small" model (about 470 MB) instead of "Base".</summary>
+    public bool AccurateModel { get; set; }
+
     /// <summary>The language last dictated in, which the next recording starts in when there is
     /// no Arabic keyboard to follow.</summary>
     public bool ArabicDictation { get; set; }
 
     public bool CleanupEnabled { get; set; } = true;
+
+    /// <summary>Cleanup by the online model, when a key is saved.</summary>
+    public bool SmartCleanup { get; set; }
+    public bool PolishWriting { get; set; }
+    public bool CheckWhenItFits { get; set; } = true;
+
+    public OnlineProvider OnlineProvider { get; set; } = OnlineProvider.Gemini;
+    public string OnlineUrl { get; set; } = OnlineModel.DefaultUrl(OnlineProvider.Gemini);
+    public string OnlineModelName { get; set; } = OnlineModel.DefaultModel(OnlineProvider.Gemini);
+
+    /// <summary>Ctrl + Alt + R rewrites the selected text.</summary>
+    public bool RewriteShortcut { get; set; } = true;
+
+    public bool ArabicInterface { get; set; }
+    public bool CheckForUpdates { get; set; } = true;
+    public string? GoogleAccountEmail { get; set; }
     public bool SoundEnabled { get; set; } = true;
     public bool VadEnabled { get; set; } = true;
     public bool RemoveFillerWords { get; set; } = true;
