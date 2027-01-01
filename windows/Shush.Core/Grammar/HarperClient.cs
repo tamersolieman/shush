@@ -31,6 +31,7 @@ public sealed class HarperClient : IDisposable
     private Process? _process;
     private int _nextId;
     private int _documents;
+    private volatile string _lastError = "";
 
     private HarperClient(string executable, string home) => (_executable, _home) = (executable, home);
 
@@ -158,12 +159,17 @@ public sealed class HarperClient : IDisposable
             CreateNoWindow = true,
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
+            RedirectStandardError = true,
         };
         foreach (var name in new[] { "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "XDG_DATA_HOME" })
         {
             info.Environment[name] = _home;
         }
         _process = Process.Start(info) ?? throw new InvalidOperationException("Harper did not start.");
+        // Read or it blocks once the pipe fills; the last line says why it stopped.
+        _lastError = "";
+        _process.ErrorDataReceived += (_, e) => { if (!string.IsNullOrWhiteSpace(e.Data)) _lastError = e.Data; };
+        _process.BeginErrorReadLine();
 
         var id = ++_nextId;
         await SendAsync(new JsonObject
@@ -230,7 +236,11 @@ public sealed class HarperClient : IDisposable
         while (!header.ToString().EndsWith("\r\n\r\n", StringComparison.Ordinal))
         {
             // A pipe read does not honour cancellation by itself.
-            if (await stream.ReadAsync(one, token).AsTask().WaitAsync(token) == 0) throw new IOException("Harper stopped.");
+            if (await stream.ReadAsync(one, token).AsTask().WaitAsync(token) == 0) {
+                _process.WaitForExit(2000);
+                var code = _process.HasExited ? _process.ExitCode.ToString() : "running";
+                throw new IOException($"Harper stopped (exit {code}). {_lastError}");
+            }
             header.Append((char)one[0]);
         }
         var length = header.ToString().Split("\r\n")
