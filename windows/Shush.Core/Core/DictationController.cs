@@ -190,6 +190,7 @@ public sealed class DictationController : IDisposable
     private void PickLanguage()
     {
         _keyboard = KeyboardLanguage.CurrentIsArabic();
+        Log.Hotkey.Info($"Keyboard at start: {KeyboardLanguage.Describe()}");
         IsArabic = _keyboard ?? Settings.Shared.ArabicDictation;
         if (IsArabic && !ArabicModel.IsInstalled)
         {
@@ -212,6 +213,7 @@ public sealed class DictationController : IDisposable
     {
         var now = KeyboardLanguage.CurrentIsArabic();
         if (now == _keyboard) return;
+        Log.Hotkey.Info($"Keyboard changed: {KeyboardLanguage.Describe()}");
         _keyboard = now;
         if (now is bool arabic && arabic != IsArabic) Use(arabic);
     }
