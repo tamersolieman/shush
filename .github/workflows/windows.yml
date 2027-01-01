@@ -44,7 +44,6 @@ jobs:
       - name: Check every screen and the speech libraries load
         shell: pwsh
         run: |
-          "claude code`r`ncloud code -> Claude Code`r`nJira" | Set-Content "$data\dictionary.txt" -Encoding utf8NoBOM
           $p = Start-Process "$env:LOCALAPPDATA\Programs\Shush\Shush.App.exe" -ArgumentList '--self-test' -PassThru
           if (-not $p.WaitForExit(300000)) { $p.Kill(); $code = 'timeout' } else { $code = $p.ExitCode }
           $log = Get-Content "$env:LOCALAPPDATA\Shush\logs\shush.log" -Raw
@@ -94,6 +93,7 @@ jobs:
           @{ TotalRuns = 2400; TotalWords = 30000; TotalAudioSeconds = 12000; DictionaryFixes = 12; WordsCorrected = 15
              AppTallies = @{ slack = @{ Name = 'Slack'; Count = 1300 }; word = @{ Name = 'Word'; Count = 1100 } }
              DayCounts = $days; MonthWords = @{ $now.ToString('yyyy-MM') = 30000 } } | ConvertTo-Json -Depth 4 | Set-Content "$data\lifetime-stats.json" -Encoding utf8NoBOM
+          "claude code`r`ncloud code -> Claude Code`r`nJira" | Set-Content "$data\dictionary.txt" -Encoding utf8NoBOM
           $p = Start-Process "$env:LOCALAPPDATA\Programs\Shush\Shush.App.exe" -ArgumentList '--screenshots', "$env:GITHUB_WORKSPACE\windows\shots" -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "the pictures timed out" }
           if ($p.ExitCode -ne 0) { Get-Content "$data\logs\shush.log" -Tail 40; throw "the pictures failed" }
