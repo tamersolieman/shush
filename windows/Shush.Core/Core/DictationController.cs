@@ -150,7 +150,7 @@ public sealed class DictationController : IDisposable
 
         if (Settings.Shared.MuteWhileRecording)
         {
-            _mutedForRecording = SystemAudio.SetOutputMuted(true);
+            _mutedForRecording = SystemAudio.Mute();
         }
 
         try
@@ -461,7 +461,7 @@ public sealed class DictationController : IDisposable
     private void UnmuteIfNeeded()
     {
         if (!_mutedForRecording) return;
-        SystemAudio.SetOutputMuted(false);
+        SystemAudio.Unmute();
         _mutedForRecording = false;
     }
 

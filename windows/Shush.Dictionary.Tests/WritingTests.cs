@@ -152,6 +152,7 @@ public class WritingTests
     [InlineData("uh-huh, hmm, mhm, this is, , the the test , ?", "This is, the test?")]
     [InlineData("i'm sorry i missed your call", "I'm sorry i missed your call.")]
     [InlineData("I think so, um", "I think so.")]
+    [InlineData("open google.com and v2.beta now. then stop", "Open google.com and v2.beta now. Then stop.")]
     public void Cleanup(string input, string expected) => Assert.Equal(expected, RuleBasedCleanup.Format(input));
 
     [Fact]

@@ -70,14 +70,17 @@ public static class RuleBasedCleanup
     {
         var chars = text.ToCharArray();
         var next = true;
+        var ended = false;
         for (var i = 0; i < chars.Length; i++)
         {
+            // A stop ends a sentence only before a space, so "google.com" and "v2.beta" stay.
+            if (chars[i] == '\n' || (ended && char.IsWhiteSpace(chars[i]))) next = true;
+            ended = chars[i] is '.' or '!' or '?';
             if (next && char.IsLetter(chars[i]))
             {
                 chars[i] = char.ToUpperInvariant(chars[i]);
                 next = false;
             }
-            else if (chars[i] is '.' or '!' or '?' or '\n') next = true;
         }
         return new string(chars);
     }
