@@ -73,6 +73,8 @@ final class DictationController {
     private(set) var level: Float = 0
 
     private let hotkey = HotkeyMonitor()
+    private let keyboard: KeyboardLanguage
+    private let keyboardWatcher = KeyboardLanguageWatcher()
     private let capture = AudioCapture()
     /// Escape, watched only while a recording is active — a passive observer, so it never
     /// swallows Escape presses that belong to whatever app has focus.
@@ -113,10 +115,12 @@ final class DictationController {
 
     init(
         formatter: (any TextFormatter)? = nil,
-        makeEngine: @escaping DictationSession.EngineMaker = engineForCurrentSetting
+        makeEngine: @escaping DictationSession.EngineMaker = engineForCurrentSetting,
+        keyboard: KeyboardLanguage = .system
     ) {
         self.formatter = formatter
         self.makeEngine = makeEngine
+        self.keyboard = keyboard
     }
 
     // MARK: - Lifecycle
@@ -143,12 +147,15 @@ final class DictationController {
             self.endDictation()
         }
         hotkey.onSpace = { [weak self] in self?.toggleLanguage() ?? false }
+        keyboardWatcher.onChange = { [weak self] in self?.followKeyboard() }
+        keyboardWatcher.start()
         installCancelMonitor()
         return hotkey.start()
     }
 
     func deactivate() {
         hotkey.stop()
+        keyboardWatcher.stop()
         removeCancelMonitor()
         downloadTask?.cancel()
         downloadTask = nil
@@ -199,18 +206,33 @@ final class DictationController {
     // MARK: - Dictation
 
     /// Switches between English and Arabic during a recording: the HUD button, or Space while
-    /// the key is held. The choice is kept for the next dictation.
+    /// the key is held. The keyboard moves with it, and the choice is kept for the next dictation.
     ///
     /// - Returns: `false` when there is no recording to switch.
     @discardableResult
     func toggleLanguage() -> Bool {
-        guard state == .starting || state == .listening, let session else { return false }
-        if !isArabic && !ArabicModel.isInstalled() {
+        guard state == .starting || state == .listening, session != nil else { return false }
+        if use(isArabic ? .english : .arabic) { keyboard.select(language) }
+        return true
+    }
+
+    /// The keyboard language changed: a recording in progress changes with it.
+    private func followKeyboard() {
+        guard state == .starting || state == .listening, let next = keyboard.current(), next != language
+        else { return }
+        use(next)
+    }
+
+    /// - Returns: `false` if the recording stays as it was because Arabic has to be downloaded first.
+    @discardableResult
+    private func use(_ next: DictationLanguage) -> Bool {
+        guard let session else { return false }
+        if next == .arabic && !ArabicModel.isInstalled() {
             // English carries on while the model arrives.
             downloadArabicModel()
-            return true
+            return false
         }
-        language = isArabic ? .english : .arabic
+        language = next
         Settings.shared.arabicDictation = isArabic
         transcript = ""
         session.use(language)
@@ -219,7 +241,8 @@ final class DictationController {
 
     private func beginDictation() {
         guard state.acceptsNewRecording else { return }
-        language = Settings.shared.arabicDictation ? .arabic : .english
+        // The keyboard decides. Without an Arabic keyboard, the last language used does.
+        language = keyboard.current() ?? (Settings.shared.arabicDictation ? .arabic : .english)
         if isArabic && !ArabicModel.isInstalled() {
             language = .english
             downloadArabicModel()
@@ -425,8 +448,8 @@ final class DictationController {
         arabicDownload = 0
         downloadTask = Task { @MainActor in
             var notice = L.t(
-                "Arabic is ready. Tap Space while holding your key to switch.",
-                "العربية جاهزة. اضغط Space أثناء الاستمرار على المفتاح للتبديل."
+                "Arabic is ready. Switch your keyboard to Arabic to dictate in it.",
+                "العربية جاهزة. حوّل لوحة المفاتيح إلى العربية للإملاء بها."
             )
             do {
                 try await ArabicModel.install { fraction in

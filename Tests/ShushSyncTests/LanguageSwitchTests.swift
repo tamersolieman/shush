@@ -159,3 +159,22 @@ final class SpaceSwitchTests: XCTestCase {
         XCTAssertEqual(switches, 0)
     }
 }
+
+@MainActor
+final class KeyboardLanguageTests: XCTestCase {
+    private let keyboards = [["en"], ["ar"]]
+
+    func testTheKeyboardInUseDecides() {
+        XCTAssertEqual(KeyboardLanguage.language(current: ["ar"], enabled: keyboards), .arabic)
+        XCTAssertEqual(KeyboardLanguage.language(current: ["en"], enabled: keyboards), .english)
+        XCTAssertEqual(KeyboardLanguage.language(current: ["fr"], enabled: keyboards + [["fr"]]), .english)
+    }
+
+    func testOnlyTheMainLanguageOfAKeyboardCounts() {
+        XCTAssertEqual(KeyboardLanguage.language(current: ["en", "ar"], enabled: keyboards), .english)
+    }
+
+    func testWithoutAnArabicKeyboardThereIsNothingToFollow() {
+        XCTAssertNil(KeyboardLanguage.language(current: ["en"], enabled: [["en"], ["fr"]]))
+    }
+}
