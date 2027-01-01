@@ -7,7 +7,9 @@ import Foundation
 /// The tap runs on a real-time audio thread, so everything it touches lives behind
 /// `nonisolated(unsafe)` and is only ever mutated from that one thread.
 final class AudioCapture: @unchecked Sendable {
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
+    /// The input node keeps a chosen microphone, so going back to the default needs a new engine.
+    private var usesChosenDevice = false
     private nonisolated(unsafe) var converter: AVAudioConverter?
     private nonisolated(unsafe) var outputFormat: AVAudioFormat?
     private var isRunning = false
@@ -46,17 +48,28 @@ final class AudioCapture: @unchecked Sendable {
         self.vadEnabled = vadEnabled
         self.silenceGate = SilenceGate(threshold: Self.silenceThreshold, tail: vadTailSeconds)
 
+        if usesChosenDevice {
+            engine = AVAudioEngine()
+            usesChosenDevice = false
+        }
+
         let input = engine.inputNode
         // Must happen before reading the native format below — switching devices can
         // change the sample rate the tap sees.
         if let microphoneDeviceID {
             do {
                 try input.auAudioUnit.setDeviceID(microphoneDeviceID)
+                usesChosenDevice = true
             } catch {
                 Log.audio.error("couldn't switch to chosen microphone, using default: \(error.localizedDescription)")
             }
         }
         let nativeFormat = input.outputFormat(forBus: 0)
+        // With no microphone connected the format is empty, and tapping it crashes the app.
+        guard nativeFormat.sampleRate > 0, nativeFormat.channelCount > 0 else {
+            usesChosenDevice = true
+            throw NoMicrophone()
+        }
 
         converter = nativeFormat == outputFormat
             ? nil
@@ -71,6 +84,10 @@ final class AudioCapture: @unchecked Sendable {
         try engine.start()
         isRunning = true
         Log.audio.info("capture started — native \(nativeFormat.sampleRate)Hz → engine \(outputFormat.sampleRate)Hz")
+    }
+
+    struct NoMicrophone: LocalizedError {
+        var errorDescription: String? { "No microphone is connected." }
     }
 
     func stop() {

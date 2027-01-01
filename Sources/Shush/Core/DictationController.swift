@@ -1,6 +1,7 @@
 import ShushDictionary
 import AVFoundation
 import AppKit
+import CoreAudio
 import FluidAudio
 import Foundation
 import Observation
@@ -102,16 +103,19 @@ final class DictationController {
 
     private var session: DictationSession?
     private var consumeTask: Task<Void, Never>?
+    /// Counts recordings, so that one that was cancelled while finishing types nothing and
+    /// leaves the next one alone.
+    private var utterance = 0
+    private var followsHotkeySetting = false
 
     /// Timestamps for the dashboard: when the key went down, and when it came up.
     private var holdStarted: Date?
     private var releasedAt: Date?
     private var engineName = ""
 
-    /// Whether this hold actually muted the output — only true if `muteWhileRecording` was
-    /// on *and* the mute call succeeded, so `endDictation`/`cancelDictation` know whether
-    /// there's anything to restore.
-    private var mutedForRecording = false
+    /// The output this hold muted, if any — nil when `muteWhileRecording` is off, the mute
+    /// failed, or the output was muted already, so there is nothing to restore.
+    private var mutedOutput: AudioDeviceID?
 
     init(
         formatter: (any TextFormatter)? = nil,
@@ -150,7 +154,24 @@ final class DictationController {
         keyboardWatcher.onChange = { [weak self] in self?.followKeyboard() }
         keyboardWatcher.start()
         installCancelMonitor()
+        followHotkeySetting()
         return hotkey.start()
+    }
+
+    /// A key that arrives from another Mac through sync applies without a restart.
+    private func followHotkeySetting() {
+        guard !followsHotkeySetting else { return }
+        followsHotkeySetting = true
+        withObservationTracking {
+            _ = Settings.shared.pushToTalkKey
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                self.followsHotkeySetting = false
+                self.hotkey.key = Settings.shared.pushToTalkKey
+                self.followHotkeySetting()
+            }
+        }
     }
 
     func deactivate() {
@@ -247,12 +268,13 @@ final class DictationController {
             language = .english
             downloadArabicModel()
         }
+        utterance += 1
         state = .starting
         transcript = ""
         holdStarted = Date()
 
         if Settings.shared.muteWhileRecording {
-            mutedForRecording = SystemAudio.setOutputMuted(true)
+            mutedOutput = SystemAudio.muteOutput()
         }
 
         let session = DictationSession(language: language, makeEngine: makeEngine)
@@ -331,6 +353,7 @@ final class DictationController {
         releasedAt = Date()
         unmuteIfNeeded()
 
+        let current = utterance
         Task { @MainActor in
             // A wedged engine call (native model code stuck, `finalizeAndFinishThroughEndOfInput`
             // never returning) used to leave `state` parked at `.finishing` forever — the HUD
@@ -338,26 +361,15 @@ final class DictationController {
             // guards on `state != .finishing`. Race the finalize sequence against a timeout so
             // the app always recovers to `.idle` even if the stuck call itself never unblocks;
             // the abandoned task is left to finish (or not) on its own rather than blocking UI.
-            let outcome = await withTaskGroup(of: Bool?.self) { group in
-                // `TaskGroup.addTask { @MainActor in ... self ... }` directly trips a Swift
-                // region-isolation-checker bug ("pattern the checker does not understand").
-                // Routing through a plain `Task { @MainActor in }.value` from a non-isolated
-                // addTask closure sidesteps it.
-                group.addTask { await Task { @MainActor in await self.finishSession() }.value }
-                group.addTask {
-                    try? await Task.sleep(for: .seconds(30))
-                    return nil
-                }
-                let first = await group.next() ?? nil
-                group.cancelAll()
-                return first
-            }
+            let finished = await Self.completes(within: .seconds(30)) { await self.finishSession() }
+            // Escape while finishing: nothing is typed, and a newer recording is left alone.
+            guard current == utterance else { return }
 
             consumeTask = nil
             session = nil
             engineName = isArabic ? "TinyASR (Arabic)" : Settings.shared.engine.displayName
 
-            guard outcome != nil else {
+            guard finished else {
                 Log.speech.error("dictation finalize timed out after 30s — resetting to idle")
                 fail(L.t(
                     "Transcription took too long and was cancelled.",
@@ -430,6 +442,9 @@ final class DictationController {
                 }
             }
 
+            // Cleanup and translation take a while; Escape may have come during them.
+            guard current == utterance else { return }
+
             // Captured right before injection, not at hold-start: the HUD is a
             // non-activating panel, so whatever app is frontmost *now* is the one that's
             // about to receive the text — the one the dashboard should credit.
@@ -492,6 +507,7 @@ final class DictationController {
 
     /// What the floating bar says about an error, in the app's language where Shush wrote it.
     private static func message(for error: any Error) -> String {
+        if error is AudioCapture.NoMicrophone, L.isArabic { return "لا يوجد ميكروفون متصل." }
         guard L.isArabic, let error = error as? TranscriptionError else { return error.localizedDescription }
         return switch error {
         case .localeUnsupported(let locale): "الإملاء غير متاح للغة \(locale.identifier) على هذا الجهاز."
@@ -519,6 +535,7 @@ final class DictationController {
     }
 
     private func cancelDictation() {
+        utterance += 1
         capture.stop()
         unmuteIfNeeded()
         consumeTask?.cancel()
@@ -529,18 +546,37 @@ final class DictationController {
         becomeIdle()
     }
 
-    private func finishSession() async -> Bool {
+    private func finishSession() async {
+        // Read both now: a newer recording may replace them while the engine finishes.
+        let (session, consumeTask) = (session, consumeTask)
         await session?.finish()
         await consumeTask?.value
-        return true
+    }
+
+    /// Whether `work` ends in time. It is left running if not: a task group would wait for it
+    /// anyway, since a stuck engine call ignores cancellation.
+    static func completes(within limit: Duration, _ work: @escaping @MainActor () async -> Void) async -> Bool {
+        let (results, continuation) = AsyncStream<Bool>.makeStream()
+        Task { @MainActor in
+            await work()
+            continuation.yield(true)
+        }
+        let timer = Task {
+            try? await Task.sleep(for: limit)
+            continuation.yield(false)
+        }
+        var iterator = results.makeAsyncIterator()
+        let finished = await iterator.next() ?? false
+        timer.cancel()
+        return finished
     }
 
     // MARK: - Helpers
 
     private func unmuteIfNeeded() {
-        guard mutedForRecording else { return }
-        SystemAudio.setOutputMuted(false)
-        mutedForRecording = false
+        guard let device = mutedOutput else { return }
+        SystemAudio.unmute(device)
+        mutedOutput = nil
     }
 
     /// Files the finished utterance for the dashboard.
@@ -579,6 +615,7 @@ final class DictationController {
     private func fail(_ message: String) {
         Log.app.error("\(message)")
         capture.stop()
+        unmuteIfNeeded()
         session?.cancel()
         session = nil
         consumeTask?.cancel()

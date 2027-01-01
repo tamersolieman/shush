@@ -133,11 +133,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for url in urls where url.scheme == "shush" {
             switch url.host {
             case "clear":
-                RunLog.clear()
+                confirmClearHistory()
             default:
                 break
             }
         }
+    }
+
+    /// Any web page can open a `shush://` link, so history is never deleted without asking.
+    private func confirmClearHistory() {
+        let alert = NSAlert()
+        alert.messageText = L.t("Delete all transcripts?", "حذف كل النصوص؟")
+        alert.informativeText = L.t("A link asked Shush to clear its history. This can't be undone.",
+                                    "طلب رابط من شُوش مسح السجل. لا يمكن التراجع عن ذلك.")
+        alert.addButton(withTitle: L.t("Cancel", "إلغاء"))
+        alert.addButton(withTitle: L.t("Delete", "حذف")).hasDestructiveAction = true
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertSecondButtonReturn { RunLog.clear() }
     }
 
     /// This is a menu-bar-first app — closing the main window should leave the hotkey and

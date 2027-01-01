@@ -4,25 +4,42 @@ import Foundation
 /// Mutes and restores the default output device — used to keep a recording from picking up
 /// whatever's currently playing.
 enum SystemAudio {
-    @discardableResult
-    static func setOutputMuted(_ muted: Bool) -> Bool {
-        guard let deviceID = defaultOutputDevice() else { return false }
+    /// Mutes the default output.
+    ///
+    /// - Returns: the device to unmute afterwards, or nil when there is nothing to restore:
+    ///   no mute control, or the user had muted it already.
+    static func muteOutput() -> AudioDeviceID? {
+        guard let device = defaultOutputDevice() else { return nil }
+        var address = muteAddress
+        guard AudioObjectHasProperty(device, &address) else {
+            Log.audio.info("default output device has no mute control — skipping")
+            return nil
+        }
+        var value: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &value) == noErr, value == 0
+        else { return nil }
+        return set(muted: true, on: device) ? device : nil
+    }
 
-        var address = AudioObjectPropertyAddress(
+    /// Takes the device that was muted, since the default may have changed meanwhile.
+    static func unmute(_ device: AudioDeviceID) {
+        _ = set(muted: false, on: device)
+    }
+
+    private static var muteAddress: AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(
             mSelector: kAudioDevicePropertyMute,
             mScope: kAudioDevicePropertyScopeOutput,
             mElement: kAudioObjectPropertyElementMain
         )
-        guard AudioObjectHasProperty(deviceID, &address) else {
-            Log.audio.info("default output device has no mute control — skipping")
-            return false
-        }
+    }
 
+    private static func set(muted: Bool, on device: AudioDeviceID) -> Bool {
+        var address = muteAddress
         var value: UInt32 = muted ? 1 : 0
-        let status = AudioObjectSetPropertyData(
-            deviceID, &address, 0, nil, UInt32(MemoryLayout<UInt32>.size), &value
-        )
-        return status == noErr
+        let size = UInt32(MemoryLayout<UInt32>.size)
+        return AudioObjectSetPropertyData(device, &address, 0, nil, size, &value) == noErr
     }
 
     private static func defaultOutputDevice() -> AudioDeviceID? {

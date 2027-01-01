@@ -141,18 +141,32 @@ enum TextInjector {
 
     // MARK: - Strategy 2: Pasteboard + ⌘V
 
+    private typealias Saved = [[NSPasteboard.PasteboardType: Data]]
+
+    /// The clipboard from before a paste that hasn't been restored yet, and the change count
+    /// that paste left behind.
+    private static var unrestored: (saved: Saved, changeCount: Int)?
+
     private static func insertViaPasteboard(_ text: String) {
         let pasteboard = NSPasteboard.general
-        let saved = pasteboard.pasteboardItems?.compactMap { item -> [NSPasteboard.PasteboardType: Data] in
-            var copy: [NSPasteboard.PasteboardType: Data] = [:]
-            for type in item.types {
-                if let data = item.data(forType: type) { copy[type] = data }
-            }
-            return copy
+        // A second paste soon after the first finds our own text there, not the user's.
+        let saved: Saved
+        if let unrestored, unrestored.changeCount == pasteboard.changeCount {
+            saved = unrestored.saved
+        } else {
+            saved = pasteboard.pasteboardItems?.map { item in
+                var copy: [NSPasteboard.PasteboardType: Data] = [:]
+                for type in item.types {
+                    if let data = item.data(forType: type) { copy[type] = data }
+                }
+                return copy
+            } ?? []
         }
 
         pasteboard.clearContents()
         pasteboard.setString(text, forType: .string)
+        let written = pasteboard.changeCount
+        unrestored = (saved, written)
 
         Task { @MainActor in
             // Give the target app a moment to observe the new pasteboard generation before
@@ -164,6 +178,9 @@ enum TextInjector {
             // The paste is asynchronous in the target app; restore only once it's had time
             // to read the pasteboard.
             try? await Task.sleep(for: .milliseconds(500))
+            // Something copied since then is newer than what was saved.
+            guard pasteboard.changeCount == written else { return }
+            unrestored = nil
             restore(saved, to: pasteboard)
         }
     }
@@ -185,11 +202,8 @@ enum TextInjector {
         up.post(tap: .cghidEventTap)
     }
 
-    private static func restore(
-        _ saved: [[NSPasteboard.PasteboardType: Data]]?,
-        to pasteboard: NSPasteboard
-    ) {
-        guard let saved, !saved.isEmpty else { return }
+    private static func restore(_ saved: Saved, to pasteboard: NSPasteboard) {
+        guard !saved.isEmpty else { return }
         pasteboard.clearContents()
         let items = saved.map { entry -> NSPasteboardItem in
             let item = NSPasteboardItem()
