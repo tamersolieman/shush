@@ -47,22 +47,31 @@ public static class RunLog
     /// <summary>A transcript was added, changed or removed on this PC.</summary>
     public static event Action? Edited;
 
+    /// <summary>Sync reads the file from its own thread.</summary>
+    private static readonly object Gate = new();
+
     public static void Record(DictationRun run)
     {
-        Append(run);
-        LifetimeStatsStore.Shared.Record(run);
-        EnforceRetention();
+        lock (Gate)
+        {
+            Append(run);
+            LifetimeStatsStore.Shared.Record(run);
+            EnforceRetention();
+        }
         Edited?.Invoke();
     }
 
     /// <summary>Changes a transcript's words, after a fix.</summary>
     public static void Update(Guid id, string text)
     {
-        var runs = Load();
-        var index = runs.FindIndex(r => r.RunId == id);
-        if (index < 0) return;
-        runs[index] = runs[index] with { Text = text, Id = id };
-        Rewrite(runs);
+        lock (Gate)
+        {
+            var runs = Load();
+            var index = runs.FindIndex(r => r.RunId == id);
+            if (index < 0) return;
+            runs[index] = runs[index] with { Text = text, Id = id };
+            Rewrite(runs);
+        }
         Edited?.Invoke();
     }
 
@@ -97,6 +106,11 @@ public static class RunLog
 
     public static List<DictationRun> Load()
     {
+        lock (Gate) return Read();
+    }
+
+    private static List<DictationRun> Read()
+    {
         if (!File.Exists(RunsPath)) return [];
         var result = new List<DictationRun>();
         foreach (var line in File.ReadLines(RunsPath))
@@ -118,11 +132,14 @@ public static class RunLog
 
     public static void Delete(Guid id)
     {
-        Rewrite(Load().Where(r => r.RunId != id).ToList());
+        lock (Gate) Rewrite(Load().Where(r => r.RunId != id).ToList());
         Edited?.Invoke();
     }
 
-    public static void DeleteGroup(string group) => Rewrite(Load().Where(r => r.Group != group).ToList());
+    public static void DeleteGroup(string group)
+    {
+        lock (Gate) Rewrite(Load().Where(r => r.Group != group).ToList());
+    }
 
     public static void Clear()
     {
@@ -140,6 +157,11 @@ public static class RunLog
     /// <see cref="Settings.HistoryLimit"/> most-recent entries.
     /// </summary>
     public static void EnforceRetention()
+    {
+        lock (Gate) Trim();
+    }
+
+    private static void Trim()
     {
         var runs = Load();
         var before = runs.Count;

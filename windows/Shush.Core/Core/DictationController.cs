@@ -53,6 +53,8 @@ public sealed class DictationController : IDisposable
     private Task<string>? _consumeTask;
     private DateTime? _holdStarted;
     private bool _mutedForRecording;
+    /// <summary>Counts recordings, so work left over from a cancelled one is dropped.</summary>
+    private int _session;
 
     public DictationController(Func<bool, ITranscriptionEngine> makeEngine, Func<DictionaryCorrector> makeCorrector)
     {
@@ -133,6 +135,7 @@ public sealed class DictationController : IDisposable
     private async void BeginDictation()
     {
         if (State != DictationState.Idle) return;
+        _session++;
         Log.App.Info($"Dictation starting (engine={Settings.Shared.Engine})");
         PickLanguage();
         SetState(DictationState.Starting);
@@ -297,6 +300,8 @@ public sealed class DictationController : IDisposable
     private async void EndDictation()
     {
         if (!IsActive(State) || State == DictationState.Finishing) return;
+        var session = _session;
+        bool Stale() => session != _session || State != DictationState.Finishing;
         SetState(DictationState.Finishing);
         _capture.Stop();
         Level = 0;
@@ -311,13 +316,14 @@ public sealed class DictationController : IDisposable
 
             if (completed != finishTask)
             {
+                if (Stale()) return;
                 Log.Speech.Error("Transcription timed out after 30s");
                 Fail("Transcription took too long and was cancelled.");
                 return;
             }
 
             var raw = await finishTask;
-            if (State != DictationState.Finishing) return; // failed or cancelled meanwhile
+            if (Stale()) return; // failed or cancelled meanwhile
             if (string.IsNullOrWhiteSpace(raw))
             {
                 Log.App.Info("Dictation produced no text (silence/VAD) - nothing recorded or injected");
@@ -327,7 +333,7 @@ public sealed class DictationController : IDisposable
             }
 
             var processed = await ProcessAsync(raw);
-            if (State != DictationState.Finishing) return; // cancelled during cleanup
+            if (Stale()) return; // cancelled during cleanup
             var (output, corrections) = (processed.Text, processed.Corrections);
             Log.App.Info($"Dictation finished: {output.Length} chars, {corrections.Count} correction(s) applied");
 
@@ -363,9 +369,15 @@ public sealed class DictationController : IDisposable
             SetState(DictationState.Idle);
             Transcript = "";
         }
+        catch (Exception ex)
+        {
+            // This is async void: anything thrown here would close the app.
+            Log.App.Error("Finishing a dictation failed", ex);
+            if (!Stale()) Fail("Something went wrong while typing the text.");
+        }
         finally
         {
-            _holdStarted = null;
+            if (session == _session) _holdStarted = null;
         }
     }
 
@@ -451,7 +463,10 @@ public sealed class DictationController : IDisposable
         Log.App.Error($"Dictation failed: {message}");
         _capture.Stop();
         _sessionCts?.Cancel();
+        var engine = _engine;
         _engine = null;
+        if (engine is not null) _ = engine.DisposeAsync();
+        UnmuteIfNeeded();
         ErrorMessage = message;
         SetState(DictationState.Error);
         Level = 0;

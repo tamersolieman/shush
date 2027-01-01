@@ -115,9 +115,16 @@ public sealed class DictionaryStore
             var known = Entries.GroupBy(e => e.FileLine).ToDictionary(g => g.Key, g => g.First().Id);
             Entries = Parse(text).Select(e => known.TryGetValue(e.FileLine, out var id) ? e with { Id = id } : e).ToList();
         }
-        catch
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
             Entries = [];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Held by an editor for a moment: keep what is loaded, or the next save would
+            // write an empty dictionary over it.
+            Log.App.Error("Couldn't read dictionary.txt", ex);
+            return;
         }
         Changed?.Invoke();
     }
