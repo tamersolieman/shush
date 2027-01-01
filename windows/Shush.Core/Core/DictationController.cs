@@ -30,10 +30,12 @@ public sealed class DictationController : IDisposable
 
     /// <summary>Text was just typed into another app. Raised on the UI thread.</summary>
     public event Action<string>? Typed;
-    /// <summary>"When it fits" changed words: the changes, and the text without them.</summary>
-    public event Action<IReadOnlyList<FitChange>, string>? FitsApplied;
+    /// <summary>"When it fits" changed words: the changes, what was typed, and the text without them.</summary>
+    public event Action<IReadOnlyList<FitChange>, string, string>? FitsApplied;
     /// <summary>The rewrite shortcut was pressed.</summary>
     public event Action? RewriteRequested;
+    /// <summary>Escape was pressed anywhere.</summary>
+    public event Action? Escaped;
 
     public bool IsArabic { get; private set; }
     /// <summary>How much of the Arabic model has arrived, as a percentage, while it is downloading.</summary>
@@ -88,7 +90,11 @@ public sealed class DictationController : IDisposable
         _hotkey.TakesSpace = () => Settings.Shared.PushToTalkEnabled
             && State is DictationState.Starting or DictationState.Listening;
         _hotkey.OnSpace = ToggleLanguage;
-        _hotkey.OnEscape = () => { if (IsActive(State)) CancelDictation(); };
+        _hotkey.OnEscape = () =>
+        {
+            if (IsActive(State)) CancelDictation();
+            Escaped?.Invoke();
+        };
         _hotkey.TakesRewrite = () => Settings.Shared.RewriteShortcut && State == DictationState.Idle;
         _hotkey.OnRewrite = () => RewriteRequested?.Invoke();
         var started = _hotkey.Start();
@@ -358,16 +364,17 @@ public sealed class DictationController : IDisposable
                 Log.App.Error("Failed to record run to history/lifetime stats", ex);
             }
 
-            TextInjector.Insert(output);
+            var paste = TextInjector.InsertAsync(output);
             if (Settings.Shared.SoundEnabled) SystemSound.Pop();
+            SetState(DictationState.Idle);
+            Transcript = "";
+            await paste;
+
             if (!processed.IsSnippet) Typed?.Invoke(output);
             if (processed.Fits.Count > 0 && DictionaryCorrector.Reverting(processed.Fits, output) is { } original)
             {
-                FitsApplied?.Invoke(processed.Fits, original);
+                FitsApplied?.Invoke(processed.Fits, output, original);
             }
-
-            SetState(DictationState.Idle);
-            Transcript = "";
         }
         catch (Exception ex)
         {

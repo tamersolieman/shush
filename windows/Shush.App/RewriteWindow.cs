@@ -1,6 +1,5 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using Shush.Core.Core;
 using Shush.Core.Support;
 using Shush.Dictionary;
@@ -121,10 +120,6 @@ internal static class RewriteWindow
         var card = Ui.Card(body);
         card.CornerRadius = new CornerRadius(0);
         card.Padding = new Thickness(12);
-        var escape = new KeyboardAccelerator { Key = Windows.System.VirtualKey.Escape };
-        escape.Invoked += (_, _) => Close();
-        card.KeyboardAccelerators.Add(escape);
-
         _current = new Overlay(card);
         _current.Show(460, 300, atPointer: true);
         _ = Run(Tone.Fix);

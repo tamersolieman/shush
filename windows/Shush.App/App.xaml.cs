@@ -147,11 +147,9 @@ public partial class App : Application
             if (!Settings.Shared.LearnFromCorrectionsEnabled) return;
             CorrectionWatcher.Observe(text, correction => queue.TryEnqueue(() => Notices.Correction(correction)));
         };
-        Dictation.FitsApplied += (fits, original) =>
-        {
-            var typed = RunLog.Load().LastOrDefault()?.Text;
-            if (typed is not null) Notices.Fit(fits, typed, original);
-        };
+        Dictation.FitsApplied += Notices.Fit;
+        // The preview never has the keyboard, so Escape reaches it through the shortcut hook.
+        Dictation.Escaped += () => queue.TryEnqueue(RewriteWindow.Close);
         Dictation.RewriteRequested += () => queue.TryEnqueue(() => _ = RewriteWindow.OpenAsync());
 
         Dictation.Activate();

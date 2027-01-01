@@ -51,12 +51,12 @@ internal static class Notices
         foreach (var change in changes.Take(3)) lines.Children.Add(Arrow(change.Heard, change.Write));
         var reason = Ui.Hint("Changed because it fits the sentence.");
         var keep = Ui.Link("Keep original", () => { });
-        keep.Click += (_, _) =>
+        keep.Click += async (_, _) =>
         {
             CorrectionWatcher.Cancel();
             var run = RunLog.Load().LastOrDefault(r => r.Text == typed);
             if (run is not null) RunLog.Update(run.RunId, original);
-            if (TextInjector.Replace(typed, original))
+            if (await TextInjector.ReplaceAsync(typed, original))
             {
                 Dismiss();
                 return;

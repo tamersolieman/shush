@@ -17,26 +17,46 @@ public static class TextInjector
     [DllImport("user32.dll")]
     private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, nint dwExtraInfo);
 
-    public static void Insert(string text)
+    [DllImport("user32.dll")]
+    private static extern uint GetClipboardSequenceNumber();
+
+    /// <summary>One paste at a time, or the second would save the first one's text as the clipboard.</summary>
+    private static readonly SemaphoreSlim Pasting = new(1, 1);
+
+    /// <summary>
+    /// The waits are awaited, never slept: the keyboard hook lives on this thread, and the
+    /// Ctrl+V sent here only reaches the app once this thread is free to answer the hook.
+    /// </summary>
+    public static async Task InsertAsync(string text)
     {
         if (string.IsNullOrEmpty(text)) return;
-        var saved = Selection.Save();
-        if (!Put(text))
+        await Pasting.WaitAsync();
+        try
         {
-            Log.Inject.Error("The clipboard is held by another app; nothing was typed");
-            return;
-        }
-        Log.Inject.Info($"Pasting {text.Length} chars");
+            var saved = Selection.Save();
+            if (!Put(text))
+            {
+                Log.Inject.Error("The clipboard is held by another app; nothing was typed");
+                return;
+            }
+            var ours = GetClipboardSequenceNumber();
+            Log.Inject.Info($"Pasting {text.Length} chars");
 
-        // Give the target app a moment to see the new clipboard before Ctrl+V arrives, and
-        // time to read it before it is put back.
-        Thread.Sleep(40);
-        keybd_event(0x11, 0, 0, 0);
-        keybd_event((byte)'V', 0, 0, 0);
-        keybd_event((byte)'V', 0, 2, 0);
-        keybd_event(0x11, 0, 2, 0);
-        Thread.Sleep(400);
-        Selection.Restore(saved);
+            // Give the target app a moment to see the new clipboard before Ctrl+V arrives, and
+            // time to read it before it is put back.
+            await Task.Delay(40);
+            keybd_event(0x11, 0, 0, 0);
+            keybd_event((byte)'V', 0, 0, 0);
+            keybd_event((byte)'V', 0, 2, 0);
+            keybd_event(0x11, 0, 2, 0);
+            await Task.Delay(500);
+            // Something copied meanwhile is newer than what was saved.
+            if (GetClipboardSequenceNumber() == ours) Selection.Restore(saved);
+        }
+        finally
+        {
+            Pasting.Release();
+        }
     }
 
     /// <summary>The dictated text is kept out of clipboard history.</summary>
@@ -60,7 +80,7 @@ public static class TextInjector
     /// Swaps text that was just typed for another, only when it can be found and selected in
     /// the focused field. Nothing is ever overwritten by guesswork.
     /// </summary>
-    public static bool Replace(string typed, string replacement)
+    public static async Task<bool> ReplaceAsync(string typed, string replacement)
     {
         try
         {
@@ -77,7 +97,7 @@ public static class TextInjector
             Log.Inject.Info($"Cannot select the typed text: {ex.Message}");
             return false;
         }
-        Insert(replacement);
+        await InsertAsync(replacement);
         return true;
     }
 }

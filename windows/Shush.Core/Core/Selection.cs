@@ -65,7 +65,7 @@ public static class Selection
         if (GetForegroundWindow() != window) return false;
         var selected = await CopyAsync();
         if (selected is null || Normalized(selected) != Normalized(original)) return false;
-        TextInjector.Insert(text);
+        await TextInjector.InsertAsync(text);
         return true;
     }
 
