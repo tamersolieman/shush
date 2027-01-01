@@ -49,6 +49,7 @@ public sealed class HotkeyMonitor : IDisposable
     // chain holds a raw function pointer into it.
     private readonly LowLevelKeyboardProc _proc;
     private bool _isPressed;
+    private SynchronizationContext? _context;
 
     public PushToTalkKey Key { get; set; } = PushToTalkKey.Default;
     public Action? OnPress { get; set; }
@@ -63,6 +64,7 @@ public sealed class HotkeyMonitor : IDisposable
     public bool Start()
     {
         Stop();
+        _context = SynchronizationContext.Current;
         _hookHandle = SetWindowsHookEx(WH_KEYBOARD_LL, _proc, GetModuleHandle(null), 0);
         return _hookHandle != nint.Zero;
     }
@@ -99,19 +101,31 @@ public sealed class HotkeyMonitor : IDisposable
             if (isDown && !_isPressed)
             {
                 _isPressed = true;
-                OnPress?.Invoke();
+                Raise(OnPress);
                 return 1; // swallow
             }
             if (isUp && _isPressed)
             {
                 _isPressed = false;
-                OnRelease?.Invoke();
+                Raise(OnRelease);
                 return 1;
             }
             if (isDown) return 1; // repeat while held — swallow, don't restart the hold
         }
 
         return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+    }
+
+    /// <summary>
+    /// Runs the handler after the hook has returned, on the same thread. Windows expects a
+    /// low-level hook to answer at once: one that opens the microphone or loads a model inside
+    /// the callback can have those calls refused, or be removed without any notice.
+    /// </summary>
+    private void Raise(Action? handler)
+    {
+        if (handler is null) return;
+        if (_context is null) handler();
+        else _context.Post(_ => handler(), null);
     }
 
     public void Dispose() => Stop();

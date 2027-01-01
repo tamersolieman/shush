@@ -63,6 +63,23 @@ jobs:
           Write-Output "window: '$($p.MainWindowTitle)'"
           if ($log -match '\[ERROR\]' -or $log -notmatch 'Activated with key') { throw "the window did not open" }
           $p.Kill()
+      # Presses the hold-to-talk key the way a keyboard would.
+      - name: Check holding Right Alt starts dictation
+        shell: pwsh
+        run: |
+          Add-Type -Namespace W -Name K -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, System.UIntPtr extra);'
+          $p = Start-Process "$env:LOCALAPPDATA\Programs\Shush\Shush.App.exe" -PassThru
+          Start-Sleep -Seconds 10
+          Remove-Item "$env:LOCALAPPDATA\Shush\logs\shush.log"
+          [W.K]::keybd_event(0xA5, 0x38, 1, [UIntPtr]::Zero)
+          Start-Sleep -Seconds 4
+          [W.K]::keybd_event(0xA5, 0x38, 3, [UIntPtr]::Zero)
+          Start-Sleep -Seconds 8
+          $log = Get-Content "$env:LOCALAPPDATA\Shush\logs\shush.log" -Raw
+          Write-Output $log
+          $p.Kill()
+          if ($log -notmatch 'Dictation starting') { throw "the key did nothing" }
+          if ($log -match '8001010D|input-synchronous') { throw "dictation failed inside the keyboard hook" }
       - name: Check the PC check script runs
         shell: pwsh
         run: |

@@ -86,6 +86,8 @@ public sealed class KeyRecorder : IDisposable
         if (msg is WM_KEYDOWN or WM_SYSKEYDOWN)
         {
             var info = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
+            // On layouts with AltGr, Right Alt arrives with a made-up Left Ctrl in front of it.
+            if (info.scanCode == 0x21D) return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
             var vk = (int)info.vkCode;
             var callback = _onCapture;
 

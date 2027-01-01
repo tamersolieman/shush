@@ -25,7 +25,10 @@ public sealed class WhisperEngine(GgmlType modelSize = GgmlType.Base) : ITranscr
     private WhisperFactory? _factory;
     private WhisperProcessor? _processor;
     private readonly List<byte> _pcmBuffer = [];
-    private Channel<TranscriptionChunk>? _channel;
+    private readonly Channel<TranscriptionChunk> _channel = Channel.CreateUnbounded<TranscriptionChunk>();
+
+    /// <summary>Set once the model is loaded, so a key released before then still gets its text.</summary>
+    private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public static string ModelDirectory =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Shush", "Models");
@@ -51,6 +54,26 @@ public sealed class WhisperEngine(GgmlType modelSize = GgmlType.Base) : ITranscr
     public async IAsyncEnumerable<TranscriptionChunk> StartAsync(
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        try
+        {
+            // Off the UI thread: loading the model takes long enough to freeze the window.
+            await Task.Run(() => LoadAsync(cancellationToken), cancellationToken);
+            _ready.TrySetResult();
+        }
+        catch (Exception ex)
+        {
+            _ready.TrySetException(ex);
+            throw;
+        }
+
+        await foreach (var chunk in _channel.Reader.ReadAllAsync(cancellationToken))
+        {
+            yield return chunk;
+        }
+    }
+
+    private async Task LoadAsync(CancellationToken cancellationToken)
+    {
         var modelPath = await EnsureModelAsync(modelSize, cancellationToken);
         try
         {
@@ -60,7 +83,7 @@ public sealed class WhisperEngine(GgmlType modelSize = GgmlType.Base) : ITranscr
         {
             // The one failure mode that's bitten this port before: a missing native runtime
             // dependency (Visual C++ Redistributable) surfaces here as a generic "Cannot load
-            // the library" message with no indication why - see CLAUDE.md's diagnosis notes.
+            // the library" message with no indication why.
             Log.Speech.Error($"WhisperFactory.FromPath failed for model={modelPath}", ex);
             throw;
         }
@@ -71,12 +94,6 @@ public sealed class WhisperEngine(GgmlType modelSize = GgmlType.Base) : ITranscr
             builder = builder.WithPrompt(string.Join(", ", BiasPhrases));
         }
         _processor = builder.Build();
-
-        _channel = Channel.CreateUnbounded<TranscriptionChunk>();
-        await foreach (var chunk in _channel.Reader.ReadAllAsync(cancellationToken))
-        {
-            yield return chunk;
-        }
     }
 
     public ValueTask FeedAsync(AudioChunk chunk)
@@ -87,7 +104,9 @@ public sealed class WhisperEngine(GgmlType modelSize = GgmlType.Base) : ITranscr
 
     public async ValueTask FinishAsync()
     {
-        if (_processor is null || _channel is null) return;
+        try { await _ready.Task; }
+        catch { return; } // StartAsync reports the failure.
+        if (_processor is null) return;
 
         var samples = Pcm16ToFloat(_pcmBuffer.ToArray());
         var text = new System.Text.StringBuilder();
