@@ -89,7 +89,7 @@ public sealed partial class SettingsPage : Page
             MinWidth = 300,
             PlaceholderText = L.T(GoogleAuth.HasSecret ? "Saved" : "GOCSPX-…"),
         };
-        secret.LostFocus += (_, _) =>
+        secret.PasswordChanged += (_, _) =>
         {
             if (secret.Password.Trim().Length > 0) SecretStore.Write(GoogleAuth.SecretName, secret.Password.Trim());
         };
@@ -280,7 +280,7 @@ public sealed partial class SettingsPage : Page
             MinWidth = 300,
             PlaceholderText = L.T(OnlineModel.Key is { Length: > 0 } ? "Saved" : "Paste your key"),
         };
-        key.LostFocus += (_, _) =>
+        key.PasswordChanged += (_, _) =>
         {
             if (key.Password.Trim().Length > 0) OnlineModel.Key = key.Password.Trim();
         };

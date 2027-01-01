@@ -196,6 +196,7 @@ internal static partial class L
         ["No stats yet"] = "لا توجد إحصاءات بعد",
         ["Dictate something — the numbers fill in from there."] = "أملِ أي شيء وستظهر الأرقام.",
         ["Total words"] = "إجمالي الكلمات",
+        ["this month"] = "هذا الشهر",
         ["Words per minute"] = "كلمة في الدقيقة",
         ["Total time"] = "الوقت الإجمالي",
         ["Day streak"] = "أيام متتالية",

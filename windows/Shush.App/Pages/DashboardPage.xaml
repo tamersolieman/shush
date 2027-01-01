@@ -371,9 +371,13 @@
                     <StackPanel Grid.Column="1" Spacing="16">
                         <Border Style="{StaticResource DSCardStyle}">
                             <StackPanel Spacing="12">
-                                <Grid>
-                                    <TextBlock Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSCardTitleTextBlockStyle}" Text="Desktop usage" />
-                                    <TextBlock x:Name="UsageCountText" HorizontalAlignment="Right" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSCardTitleTextBlockStyle}" Text="Desktop usage" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="UsageCountText" Grid.Column="1" VerticalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
                                 </Grid>
                                 <TextBlock x:Name="UsageEmptyText" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" Text="Dictate into a few different apps to see this fill in." TextWrapping="Wrap" />
                                 <StackPanel x:Name="UsageRowsPanel" Spacing="12">
