@@ -40,19 +40,38 @@ public sealed record DictionaryEntry
     /// </summary>
     public bool IsEnabled { get; init; } = true;
 
+    /// <summary>What the word means, in the user's own words. Empty if not given.</summary>
+    public string Note { get; init; } = "";
+
+    /// <summary>
+    /// For <see cref="Kind.Correction"/> only: replace only when the sentence calls for the new
+    /// word ("When it fits"), instead of every time.
+    /// </summary>
+    public bool OnlyWhenFits { get; init; }
+
     public static DictionaryEntry Term(string word) => new() { EntryKind = Kind.Term, Write = word };
 
     public static DictionaryEntry Correction(string hear, string write) =>
         new() { EntryKind = Kind.Correction, Write = write, Hear = hear };
 
-    /// <summary>How this entry reads in the plain-text file.</summary>
+    /// <summary>
+    /// How this entry reads in the plain-text file. A note goes on a comment line above it, and a
+    /// "When it fits" rule is written as a comment too (<c># fits:</c>), so an app that can't
+    /// judge the sentence leaves the word alone.
+    /// </summary>
     [JsonIgnore]
     public string FileLine
     {
         get
         {
             var body = EntryKind == Kind.Correction ? $"{Hear} -> {Write}" : Write;
-            return IsEnabled ? body : $"# off: {body}";
+            var line = IsEnabled ? body : $"# off: {body}";
+            if (OnlyWhenFits && EntryKind == Kind.Correction)
+            {
+                line = IsEnabled ? $"# fits: {body}" : $"# fits: off: {body}";
+            }
+            var note = string.Join(' ', Note.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries));
+            return note.Length == 0 ? line : $"# note: {note}\n{line}";
         }
     }
 }
@@ -96,10 +115,11 @@ public sealed record DictionaryWarning(string Message)
         if (entry.EntryKind != DictionaryEntry.Kind.Correction) return [];
 
         var trigger = entry.Hear.Trim();
-        if (trigger.Length == 0) return [];
+        // A "When it fits" rule reads the sentence first, so an ordinary word is fine there.
+        if (trigger.Length == 0 || entry.OnlyWhenFits) return [];
 
         var warnings = new List<DictionaryWarning>();
-        var words = trigger.ToLowerInvariant().Split([' ', '-'], StringSplitOptions.RemoveEmptyEntries);
+        var words = trigger.ToLowerInvariant().Split(new[] { ' ', '-' }, StringSplitOptions.RemoveEmptyEntries);
 
         if (words.Length == 1)
         {
