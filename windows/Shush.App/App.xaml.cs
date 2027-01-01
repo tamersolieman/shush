@@ -2,6 +2,8 @@ using Microsoft.UI.Xaml;
 using Shush.Core.Core;
 using Shush.Core.Support;
 using Shush.Core.Transcription;
+using Whisper.net;
+using Whisper.net.Ggml;
 
 namespace Shush.App;
 
@@ -50,6 +52,12 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         Log.App.Info("Shush.App launching");
+        if (Environment.GetCommandLineArgs().Contains("--self-test"))
+        {
+            _ = SelfTestAsync();
+            return;
+        }
+
         Dictation = new DictationController(
             makeEngine: () => Settings.Shared.Engine == SpeechEngineChoice.Whisper
                 ? new WhisperEngine()
@@ -63,6 +71,26 @@ public partial class App : Application
         _hud = new HudWindow(Dictation);
 
         Dictation.Activate();
+    }
+
+    /// <summary>
+    /// Run by the GitHub build on the published exe: loading a Whisper model proves the native
+    /// speech libraries are found from inside the single file. Exit code 0 means they are.
+    /// </summary>
+    private static async Task SelfTestAsync()
+    {
+        try
+        {
+            var model = await WhisperEngine.EnsureModelAsync(GgmlType.Tiny);
+            using var factory = WhisperFactory.FromPath(model);
+            using var processor = factory.CreateBuilder().Build();
+            Environment.Exit(0);
+        }
+        catch (Exception ex)
+        {
+            Log.App.Error("Self-test failed", ex);
+            Environment.Exit(1);
+        }
     }
 
     private void MainWindow_Closed(object sender, WindowEventArgs args)

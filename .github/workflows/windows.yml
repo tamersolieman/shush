@@ -27,8 +27,48 @@ jobs:
         run: dotnet test windows/Shush.Core.Tests
       - name: Publish the app
         run: dotnet publish windows/Shush.App/Shush.App.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64
+      - name: Check the exe loads its speech libraries
+        shell: pwsh
+        run: |
+          $p = Start-Process windows/versions/Shush.App.exe -ArgumentList '--self-test' -PassThru
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); $code = 'timeout' } else { $code = $p.ExitCode }
+          Get-Content "$env:LOCALAPPDATA\Shush\logs\shush.log" -ErrorAction SilentlyContinue
+          if ($code -ne 0) { throw "self-test failed: $code" }
+      - name: Check the app stays open
+        shell: pwsh
+        run: |
+          $p = Start-Process windows/versions/Shush.App.exe -PassThru
+          Start-Sleep -Seconds 20
+          Get-Content "$env:LOCALAPPDATA\Shush\logs\shush.log" -ErrorAction SilentlyContinue
+          if ($p.HasExited) { throw "the app closed by itself: $($p.ExitCode)" }
+          $p.Kill()
       - uses: actions/upload-artifact@v4
         with:
           name: Shush-windows-x64
           path: windows/versions/Shush.App.exe
           if-no-files-found: error
+
+  # The README's Windows button points at this one release, so its link never changes. It is
+  # marked pre-release so it is never taken for the repository's latest release.
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: windows-release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Shush-windows-x64
+      - name: Publish the exe to the windows-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mv Shush.App.exe Shush-Windows.exe
+          gh release view windows-latest >/dev/null 2>&1 ||
+            gh release create windows-latest --target "$GITHUB_SHA" --prerelease \
+              --title "Shush for Windows (test build)" \
+              --notes "Early Windows test build, not signed. It does not have all the Mac features yet."
+          gh release upload windows-latest Shush-Windows.exe --clobber
