@@ -2,6 +2,8 @@
 
 Shush (**شُوش**) is a native macOS dictation and writing app built around one idea: talking — and tightening up what you've written — should be as fast as typing, anywhere on your Mac. Hold a key, speak, let go, and your words appear right where your cursor already is. Select any text in another app and rewrite it in place with a shortcut or a click. No dedicated window to switch into, no cloud round-trip. It runs quietly in the menu bar, and everything happens on your own machine.
 
+A Windows version is being built in [`windows/`](windows/README.md). It does not have all of these features yet.
+
 ## The experience
 
 Press and hold your chosen key (or tap it once, if you'd rather toggle recording on and off) from inside any app — Mail, Slack, a code editor, a terminal, a browser form. A compact floating bar appears on whichever screen you're working on to show you're being heard. Let go, and a fraction of a second later your words are typed where you were working.

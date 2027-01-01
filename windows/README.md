@@ -4,7 +4,7 @@ Native Windows push-to-talk dictation app — C# port of the macOS
 [Shush](https://github.com/tamersolieman/shush) app. Hold a key, talk, release — the text
 lands wherever your cursor is, transcribed entirely on-device via Whisper.
 
-See `.claude/plans/windows-port-plan.md` for the full phased porting plan. Status:
+It lives in the same repository as the macOS app (the repository root). Status:
 
 - ✅ **Phase 1 — Core dictation loop** (`Shush.Core`): hotkey hook, audio capture, Whisper +
   Windows Speech engines, text injection, dictation state machine, settings/dictionary/run-log
@@ -24,10 +24,6 @@ See `.claude/plans/windows-port-plan.md` for the full phased porting plan. Statu
   selection, correction-learning, Parakeet/Cohere engines)**, **Phase 6 — Drive sync**: not
   started.
 
-See `CLAUDE.md` for this machine's dev-environment setup notes (toolchain, the Smart App
-Control code-signing workaround needed to actually launch/test the app, and a missing native
-dependency it needed installed).
-
 ## Repo layout
 
 - `Shush.Dictionary` / `Shush.Dictionary.Tests` — platform-independent dictionary correction
@@ -37,12 +33,12 @@ dependency it needed installed).
   tests require the Windows Desktop runtime and can only *execute* on Windows.
 - `Shush.App` — the WinUI 3 shell (Phase 3): `Pages/` for the four screens, `Themes/DesignSystem.xaml`
   for all color/type/spacing tokens, `HudWindow` for the floating recording indicator.
-- `shared/dictionary-test-vectors.json` — the cross-platform contract also used by the macOS
-  repo's Swift tests. Never edit divergently on one side only.
-- `reference-macos/` — a read-only clone of the original macOS app, gitignored, kept for
-  porting reference. Its own `.git` still points at the original `shush` repo/remote.
+- `../shared/dictionary-test-vectors.json` — the cross-platform contract, also run by the macOS
+  Swift tests. Change it there once, for both apps.
 
 ## Building on Windows
+
+Run these from the `windows/` folder.
 
 Requires: Visual Studio 2022 (or the .NET 8 SDK + Windows App SDK workload),
 `dotnet workload install winui` or the Windows App SDK extension.
@@ -63,3 +59,10 @@ dotnet build Shush.slnx        # full solution, including Shush.Core, compiles c
 dotnet test Shush.Dictionary.Tests   # actually runs — pure logic, no Windows dependency
 dotnet test Shush.Core.Tests         # builds but FAILS TO RUN — no WindowsDesktop.App runtime on macOS
 ```
+
+## Builds from GitHub
+
+Every change under `windows/` or `shared/` is built and tested on a Windows machine by
+`.github/workflows/windows.yml`. The run keeps a standalone `Shush.App.exe` as a download.
+The app is not signed yet, so Windows Smart App Control blocks it while that setting is on.
+Whisper needs the Microsoft Visual C++ Redistributable (x64) installed.

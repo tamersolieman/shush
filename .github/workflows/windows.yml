@@ -1,0 +1,34 @@
+name: Windows
+
+on:
+  pull_request:
+    paths: ["windows/**", "shared/**", ".github/workflows/windows.yml"]
+  push:
+    branches: [main]
+    paths: ["windows/**", "shared/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+      - name: Test dictionary rules
+        run: dotnet test windows/Shush.Dictionary.Tests
+      - name: Test core
+        run: dotnet test windows/Shush.Core.Tests
+      - name: Publish the app
+        run: dotnet publish windows/Shush.App/Shush.App.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Shush-windows-x64
+          path: windows/versions/Shush.App.exe
+          if-no-files-found: error
