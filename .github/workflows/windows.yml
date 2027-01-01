@@ -117,17 +117,19 @@ jobs:
         with:
           name: screens
           path: windows/shots
-      - name: Check Arabic is heard
+      - name: Check Arabic and English are heard, with live words
         shell: pwsh
         run: |
           pip install -q piper-tts
-          python -m piper.download_voices ar_JO-kareem-medium
-          python windows/tools/say_arabic.py
-          $p = Start-Process "$env:LOCALAPPDATA\Programs\Shush\Shush.App.exe" -ArgumentList '--arabic-test', "$PWD\arabic.wav" -PassThru
-          if (-not $p.WaitForExit(600000)) { $p.Kill(); throw "the Arabic test timed out" }
+          python -m piper.download_voices ar_JO-kareem-medium en_US-lessac-medium
+          python windows/tools/say_samples.py
           [Console]::OutputEncoding = [Text.Encoding]::UTF8
-          Get-Content "$env:LOCALAPPDATA\Shush\logs\shush.log" -Tail 15 -Encoding utf8
-          if ($p.ExitCode -ne 0) { throw "no Arabic was heard" }
+          foreach ($test in @(@('arabic.wav', 'ar'), @('english.wav', 'en'))) {
+            $p = Start-Process "$env:LOCALAPPDATA\Programs\Shush\Shush.App.exe" -ArgumentList '--speech-test', "$PWD\$($test[0])", $test[1] -PassThru
+            if (-not $p.WaitForExit(600000)) { $p.Kill(); throw "the $($test[1]) test timed out" }
+            Get-Content "$env:LOCALAPPDATA\Shush\logs\shush.log" -Tail 8 -Encoding utf8
+            if ($p.ExitCode -ne 0) { throw "the $($test[1]) test failed" }
+          }
       - name: Check the PC check script runs
         shell: pwsh
         run: |

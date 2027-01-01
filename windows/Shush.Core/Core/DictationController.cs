@@ -192,7 +192,7 @@ public sealed class DictationController : IDisposable
         _keyboard = KeyboardLanguage.CurrentIsArabic();
         Log.Hotkey.Info($"Keyboard at start: {KeyboardLanguage.Describe()}");
         IsArabic = _keyboard ?? Settings.Shared.ArabicDictation;
-        if (IsArabic && !ArabicModel.IsInstalled)
+        if (IsArabic && !SpeechModel.Arabic.IsInstalled)
         {
             IsArabic = false;
             _ = DownloadArabicAsync();
@@ -221,7 +221,7 @@ public sealed class DictationController : IDisposable
     private bool Use(bool arabic)
     {
         if (State is not (DictationState.Starting or DictationState.Listening)) return false;
-        if (arabic && !ArabicModel.IsInstalled)
+        if (arabic && !SpeechModel.Arabic.IsInstalled)
         {
             _ = DownloadArabicAsync();
             return false;
@@ -246,7 +246,7 @@ public sealed class DictationController : IDisposable
         ArabicDownload = 0;
         try
         {
-            await Task.Run(() => ArabicModel.InstallAsync(percent => ArabicDownload = percent));
+            await Task.Run(() => SpeechModel.Arabic.InstallAsync(percent => ArabicDownload = percent));
             Log.Speech.Info("Arabic model installed");
         }
         catch (Exception ex)

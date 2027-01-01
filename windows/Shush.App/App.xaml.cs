@@ -62,22 +62,22 @@ public partial class App : Application
         if (shots >= 0)
         {
             Dictation = new DictationController(
-                makeEngine: arabic => arabic ? new TinyAsrEngine() : new WhisperEngine(),
+                makeEngine: arabic => arabic ? TinyAsrEngine.Arabic() : new LivePreviewEngine(new WhisperEngine()),
                 makeCorrector: () => DictionaryStore.Shared.Corrector);
             _ = ScreenshotsAsync(arguments[shots + 1]);
             return;
         }
-        var arabic = Array.IndexOf(arguments, "--arabic-test");
-        if (arabic >= 0)
+        var speech = Array.IndexOf(arguments, "--speech-test");
+        if (speech >= 0)
         {
-            _ = ArabicTestAsync(arguments[arabic + 1]);
+            _ = SpeechTestAsync(arguments[speech + 1], arguments[speech + 2] == "ar");
             return;
         }
         if (arguments.Contains("--self-test"))
         {
             // Every screen has to load, not just the first: a broken one only fails when opened.
             Dictation = new DictationController(
-                makeEngine: arabic => arabic ? new TinyAsrEngine() : new WhisperEngine(),
+                makeEngine: arabic => arabic ? TinyAsrEngine.Arabic() : new LivePreviewEngine(new WhisperEngine()),
                 makeCorrector: () => DictionaryStore.Shared.Corrector);
             var window = new MainWindow();
             window.Activate();
@@ -89,8 +89,8 @@ public partial class App : Application
         }
 
         Dictation = new DictationController(
-            makeEngine: arabic => arabic ? new TinyAsrEngine()
-                : Settings.Shared.Engine == SpeechEngineChoice.Whisper ? new WhisperEngine()
+            makeEngine: arabic => arabic ? TinyAsrEngine.Arabic()
+                : Settings.Shared.Engine == SpeechEngineChoice.Whisper ? new LivePreviewEngine(new WhisperEngine())
                 : new WindowsSpeechEngine(),
             makeCorrector: () => DictionaryStore.Shared.Corrector);
 
@@ -101,6 +101,20 @@ public partial class App : Application
         _hud = new HudWindow(Dictation);
 
         Dictation.Activate();
+        _ = FetchPreviewModelAsync();
+    }
+
+    /// <summary>The model behind the live English words, fetched quietly if it is missing.</summary>
+    private static async Task FetchPreviewModelAsync()
+    {
+        try
+        {
+            await Task.Run(() => SpeechModel.EnglishPreview.InstallAsync(_ => { }));
+        }
+        catch (Exception ex)
+        {
+            Log.Speech.Error("Live preview model download failed", ex);
+        }
     }
 
     /// <summary>
@@ -155,18 +169,19 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Run by the GitHub build: downloads the Arabic model and hears a recording with it, fed in
-    /// the small pieces a microphone gives.
+    /// Run by the GitHub build: downloads a language's model and hears a recording with it, fed
+    /// in the small pieces a microphone gives, at the speed it gives them.
     /// </summary>
-    private static async Task ArabicTestAsync(string wav)
+    private static async Task SpeechTestAsync(string wav, bool arabic)
     {
         try
         {
-            await ArabicModel.InstallAsync(_ => { });
+            await (arabic ? SpeechModel.Arabic : SpeechModel.EnglishPreview).InstallAsync(_ => { });
             using var reader = new NAudio.Wave.AudioFileReader(wav);
             var resampled = new NAudio.Wave.SampleProviders.WdlResamplingSampleProvider(reader, 16_000);
-            var engine = new TinyAsrEngine();
+            ITranscriptionEngine engine = arabic ? TinyAsrEngine.Arabic() : new LivePreviewEngine(new WhisperEngine());
             var text = "";
+            var shown = "";
             var live = 0;
             var watch = System.Diagnostics.Stopwatch.StartNew();
             var consume = Task.Run(async () =>
@@ -174,7 +189,7 @@ public partial class App : Application
                 await foreach (var chunk in engine.StartAsync(CancellationToken.None))
                 {
                     text = chunk.Text;
-                    if (!chunk.IsFinal) live++;
+                    if (!chunk.IsFinal) (live, shown) = (live + 1, chunk.Text);
                 }
             });
             var samples = new float[1600];
@@ -189,15 +204,17 @@ public partial class App : Application
                 }
                 await engine.FeedAsync(new Shush.Core.Core.AudioChunk(pcm, 16_000));
                 total += read;
+                await Task.Delay(100);
             }
             await engine.FinishAsync();
             await consume;
-            Log.Speech.Info($"Arabic test: {total / 16000.0:0.0}s of audio in {watch.Elapsed.TotalSeconds:0.0}s, {live} live updates: {text}");
-            Environment.Exit(text.Any(c => c is >= '\u0621' and <= '\u064A') ? 0 : 1);
+            Log.Speech.Info($"Speech test ({(arabic ? "ar" : "en")}): {total / 16000.0:0.0}s of audio in {watch.Elapsed.TotalSeconds:0.0}s, {live} live updates, last live: {shown}, final: {text}");
+            var heard = arabic ? text.Any(c => c is >= '\u0621' and <= '\u064A') : text.Contains("meeting", StringComparison.OrdinalIgnoreCase);
+            Environment.Exit(heard && live > 0 ? 0 : 1);
         }
         catch (Exception ex)
         {
-            Log.Speech.Error("Arabic test failed", ex);
+            Log.Speech.Error("Speech test failed", ex);
             Environment.Exit(1);
         }
     }
