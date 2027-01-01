@@ -42,63 +42,32 @@
 
     <Page.Resources>
         <DataTemplate x:Key="RunRowTemplate" x:DataType="local:TranscriptRunRow">
-            <Border
-                Margin="0,0,0,12"
-                Padding="{StaticResource DSPaddingRoomy}"
-                Background="{ThemeResource DSSurfaceBrush}"
-                CornerRadius="{StaticResource DSRadiusCard}">
-                <StackPanel Spacing="{StaticResource DSSpaceSnug}">
+            <Border Margin="0,0,0,12" Style="{StaticResource DSCardStyle}">
+                <StackPanel Spacing="{StaticResource DSSpaceBase}">
                     <TextBlock
                         Foreground="{ThemeResource DSTextPrimaryBrush}"
                         IsTextSelectionEnabled="True"
                         Style="{StaticResource DSBodyTextBlockStyle}"
                         Text="{x:Bind Text}"
+                        TextReadingOrder="DetectFromContent"
+                        TextAlignment="DetectFromContent"
                         TextWrapping="Wrap" />
-
                     <Grid ColumnSpacing="{StaticResource DSSpaceBase}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-
                         <TextBlock
-                            Grid.Column="0"
                             VerticalAlignment="Center"
                             Foreground="{ThemeResource DSTextTertiaryBrush}"
                             Style="{StaticResource DSMetaTextBlockStyle}"
                             Text="{x:Bind MetaText}" />
-
-                        <Border
-                            Grid.Column="1"
-                            Padding="8,0"
-                            Height="24"
-                            VerticalAlignment="Center"
-                            Background="{ThemeResource DSSurfaceSecondaryBrush}"
-                            CornerRadius="{StaticResource DSRadiusChip}">
-                            <Button
-                                Padding="0"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                Click="CopyButton_Click"
-                                Tag="{x:Bind}">
-                                <TextBlock
-                                    Foreground="{ThemeResource DSTextSecondaryBrush}"
-                                    Style="{StaticResource DSMetaTextBlockStyle}"
-                                    Text="Copy" />
-                            </Button>
-                        </Border>
-
-                        <Button
-                            Grid.Column="2"
-                            Background="Transparent"
-                            BorderThickness="0"
-                            Click="DeleteButton_Click"
-                            Tag="{x:Bind}">
-                            <TextBlock
-                                Foreground="{ThemeResource DSDangerBrush}"
-                                Style="{StaticResource DSMetaTextBlockStyle}"
-                                Text="Delete" />
+                        <Button Grid.Column="1" Click="CopyButton_Click" Style="{StaticResource DSSecondaryButtonStyle}" Height="32" Tag="{x:Bind}">
+                            <TextBlock Style="{StaticResource DSButtonTextBlockStyle}" Text="Copy" />
+                        </Button>
+                        <Button Grid.Column="2" Click="DeleteButton_Click" Style="{StaticResource DSLinkButtonStyle}" Tag="{x:Bind}" ToolTipService.ToolTip="Delete">
+                            <FontIcon FontSize="14" Foreground="{ThemeResource DSTextSecondaryBrush}" Glyph="&#xE74D;" />
                         </Button>
                     </Grid>
                 </StackPanel>
@@ -166,10 +135,10 @@
                             <Ellipse
                                 Width="8"
                                 Height="8"
-                                Fill="White" />
+                                Fill="{ThemeResource DSTextOnAccentBrush}" />
                             <TextBlock
                                 x:Name="RecordButtonLabel"
-                                Foreground="White"
+                                Foreground="{ThemeResource DSTextOnAccentBrush}"
                                 Style="{StaticResource DSButtonTextBlockStyle}"
                                 Text="Record" />
                         </StackPanel>
@@ -181,6 +150,8 @@
                 x:Name="SearchBox"
                 Grid.Row="1"
                 Margin="0,0,0,16"
+                Padding="14,11"
+                CornerRadius="{StaticResource DSRadiusCard}"
                 PlaceholderText="Search transcripts"
                 TextChanged="SearchBox_TextChanged" />
 
@@ -210,6 +181,7 @@
                     <ListView
                         x:Name="RunsListView"
                         ItemTemplate="{StaticResource RunRowTemplate}"
+                        ItemContainerStyle="{StaticResource DSRowContainerStyle}"
                         IsItemClickEnabled="False"
                         SelectionMode="None" />
                 </ScrollViewer>

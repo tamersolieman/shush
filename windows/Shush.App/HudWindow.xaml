@@ -22,41 +22,32 @@
     <Grid x:Name="RootGrid" Background="Transparent">
         <Border
             Background="{ThemeResource DSSurfaceBrush}"
-            BorderBrush="{ThemeResource DSBorderBrush}"
+            BorderBrush="{ThemeResource DSBorderStrongBrush}"
             BorderThickness="{StaticResource DSBorderHairline}"
-            CornerRadius="22"
-            Padding="24,16,44,16">
-            <Grid ColumnSpacing="{StaticResource DSSpaceRoomy}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <!--
-                  Simplified level-reactive indicator standing in for the Swift 12-bar
-                  rippling Waveform — a single dot whose size/opacity tracks
-                  DictationController.Level, updated by the poll timer in the code-behind
-                  (see RefreshContent). The full animated waveform is a nice-to-have polish
-                  item this task explicitly allows deferring.
-                -->
-                <Ellipse
-                    x:Name="LevelIndicator"
-                    Grid.Column="0"
-                    Width="8"
-                    Height="8"
-                    VerticalAlignment="Center"
-                    Fill="{ThemeResource DSPrimaryBrush}" />
-
-                <TextBlock
-                    x:Name="LabelText"
-                    Grid.Column="1"
-                    VerticalAlignment="Center"
-                    Foreground="{ThemeResource DSTextPrimaryBrush}"
-                    MaxLines="2"
-                    Style="{StaticResource DSBodyTextBlockStyle}"
-                    Text="Listening…"
-                    TextTrimming="CharacterEllipsis"
-                    TextWrapping="Wrap" />
+            CornerRadius="{StaticResource DSRadiusHud}">
+            <Grid>
+                <Rectangle Height="2" Margin="28,0" VerticalAlignment="Bottom" Fill="{ThemeResource DSAccentBrush}" />
+                <Grid Margin="22,12,44,12" ColumnSpacing="{StaticResource DSSpaceRoomy}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <!-- Bars that follow the voice; dots while transcribing. Built in code. -->
+                    <StackPanel x:Name="Wave" Height="28" VerticalAlignment="Center" Orientation="Horizontal" Spacing="3" />
+                    <TextBlock
+                        x:Name="LabelText"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource DSTextPrimaryBrush}"
+                        MaxLines="2"
+                        Style="{StaticResource DSBodyTextBlockStyle}"
+                        Text="Listening…"
+                        TextReadingOrder="DetectFromContent"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="Wrap" />
+                </Grid>
+                <!-- Lends the bars the theme's blue. -->
+                <Border x:Name="WaveColorProbe" Background="{ThemeResource DSPrimaryBrush}" Visibility="Collapsed" />
             </Grid>
         </Border>
 

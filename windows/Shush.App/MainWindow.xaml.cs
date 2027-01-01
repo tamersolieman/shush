@@ -16,6 +16,7 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         Title = "Shush";
+        AppWindow.SetIcon(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Shush.ico"));
 
         ApplyAppearance();
         NavFrame.Navigate(typeof(DashboardPage));
@@ -24,13 +25,18 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) => Settings.Changed -= Settings_Changed;
     }
 
-    /// <summary>Used by the build's self-test.</summary>
+    internal static readonly Type[] Pages = [typeof(DashboardPage), typeof(TranscriptsPage), typeof(DictionaryPage), typeof(SettingsPage)];
+
+    /// <summary>Used by the build's self-test and screenshots.</summary>
+    internal void Open(Type page)
+    {
+        NavView.SelectedItem = NavView.MenuItems[Array.IndexOf(Pages, page)];
+        if (NavFrame.CurrentSourcePageType != page) throw new InvalidOperationException($"{page.Name} did not open");
+    }
+
     internal void OpenEveryPage()
     {
-        foreach (var page in new[] { typeof(DashboardPage), typeof(TranscriptsPage), typeof(DictionaryPage), typeof(SettingsPage) })
-        {
-            if (!NavFrame.Navigate(page)) throw new InvalidOperationException($"{page.Name} did not open");
-        }
+        foreach (var page in Pages) Open(page);
     }
 
     /// <summary>

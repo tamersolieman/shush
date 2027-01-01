@@ -1,4 +1,9 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media.Imaging;
+using System.IO;
+using System.Runtime.InteropServices.WindowsRuntime;
+using Windows.Graphics.Imaging;
+using Windows.Storage.Streams;
 using Shush.Core.Core;
 using Shush.Core.Support;
 using Shush.Core.Transcription;
@@ -52,7 +57,17 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         Log.App.Info("Shush.App launching");
-        if (Environment.GetCommandLineArgs().Contains("--self-test"))
+        var arguments = Environment.GetCommandLineArgs();
+        var shots = Array.IndexOf(arguments, "--screenshots");
+        if (shots >= 0)
+        {
+            Dictation = new DictationController(
+                makeEngine: () => new WhisperEngine(),
+                makeCorrector: () => DictionaryStore.Shared.Corrector);
+            _ = ScreenshotsAsync(arguments[shots + 1]);
+            return;
+        }
+        if (arguments.Contains("--self-test"))
         {
             // Every screen has to load, not just the first: a broken one only fails when opened.
             Dictation = new DictationController(
@@ -80,6 +95,57 @@ public partial class App : Application
         _hud = new HudWindow(Dictation);
 
         Dictation.Activate();
+    }
+
+    /// <summary>
+    /// Run by the GitHub build: a picture of every screen, so the design can be looked at
+    /// without a Windows PC.
+    /// </summary>
+    private async Task ScreenshotsAsync(string folder)
+    {
+        try
+        {
+            Directory.CreateDirectory(folder);
+            var window = new MainWindow();
+            window.AppWindow.Resize(new Windows.Graphics.SizeInt32(1100, 900));
+            window.Activate();
+            var root = (FrameworkElement)window.Content;
+            foreach (var theme in new[] { ElementTheme.Light, ElementTheme.Dark })
+            {
+                root.RequestedTheme = theme;
+                foreach (var page in MainWindow.Pages)
+                {
+                    window.Open(page);
+                    await Task.Delay(1500);
+                    await SaveAsync(root, Path.Combine(folder, $"{page.Name}-{theme}.png"));
+                }
+            }
+
+            var hud = new HudWindow(Dictation);
+            hud.ShowSample();
+            await Task.Delay(1500);
+            await SaveAsync((FrameworkElement)hud.Content, Path.Combine(folder, "Hud.png"));
+            Environment.Exit(0);
+        }
+        catch (Exception ex)
+        {
+            Log.App.Error("Screenshots failed", ex);
+            Environment.Exit(1);
+        }
+    }
+
+    private static async Task SaveAsync(FrameworkElement element, string path)
+    {
+        var bitmap = new RenderTargetBitmap();
+        await bitmap.RenderAsync(element);
+        var pixels = (await bitmap.GetPixelsAsync()).ToArray();
+        using var stream = new InMemoryRandomAccessStream();
+        var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
+        encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
+            (uint)bitmap.PixelWidth, (uint)bitmap.PixelHeight, 96, 96, pixels);
+        await encoder.FlushAsync();
+        using var file = File.Create(path);
+        await stream.AsStreamForRead().CopyToAsync(file);
     }
 
     /// <summary>

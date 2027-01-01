@@ -18,31 +18,50 @@
         x:Name="NavView"
         Background="{ThemeResource DSBackgroundBrush}"
         IsBackButtonVisible="Collapsed"
+        IsPaneToggleButtonVisible="False"
         IsSettingsVisible="False"
+        OpenPaneLength="230"
         PaneDisplayMode="Left"
         SelectionChanged="NavView_SelectionChanged">
+        <NavigationView.PaneCustomContent>
+            <StackPanel Margin="16,16,16,16" Orientation="Horizontal" Spacing="10">
+                <Border Width="36" Height="36" Background="White" BorderBrush="{ThemeResource DSBorderStrongBrush}" BorderThickness="1" CornerRadius="8">
+                    <Image Width="26" Height="26" Source="ms-appx:///Assets/Mark/mark-two-tone.svg" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSLogoTextBlockStyle}" Text="Shush" />
+                    <TextBlock Foreground="{ThemeResource DSAccentBrush}" HorizontalAlignment="Left" Style="{StaticResource DSCardTitleTextBlockStyle}" Text="شُوش" />
+                </StackPanel>
+            </StackPanel>
+        </NavigationView.PaneCustomContent>
         <NavigationView.MenuItems>
-            <NavigationViewItem Content="Dashboard" IsSelected="True" Tag="dashboard">
+            <NavigationViewItem Content="Dashboard" IsSelected="True" Tag="dashboard" Height="44">
                 <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE80F;" />
+                    <FontIcon Glyph="&#xF0E2;" />
                 </NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Transcripts" Tag="transcripts">
+            <NavigationViewItem Content="Transcripts" Tag="transcripts" Height="44">
                 <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE8A5;" />
+                    <FontIcon Glyph="&#xE8BD;" />
                 </NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Dictionary" Tag="dictionary">
+            <NavigationViewItem Content="Dictionary" Tag="dictionary" Height="44">
                 <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE70F;" />
+                    <FontIcon Glyph="&#xE82D;" />
                 </NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Settings" Tag="settings">
+            <NavigationViewItem Content="Settings" Tag="settings" Height="44">
                 <NavigationViewItem.Icon>
                     <FontIcon Glyph="&#xE713;" />
                 </NavigationViewItem.Icon>
             </NavigationViewItem>
         </NavigationView.MenuItems>
+        <NavigationView.PaneFooter>
+            <StackPanel Margin="16,8,16,12" Orientation="Horizontal" Spacing="8">
+                <Image Height="28" Source="ms-appx:///Assets/Mark/ts-mark.svg" />
+                <TextBlock VerticalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" Text="by Tamer Solieman" />
+            </StackPanel>
+        </NavigationView.PaneFooter>
 
         <Frame x:Name="NavFrame" />
     </NavigationView>

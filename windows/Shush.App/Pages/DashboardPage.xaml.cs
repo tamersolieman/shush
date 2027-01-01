@@ -1,9 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Shapes;
-using Windows.Foundation;
-using Windows.UI;
 using Shush.Core.Core;
 using Shush.Core.Support;
 
@@ -145,7 +142,6 @@ public sealed partial class DashboardPage : Page
             if (i >= points.Count) continue;
             var point = points[i];
             bars[i].Height = Math.Max(point.Fraction * MonthlyTrendMaxBarHeight, 4);
-            bars[i].Opacity = point.Fraction >= 0.999 ? 1.0 : 0.35;
             counts[i].Text = point.Words.ToString("N0");
             labels[i].Text = point.Label;
         }
@@ -204,45 +200,9 @@ public sealed partial class DashboardPage : Page
     private void RenderCorrectionAccuracy(DictationStats stats)
     {
         var accuracyPercent = 100 - stats.CorrectionRatePercent;
-        var fraction = Math.Clamp(accuracyPercent / 100, 0, 1);
 
         AccuracyPercentText.Text = $"{accuracyPercent:0.0}%";
         AccuracyDetailText.Text = $"{stats.WordsCorrected:N0} of {stats.TotalWords:N0} words auto-corrected";
-        AccuracyArcPath.Data = BuildArcGeometry(fraction, diameter: 72, strokeThickness: 10);
-    }
-
-    private static PathGeometry? BuildArcGeometry(double fraction, double diameter, double strokeThickness)
-    {
-        fraction = Math.Clamp(fraction, 0.0, 1.0);
-        if (fraction <= 0.0001) return null;
-
-        var radius = (diameter - strokeThickness) / 2;
-        var center = new Point(diameter / 2, diameter / 2);
-        // A true 360-degree sweep degenerates (start == end); stop just short so a "100%"
-        // ring still renders as a full circle.
-        var angle = fraction >= 0.999 ? 359.999 : fraction * 360.0;
-
-        var start = PointOnCircle(center, radius, -90);
-        var end = PointOnCircle(center, radius, -90 + angle);
-
-        var figure = new PathFigure { StartPoint = start, IsClosed = false };
-        figure.Segments.Add(new ArcSegment
-        {
-            Point = end,
-            Size = new Size(radius, radius),
-            SweepDirection = SweepDirection.Clockwise,
-            IsLargeArc = angle > 180,
-        });
-
-        var geometry = new PathGeometry();
-        geometry.Figures.Add(figure);
-        return geometry;
-    }
-
-    private static Point PointOnCircle(Point center, double radius, double angleDegrees)
-    {
-        var radians = angleDegrees * Math.PI / 180.0;
-        return new Point(center.X + radius * Math.Cos(radians), center.Y + radius * Math.Sin(radians));
     }
 
     // ================= Dictionary fixes =================
@@ -269,7 +229,7 @@ public sealed partial class DashboardPage : Page
             var fraction = Math.Clamp(day.Fraction, 0, 1);
             fillCols[i].Width = new GridLength(fraction, GridUnitType.Star);
             emptyCols[i].Width = new GridLength(1 - fraction, GridUnitType.Star);
-            fills[i].Opacity = fraction >= 0.999 ? 1.0 : 0.35;
+            fills[i].Background = fraction >= 0.999 ? ThemedAccentProbe.Background : ThemedPrimaryProbe.Background;
         }
     }
 
@@ -332,8 +292,6 @@ public sealed partial class DashboardPage : Page
 
         var tertiaryBrush = ThemedTertiaryTextProbe.Foreground;
         var surfaceSecondaryBrush = ThemedSurfaceSecondaryProbe.Background;
-        var roseBrush = (SolidColorBrush)Application.Current.Resources["DSRoseBrush"];
-        var roseColor = roseBrush.Color;
 
         for (var row = 0; row < 7; row++)
         {
@@ -381,14 +339,15 @@ public sealed partial class DashboardPage : Page
                 {
                     Width = StreakCell,
                     Height = StreakCell,
-                    CornerRadius = new CornerRadius(2),
+                    CornerRadius = new CornerRadius(3),
                 };
 
                 if (day is not null && day.Count > 0)
                 {
-                    var intensity = Math.Min(day.Count / (double)maxCount, 1.0);
-                    var alpha = (byte)Math.Round((0.25 + intensity * 0.75) * 255);
-                    cell.Background = new SolidColorBrush(Color.FromArgb(alpha, roseColor.R, roseColor.G, roseColor.B));
+                    var intensity = day.Count / (double)maxCount;
+                    cell.Background = intensity > 0.66 ? ThemedPrimaryProbe.Background
+                        : intensity > 0.33 ? ThemedStreakMiddleProbe.Background
+                        : ThemedStreakLowProbe.Background;
                 }
                 else
                 {
@@ -397,7 +356,7 @@ public sealed partial class DashboardPage : Page
 
                 if (day is not null && streak.CurrentStreakDates.Contains(day.Date))
                 {
-                    cell.BorderBrush = roseBrush;
+                    cell.BorderBrush = ThemedAccentProbe.Background;
                     cell.BorderThickness = new Thickness(1.5);
                 }
 
