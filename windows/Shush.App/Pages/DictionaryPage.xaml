@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Port of reference-macos/Sources/Shush/UI/DictionaryPanel.swift onto the already-built
+  Shush.Core.Support.DictionaryStore. Structure mirrors the Swift source: a search box + Add
+  button row, then either an empty state or a scrolling list of entry cards, then a footer
+  with the entry count and a "reveal file" affordance. Add/edit reuses one ContentDialog
+  (DictionaryEntryDialog.xaml) the way the Swift source reuses one sheet for both.
+
+  Rows bind to DictionaryEntryRow (a small display-only projection built in code-behind from
+  DictionaryEntry, see DictionaryPage.xaml.cs) rather than to DictionaryEntry directly, since
+  the record has no per-kind display strings and no change notification — the whole list is
+  rebuilt on every DictionaryStore.Changed / search-text change anyway, matching the rest of
+  this app's plain code-behind style (no MVVM layer) rather than the Swift side's @Observable.
+-->
+<Page
+    x:Class="Shush.App.Pages.DictionaryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:local="using:Shush.App.Pages"
+    mc:Ignorable="d"
+    Loaded="Page_Loaded"
+    Unloaded="Page_Unloaded">
+
+    <Page.Resources>
+        <DataTemplate x:Key="EntryRowTemplate" x:DataType="local:DictionaryEntryRow">
+            <Border
+                Margin="0,0,0,12"
+                Padding="{StaticResource DSPaddingRoomy}"
+                Background="{ThemeResource DSSurfaceBrush}"
+                CornerRadius="{StaticResource DSRadiusCard}"
+                Opacity="{x:Bind Opacity}">
+                <StackPanel Spacing="{StaticResource DSSpaceTight}">
+                    <Grid ColumnSpacing="{StaticResource DSSpaceBase}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource DSTextPrimaryBrush}"
+                            Style="{StaticResource DSLabelTextBlockStyle}"
+                            Text="{x:Bind WriteText}"
+                            TextTrimming="CharacterEllipsis" />
+
+                        <Border
+                            Grid.Column="1"
+                            Padding="8,2"
+                            VerticalAlignment="Center"
+                            Background="{ThemeResource DSSurfaceSecondaryBrush}"
+                            CornerRadius="{StaticResource DSRadiusChip}">
+                            <TextBlock
+                                Foreground="{ThemeResource DSTextTertiaryBrush}"
+                                Style="{StaticResource DSMetaTextBlockStyle}"
+                                Text="{x:Bind KindLabel}" />
+                        </Border>
+
+                        <Button
+                            Grid.Column="2"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Click="EditButton_Click"
+                            Tag="{x:Bind Id}">
+                            <TextBlock
+                                Foreground="{ThemeResource DSTextSecondaryBrush}"
+                                Style="{StaticResource DSMetaTextBlockStyle}"
+                                Text="Edit" />
+                        </Button>
+
+                        <Button
+                            Grid.Column="3"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Click="DeleteButton_Click"
+                            Tag="{x:Bind Id}">
+                            <TextBlock
+                                Foreground="{ThemeResource DSDangerBrush}"
+                                Style="{StaticResource DSMetaTextBlockStyle}"
+                                Text="Delete" />
+                        </Button>
+
+                        <ToggleSwitch
+                            Grid.Column="4"
+                            MinWidth="0"
+                            VerticalAlignment="Center"
+                            IsOn="{x:Bind IsEnabled}"
+                            OffContent=""
+                            OnContent=""
+                            Tag="{x:Bind Id}"
+                            Toggled="EntryToggle_Toggled" />
+                    </Grid>
+
+                    <TextBlock
+                        Foreground="{ThemeResource DSPrimaryBrush}"
+                        Style="{StaticResource DSMetaTextBlockStyle}"
+                        Text="{x:Bind HearWriteText}"
+                        Visibility="{x:Bind IsCorrection}" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </Page.Resources>
+
+    <Grid Background="{ThemeResource DSBackgroundBrush}">
+        <Grid Margin="32">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBlock
+                Grid.Row="0"
+                Margin="0,0,0,16"
+                Foreground="{ThemeResource DSTextPrimaryBrush}"
+                Style="{StaticResource DSPageTitleTextBlockStyle}"
+                Text="Dictionary" />
+
+            <Grid Grid.Row="1" Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBox
+                    x:Name="SearchBox"
+                    Grid.Column="0"
+                    VerticalAlignment="Center"
+                    PlaceholderText="Search dictionary"
+                    TextChanged="SearchBox_TextChanged" />
+
+                <Button
+                    Grid.Column="1"
+                    Margin="12,0,0,0"
+                    Padding="16,0"
+                    Height="32"
+                    Background="{ThemeResource DSPrimaryBrush}"
+                    Click="AddButton_Click"
+                    CornerRadius="{StaticResource DSRadiusControl}">
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource DSSpaceTight}">
+                        <FontIcon FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="White" Glyph="&#xE710;" />
+                        <TextBlock Foreground="White" Style="{StaticResource DSButtonTextBlockStyle}" Text="Add" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <Grid Grid.Row="2">
+                <StackPanel
+                    x:Name="EmptyStatePanel"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="{StaticResource DSSpaceTight}"
+                    Visibility="Collapsed">
+                    <TextBlock
+                        x:Name="EmptyTitleText"
+                        HorizontalAlignment="Center"
+                        Foreground="{ThemeResource DSTextPrimaryBrush}"
+                        Style="{StaticResource DSLabelTextBlockStyle}" />
+                    <TextBlock
+                        x:Name="EmptyDetailText"
+                        HorizontalAlignment="Center"
+                        Foreground="{ThemeResource DSTextTertiaryBrush}"
+                        Style="{StaticResource DSMetaTextBlockStyle}" />
+                </StackPanel>
+
+                <ScrollViewer
+                    x:Name="EntriesScrollViewer"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto">
+                    <ListView
+                        x:Name="EntriesListView"
+                        ItemTemplate="{StaticResource EntryRowTemplate}"
+                        IsItemClickEnabled="False"
+                        SelectionMode="None" />
+                </ScrollViewer>
+            </Grid>
+
+            <Grid Grid.Row="3" Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock
+                    x:Name="CountText"
+                    Grid.Column="0"
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource DSTextTertiaryBrush}"
+                    Style="{StaticResource DSMetaTextBlockStyle}" />
+
+                <Button
+                    Grid.Column="1"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Click="RevealButton_Click">
+                    <TextBlock
+                        Foreground="{ThemeResource DSTextTertiaryBrush}"
+                        Style="{StaticResource DSMetaTextBlockStyle}"
+                        Text="Reveal dictionary.txt" />
+                </Button>
+            </Grid>
+        </Grid>
+    </Grid>
+</Page>
