@@ -812,6 +812,15 @@ struct ReleaseNote: Identifiable {
 
     static let all: [ReleaseNote] = [
         ReleaseNote(
+            version: "0.15.1",
+            changes: [
+                "Arabic: counts of words, days and other things use the right form.",
+                "Microphone, timeout and speech errors in the floating bar follow the app's language.",
+                "The selection button shows over full-screen apps, and its tooltip is translated.",
+                "Transcript times follow the app's language.",
+            ]
+        ),
+        ReleaseNote(
             version: "0.15.0",
             changes: [
                 "Your keyboard language shortcut now switches the dictation language too, before or during a recording.",
