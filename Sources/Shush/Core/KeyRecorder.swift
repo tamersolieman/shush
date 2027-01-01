@@ -32,6 +32,8 @@ final class KeyRecorder {
         let keyCode = Int64(event.keyCode)
 
         if event.type == .flagsChanged {
+            // Caps Lock reports neither a press nor a release that can be held.
+            guard keyCode != Int64(kVK_CapsLock) else { return nil }
             // A release event on the *same* key that's already being captured isn't a
             // capture — it's just the recorder's own key coming back up.
             return PushToTalkKey.captured(keyCode: keyCode, displayName: modifierName(keyCode))
@@ -52,7 +54,6 @@ final class KeyRecorder {
         case kVK_RightCommand: "Right ⌘"
         case kVK_Option: "⌥ (Left)"
         case kVK_RightOption: "Right ⌥"
-        case kVK_CapsLock: "Caps Lock"
         default: "Key \(keyCode)"
         }
     }

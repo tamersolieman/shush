@@ -117,7 +117,7 @@ private final class TinyASRSecondPass: @unchecked Sendable {
 
     func push(_ samples: [Float]) {
         queue.async { [self] in
-            guard !isCancelled.withLock({ $0 }) else { return }
+            guard file != nil, !isCancelled.withLock({ $0 }) else { return }
             samples.withUnsafeBufferPointer { tinyasr_file_push(file, $0.baseAddress, $0.count) }
             drain()
         }

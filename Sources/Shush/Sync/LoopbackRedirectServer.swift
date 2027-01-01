@@ -45,6 +45,12 @@ enum LoopbackRedirectServer {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 defer { close(socketFD) }
+                // A closed browser tab sends nothing, so don't wait for ever.
+                var waiting = pollfd(fd: socketFD, events: Int16(POLLIN), revents: 0)
+                guard poll(&waiting, 1, 300_000) > 0 else {
+                    continuation.resume(returning: [:])
+                    return
+                }
                 let clientFD = accept(socketFD, nil, nil)
                 guard clientFD >= 0 else {
                     continuation.resume(returning: [:])
