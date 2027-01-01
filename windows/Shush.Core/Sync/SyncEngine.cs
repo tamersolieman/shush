@@ -28,8 +28,8 @@ public sealed class SyncEngine
 
     private readonly State _state = LoadState();
     private readonly SemaphoreSlim _running = new(1, 1);
-    private Timer? _timer;
-    private Timer? _debounce;
+    private System.Threading.Timer? _timer;
+    private System.Threading.Timer? _debounce;
 
     /// <summary>Raised after a pass, from a background thread.</summary>
     public event Action? Changed;
@@ -58,7 +58,7 @@ public sealed class SyncEngine
         SnippetStore.Shared.Edited += () => NoteChange("snippets");
         RunLog.Edited += () => NoteChange("runs");
         Settings.Changed += () => Soon();
-        _timer = new Timer(_ => _ = SyncAsync(), null, TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(5));
+        _timer = new System.Threading.Timer(_ => _ = SyncAsync(), null, TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(5));
     }
 
     private void NoteChange(string kind)
@@ -70,7 +70,7 @@ public sealed class SyncEngine
     private void Soon()
     {
         if (!Settings.Shared.SyncEnabled) return;
-        _debounce ??= new Timer(_ => _ = SyncAsync());
+        _debounce ??= new System.Threading.Timer(_ => _ = SyncAsync());
         _debounce.Change(TimeSpan.FromSeconds(3), Timeout.InfiniteTimeSpan);
     }
 
