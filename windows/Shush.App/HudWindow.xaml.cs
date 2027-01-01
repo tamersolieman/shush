@@ -215,13 +215,37 @@ public sealed partial class HudWindow : Window
         LabelText.ClearValue(TextBlock.ForegroundProperty);
         if (isError) LabelText.Foreground = (Brush)Application.Current.Resources["DSDangerBrush"];
 
-        var level = Math.Clamp(_controller.Level, 0f, 1f);
-        var size = 8 + level * 12;
-        LevelIndicator.Width = size;
-        LevelIndicator.Height = size;
-        LevelIndicator.Opacity = state == DictationController.DictationState.Listening
-            ? 0.6 + level * 0.4
-            : 0.5;
+        DrawWave(state);
+    }
+
+    /// <summary>Shows the pill as it looks while listening, for the build's screenshots.</summary>
+    internal void ShowSample()
+    {
+        Reposition();
+        _appWindow.Show(false);
+        DrawWave(DictationController.DictationState.Listening);
+    }
+
+    private static readonly double[] WaveShape = [0.8, 0.3, 1.0, 0.5, 0.55, 1.0, 0.3, 0.85, 0.75, 0.35, 1.0, 0.45];
+    private int _tick;
+
+    private void DrawWave(DictationController.DictationState state)
+    {
+        while (Wave.Children.Count < WaveShape.Length)
+        {
+            Wave.Children.Add(new Microsoft.UI.Xaml.Shapes.Rectangle { Width = 3, RadiusX = 1.5, RadiusY = 1.5, VerticalAlignment = VerticalAlignment.Center });
+        }
+
+        _tick++;
+        var live = state is DictationController.DictationState.Starting or DictationController.DictationState.Listening;
+        // Speech sits well under full scale, so the level is lifted before it drives the bars.
+        var level = Math.Clamp(_controller.Level * 5, 0.15, 1.0);
+        for (var i = 0; i < WaveShape.Length; i++)
+        {
+            var bar = (Microsoft.UI.Xaml.Shapes.Rectangle)Wave.Children[i];
+            bar.Fill = WaveColorProbe.Background;
+            bar.Height = live ? 4 + 24 * level * WaveShape[(i + _tick) % WaveShape.Length] : 3;
+        }
     }
 
     /// <summary>Mirrors HUDView.label's exact state-to-text mapping.</summary>

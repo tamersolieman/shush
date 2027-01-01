@@ -3,6 +3,7 @@
 ; download ("Shush-Windows (1).exe") crashed on start.
 ; Use: ISCC.exe /DSource=<publish folder> /DOutput=<folder> shush.iss
 [Setup]
+SetupIconFile=..\Shush.App\Assets\Shush.ico
 AppId={{7C1B6B0E-5E57-4F0B-9F0C-6A2D6E0B4B2A}
 AppName=Shush
 AppVersion=0.1

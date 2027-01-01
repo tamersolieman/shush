@@ -17,88 +17,173 @@
 
     <ResourceDictionary.ThemeDictionaries>
 
-        <!-- DS.Color light values -->
         <ResourceDictionary x:Key="Light">
-            <Color x:Key="DSBackgroundColor">#FFFFFF</Color>
-            <Color x:Key="DSSurfaceColor">#F9FAFB</Color>
-            <Color x:Key="DSSurfaceSecondaryColor">#EFEFEF</Color>
-            <Color x:Key="DSSidebarBackgroundColor">#F3F4F6</Color>
-            <Color x:Key="DSTextPrimaryColor">#1A1A1A</Color>
-            <Color x:Key="DSTextSecondaryColor">#666666</Color>
-            <Color x:Key="DSTextTertiaryColor">#999999</Color>
-            <Color x:Key="DSBorderColor">#E5E5E5</Color>
-            <Color x:Key="DSDividerColor">#EFEFEF</Color>
-            <Color x:Key="DSPrimaryColor">#3B82F6</Color>
-            <!-- Flat #DBEAFE in the source file (no dark pairing there); see the Dark
-                 dictionary below for why this token gets a real dark value here instead. -->
-            <Color x:Key="DSPrimaryLightColor">#DBEAFE</Color>
-
-            <SolidColorBrush x:Key="DSBackgroundBrush" Color="{StaticResource DSBackgroundColor}" />
-            <SolidColorBrush x:Key="DSSurfaceBrush" Color="{StaticResource DSSurfaceColor}" />
-            <SolidColorBrush x:Key="DSSurfaceSecondaryBrush" Color="{StaticResource DSSurfaceSecondaryColor}" />
-            <SolidColorBrush x:Key="DSSidebarBackgroundBrush" Color="{StaticResource DSSidebarBackgroundColor}" />
-            <SolidColorBrush x:Key="DSTextPrimaryBrush" Color="{StaticResource DSTextPrimaryColor}" />
-            <SolidColorBrush x:Key="DSTextSecondaryBrush" Color="{StaticResource DSTextSecondaryColor}" />
-            <SolidColorBrush x:Key="DSTextTertiaryBrush" Color="{StaticResource DSTextTertiaryColor}" />
-            <SolidColorBrush x:Key="DSBorderBrush" Color="{StaticResource DSBorderColor}" />
-            <SolidColorBrush x:Key="DSDividerBrush" Color="{StaticResource DSDividerColor}" />
-            <SolidColorBrush x:Key="DSPrimaryBrush" Color="{StaticResource DSPrimaryColor}" />
-            <SolidColorBrush x:Key="DSPrimaryLightBrush" Color="{StaticResource DSPrimaryLightColor}" />
+            <Color x:Key="DSBackgroundColor">#F7F8F9</Color>
+            <SolidColorBrush x:Key="DSBackgroundBrush" Color="#F7F8F9" />
+            <Color x:Key="DSSurfaceColor">#FFFFFF</Color>
+            <SolidColorBrush x:Key="DSSurfaceBrush" Color="#FFFFFF" />
+            <Color x:Key="DSSurfaceSecondaryColor">#E8ECEF</Color>
+            <SolidColorBrush x:Key="DSSurfaceSecondaryBrush" Color="#E8ECEF" />
+            <Color x:Key="DSSidebarBackgroundColor">#FFFFFF</Color>
+            <SolidColorBrush x:Key="DSSidebarBackgroundBrush" Color="#FFFFFF" />
+            <Color x:Key="DSTextPrimaryColor">#14181B</Color>
+            <SolidColorBrush x:Key="DSTextPrimaryBrush" Color="#14181B" />
+            <Color x:Key="DSTextSecondaryColor">#5A6873</Color>
+            <SolidColorBrush x:Key="DSTextSecondaryBrush" Color="#5A6873" />
+            <Color x:Key="DSTextTertiaryColor">#687687</Color>
+            <SolidColorBrush x:Key="DSTextTertiaryBrush" Color="#687687" />
+            <Color x:Key="DSTextOnAccentColor">#FFFFFF</Color>
+            <SolidColorBrush x:Key="DSTextOnAccentBrush" Color="#FFFFFF" />
+            <Color x:Key="DSBorderColor">#E8ECEF</Color>
+            <SolidColorBrush x:Key="DSBorderBrush" Color="#E8ECEF" />
+            <Color x:Key="DSBorderStrongColor">#C7D0D6</Color>
+            <SolidColorBrush x:Key="DSBorderStrongBrush" Color="#C7D0D6" />
+            <Color x:Key="DSDividerColor">#E8ECEF</Color>
+            <SolidColorBrush x:Key="DSDividerBrush" Color="#E8ECEF" />
+            <Color x:Key="DSPrimaryColor">#2E739E</Color>
+            <SolidColorBrush x:Key="DSPrimaryBrush" Color="#2E739E" />
+            <Color x:Key="DSPrimaryLightColor">#EAF4FB</Color>
+            <SolidColorBrush x:Key="DSPrimaryLightBrush" Color="#EAF4FB" />
+            <Color x:Key="DSAccentColor">#B97B28</Color>
+            <SolidColorBrush x:Key="DSAccentBrush" Color="#B97B28" />
+            <Color x:Key="DSDangerColor">#C94F44</Color>
+            <SolidColorBrush x:Key="DSDangerBrush" Color="#C94F44" />
+            <Color x:Key="DSStreakLowColor">#CFE6F5</Color>
+            <SolidColorBrush x:Key="DSStreakLowBrush" Color="#CFE6F5" />
+            <Color x:Key="DSStreakMiddleColor">#7FBFE0</Color>
+            <SolidColorBrush x:Key="DSStreakMiddleBrush" Color="#7FBFE0" />
+            <Color x:Key="DSWordsNumberColor">#235A7D</Color>
+            <SolidColorBrush x:Key="DSWordsNumberBrush" Color="#235A7D" />
+            <Color x:Key="DSSpeedNumberColor">#8A5A1C</Color>
+            <SolidColorBrush x:Key="DSSpeedNumberBrush" Color="#8A5A1C" />
+            <Color x:Key="DSTimeNumberColor">#2B6E4C</Color>
+            <SolidColorBrush x:Key="DSTimeNumberBrush" Color="#2B6E4C" />
+            <Color x:Key="DSStreakNumberColor">#20638F</Color>
+            <SolidColorBrush x:Key="DSStreakNumberBrush" Color="#20638F" />
+            <Color x:Key="DSCorrectionNumberColor">#4D4389</Color>
+            <SolidColorBrush x:Key="DSCorrectionNumberBrush" Color="#4D4389" />
+            <SolidColorBrush x:Key="DSWordsWashBrush" Color="#1F2E739E" />
+            <SolidColorBrush x:Key="DSWordsEdgeBrush" Color="#662E739E" />
+            <SolidColorBrush x:Key="DSWordsStripeBrush" Color="#2E739E" />
+            <SolidColorBrush x:Key="DSSpeedWashBrush" Color="#1FD99A3E" />
+            <SolidColorBrush x:Key="DSSpeedEdgeBrush" Color="#66D99A3E" />
+            <SolidColorBrush x:Key="DSSpeedStripeBrush" Color="#D99A3E" />
+            <SolidColorBrush x:Key="DSTimeWashBrush" Color="#1F3F9D6D" />
+            <SolidColorBrush x:Key="DSTimeEdgeBrush" Color="#663F9D6D" />
+            <SolidColorBrush x:Key="DSTimeStripeBrush" Color="#3F9D6D" />
+            <SolidColorBrush x:Key="DSStreakWashBrush" Color="#1F3B8FC4" />
+            <SolidColorBrush x:Key="DSStreakEdgeBrush" Color="#663B8FC4" />
+            <SolidColorBrush x:Key="DSStreakStripeBrush" Color="#3B8FC4" />
+            <SolidColorBrush x:Key="DSCorrectionWashBrush" Color="#1F6A5FB0" />
+            <SolidColorBrush x:Key="DSCorrectionEdgeBrush" Color="#666A5FB0" />
+            <SolidColorBrush x:Key="DSCorrectionStripeBrush" Color="#6A5FB0" />
+            <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#2E739E" />
+            <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#2E739E" />
+            <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#2E739E" />
+            <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#2E739E" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#2E739E" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#2E739E" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#2E739E" />
+            <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#2E739E" />
+            <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="#2E739E" />
+            <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#F7F8F9" />
+            <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#E8ECEF" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#E8ECEF" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="#E8ECEF" />
+            <SolidColorBrush x:Key="NavigationViewItemForeground" Color="#5A6873" />
+            <SolidColorBrush x:Key="NavigationViewItemForegroundSelected" Color="#2E739E" />
+            <SolidColorBrush x:Key="NavigationViewItemForegroundSelectedPointerOver" Color="#2E739E" />
         </ResourceDictionary>
-
-        <!-- DS.Color dark values -->
         <ResourceDictionary x:Key="Dark">
-            <Color x:Key="DSBackgroundColor">#0F172A</Color>
-            <Color x:Key="DSSurfaceColor">#1E293B</Color>
-            <Color x:Key="DSSurfaceSecondaryColor">#334155</Color>
-            <Color x:Key="DSSidebarBackgroundColor">#1A202C</Color>
-            <Color x:Key="DSTextPrimaryColor">#F1F5F9</Color>
-            <Color x:Key="DSTextSecondaryColor">#CBD5E1</Color>
-            <Color x:Key="DSTextTertiaryColor">#94A3B8</Color>
-            <Color x:Key="DSBorderColor">#334155</Color>
-            <Color x:Key="DSDividerColor">#334155</Color>
-            <Color x:Key="DSPrimaryColor">#60A5FA</Color>
-            <!-- Muted dark-blue tint standing in for the source file's flat #DBEAFE, so the
-                 "selected nav row" fill doesn't glare pale-blue on a dark sidebar. -->
-            <Color x:Key="DSPrimaryLightColor">#1E3A5F</Color>
-
-            <SolidColorBrush x:Key="DSBackgroundBrush" Color="{StaticResource DSBackgroundColor}" />
-            <SolidColorBrush x:Key="DSSurfaceBrush" Color="{StaticResource DSSurfaceColor}" />
-            <SolidColorBrush x:Key="DSSurfaceSecondaryBrush" Color="{StaticResource DSSurfaceSecondaryColor}" />
-            <SolidColorBrush x:Key="DSSidebarBackgroundBrush" Color="{StaticResource DSSidebarBackgroundColor}" />
-            <SolidColorBrush x:Key="DSTextPrimaryBrush" Color="{StaticResource DSTextPrimaryColor}" />
-            <SolidColorBrush x:Key="DSTextSecondaryBrush" Color="{StaticResource DSTextSecondaryColor}" />
-            <SolidColorBrush x:Key="DSTextTertiaryBrush" Color="{StaticResource DSTextTertiaryColor}" />
-            <SolidColorBrush x:Key="DSBorderBrush" Color="{StaticResource DSBorderColor}" />
-            <SolidColorBrush x:Key="DSDividerBrush" Color="{StaticResource DSDividerColor}" />
-            <SolidColorBrush x:Key="DSPrimaryBrush" Color="{StaticResource DSPrimaryColor}" />
-            <SolidColorBrush x:Key="DSPrimaryLightBrush" Color="{StaticResource DSPrimaryLightColor}" />
+            <Color x:Key="DSBackgroundColor">#14181B</Color>
+            <SolidColorBrush x:Key="DSBackgroundBrush" Color="#14181B" />
+            <Color x:Key="DSSurfaceColor">#1D2328</Color>
+            <SolidColorBrush x:Key="DSSurfaceBrush" Color="#1D2328" />
+            <Color x:Key="DSSurfaceSecondaryColor">#262E34</Color>
+            <SolidColorBrush x:Key="DSSurfaceSecondaryBrush" Color="#262E34" />
+            <Color x:Key="DSSidebarBackgroundColor">#1D2328</Color>
+            <SolidColorBrush x:Key="DSSidebarBackgroundBrush" Color="#1D2328" />
+            <Color x:Key="DSTextPrimaryColor">#F7F8F9</Color>
+            <SolidColorBrush x:Key="DSTextPrimaryBrush" Color="#F7F8F9" />
+            <Color x:Key="DSTextSecondaryColor">#C7D0D6</Color>
+            <SolidColorBrush x:Key="DSTextSecondaryBrush" Color="#C7D0D6" />
+            <Color x:Key="DSTextTertiaryColor">#A3B0B9</Color>
+            <SolidColorBrush x:Key="DSTextTertiaryBrush" Color="#A3B0B9" />
+            <Color x:Key="DSTextOnAccentColor">#14181B</Color>
+            <SolidColorBrush x:Key="DSTextOnAccentBrush" Color="#14181B" />
+            <Color x:Key="DSBorderColor">#3A444C</Color>
+            <SolidColorBrush x:Key="DSBorderBrush" Color="#3A444C" />
+            <Color x:Key="DSBorderStrongColor">#5A6873</Color>
+            <SolidColorBrush x:Key="DSBorderStrongBrush" Color="#5A6873" />
+            <Color x:Key="DSDividerColor">#3A444C</Color>
+            <SolidColorBrush x:Key="DSDividerBrush" Color="#3A444C" />
+            <Color x:Key="DSPrimaryColor">#3B8FC4</Color>
+            <SolidColorBrush x:Key="DSPrimaryBrush" Color="#3B8FC4" />
+            <Color x:Key="DSPrimaryLightColor">#142F3F</Color>
+            <SolidColorBrush x:Key="DSPrimaryLightBrush" Color="#142F3F" />
+            <Color x:Key="DSAccentColor">#D99A3E</Color>
+            <SolidColorBrush x:Key="DSAccentBrush" Color="#D99A3E" />
+            <Color x:Key="DSDangerColor">#C94F44</Color>
+            <SolidColorBrush x:Key="DSDangerBrush" Color="#C94F44" />
+            <Color x:Key="DSStreakLowColor">#142F3F</Color>
+            <SolidColorBrush x:Key="DSStreakLowBrush" Color="#142F3F" />
+            <Color x:Key="DSStreakMiddleColor">#235A7D</Color>
+            <SolidColorBrush x:Key="DSStreakMiddleBrush" Color="#235A7D" />
+            <Color x:Key="DSWordsNumberColor">#9FD0EA</Color>
+            <SolidColorBrush x:Key="DSWordsNumberBrush" Color="#9FD0EA" />
+            <Color x:Key="DSSpeedNumberColor">#F0C987</Color>
+            <SolidColorBrush x:Key="DSSpeedNumberBrush" Color="#F0C987" />
+            <Color x:Key="DSTimeNumberColor">#8FD3B0</Color>
+            <SolidColorBrush x:Key="DSTimeNumberBrush" Color="#8FD3B0" />
+            <Color x:Key="DSStreakNumberColor">#B5DCF2</Color>
+            <SolidColorBrush x:Key="DSStreakNumberBrush" Color="#B5DCF2" />
+            <Color x:Key="DSCorrectionNumberColor">#C2BBEE</Color>
+            <SolidColorBrush x:Key="DSCorrectionNumberBrush" Color="#C2BBEE" />
+            <SolidColorBrush x:Key="DSWordsWashBrush" Color="#1F2E739E" />
+            <SolidColorBrush x:Key="DSWordsEdgeBrush" Color="#662E739E" />
+            <SolidColorBrush x:Key="DSWordsStripeBrush" Color="#2E739E" />
+            <SolidColorBrush x:Key="DSSpeedWashBrush" Color="#1FD99A3E" />
+            <SolidColorBrush x:Key="DSSpeedEdgeBrush" Color="#66D99A3E" />
+            <SolidColorBrush x:Key="DSSpeedStripeBrush" Color="#D99A3E" />
+            <SolidColorBrush x:Key="DSTimeWashBrush" Color="#1F3F9D6D" />
+            <SolidColorBrush x:Key="DSTimeEdgeBrush" Color="#663F9D6D" />
+            <SolidColorBrush x:Key="DSTimeStripeBrush" Color="#3F9D6D" />
+            <SolidColorBrush x:Key="DSStreakWashBrush" Color="#1F3B8FC4" />
+            <SolidColorBrush x:Key="DSStreakEdgeBrush" Color="#663B8FC4" />
+            <SolidColorBrush x:Key="DSStreakStripeBrush" Color="#3B8FC4" />
+            <SolidColorBrush x:Key="DSCorrectionWashBrush" Color="#1F6A5FB0" />
+            <SolidColorBrush x:Key="DSCorrectionEdgeBrush" Color="#666A5FB0" />
+            <SolidColorBrush x:Key="DSCorrectionStripeBrush" Color="#6A5FB0" />
+            <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#3B8FC4" />
+            <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#3B8FC4" />
+            <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#3B8FC4" />
+            <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#3B8FC4" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#3B8FC4" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#3B8FC4" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#3B8FC4" />
+            <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#3B8FC4" />
+            <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="#3B8FC4" />
+            <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#1D2328" />
+            <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#1D2328" />
+            <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#14181B" />
+            <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#3A444C" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#262E34" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="#262E34" />
+            <SolidColorBrush x:Key="NavigationViewItemForeground" Color="#C7D0D6" />
+            <SolidColorBrush x:Key="NavigationViewItemForegroundSelected" Color="#3B8FC4" />
+            <SolidColorBrush x:Key="NavigationViewItemForegroundSelectedPointerOver" Color="#3B8FC4" />
         </ResourceDictionary>
-
     </ResourceDictionary.ThemeDictionaries>
 
-    <!-- DS.Color semantic accents — not themed in the source file either, same in both appearances. -->
-    <Color x:Key="DSSuccessColor">#22C55E</Color>
-    <Color x:Key="DSWarningColor">#F59E0B</Color>
-    <Color x:Key="DSDangerColor">#EF4444</Color>
-    <Color x:Key="DSPurpleColor">#8B5CF6</Color>
-    <Color x:Key="DSRoseColor">#F43F5E</Color>
-
-    <SolidColorBrush x:Key="DSSuccessBrush" Color="{StaticResource DSSuccessColor}" />
-    <SolidColorBrush x:Key="DSWarningBrush" Color="{StaticResource DSWarningColor}" />
-    <SolidColorBrush x:Key="DSDangerBrush" Color="{StaticResource DSDangerColor}" />
-    <SolidColorBrush x:Key="DSPurpleBrush" Color="{StaticResource DSPurpleColor}" />
-    <SolidColorBrush x:Key="DSRoseBrush" Color="{StaticResource DSRoseColor}" />
-
-    <!--
-      Dashboard "icon chip" tints — a flat ~15% mix of each semantic accent, mirroring
-      StatsDashboard.swift's `IconChip` (`tint.opacity(0.15)` behind an SF Symbol). Flat like
-      their full-strength counterparts above, since none of these five accents vary by theme.
-    -->
-    <SolidColorBrush x:Key="DSPurpleLightBrush" Color="#268B5CF6" />
-    <SolidColorBrush x:Key="DSWarningLightBrush" Color="#26F59E0B" />
-    <SolidColorBrush x:Key="DSRoseLightBrush" Color="#26F43F5E" />
-    <SolidColorBrush x:Key="DSSuccessLightBrush" Color="#2622C55E" />
+    <!-- Tajawal covers Latin and Arabic; one file per weight. -->
+    <FontFamily x:Key="DSFontRegular">ms-appx:///Assets/Fonts/Tajawal-Regular.ttf#Tajawal</FontFamily>
+    <FontFamily x:Key="DSFontMedium">ms-appx:///Assets/Fonts/Tajawal-Medium.ttf#Tajawal Medium</FontFamily>
+    <FontFamily x:Key="DSFontBold">ms-appx:///Assets/Fonts/Tajawal-Bold.ttf#Tajawal</FontFamily>
+    <FontFamily x:Key="DSFontHeavy">ms-appx:///Assets/Fonts/Tajawal-ExtraBold.ttf#Tajawal ExtraBold</FontFamily>
+    <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Assets/Fonts/Tajawal-Regular.ttf#Tajawal</FontFamily>
+    <x:Double x:Key="ControlContentThemeFontSize">14</x:Double>
 
     <!-- DS.Space -->
     <x:Double x:Key="DSSpaceHair">2</x:Double>
@@ -113,8 +198,10 @@
     <!-- DS.Radius -->
     <CornerRadius x:Key="DSRadiusNone">0</CornerRadius>
     <CornerRadius x:Key="DSRadiusChip">6</CornerRadius>
-    <CornerRadius x:Key="DSRadiusControl">8</CornerRadius>
-    <CornerRadius x:Key="DSRadiusCard">12</CornerRadius>
+    <CornerRadius x:Key="DSRadiusControl">10</CornerRadius>
+    <CornerRadius x:Key="DSRadiusCard">16</CornerRadius>
+    <CornerRadius x:Key="DSRadiusHud">22</CornerRadius>
+    <CornerRadius x:Key="ControlCornerRadius">10</CornerRadius>
     <CornerRadius x:Key="DSRadiusPill">999</CornerRadius>
 
     <!-- DS.Border -->
@@ -144,67 +231,108 @@
     <Thickness x:Key="DSPaddingBase">12</Thickness>
     <Thickness x:Key="DSPaddingRoomy">16</Thickness>
 
-    <!--
-      DS.Font — the Swift side hands out a SwiftUI.Font per role; the WinUI equivalent of "a
-      reusable named text style" is a TargetType="TextBlock" Style, so each role becomes one
-      here instead of a bare font-size resource.
-    -->
     <Style x:Key="DSLogoTextBlockStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="20" />
-        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontFamily" Value="{StaticResource DSFontHeavy}" />
+        <Setter Property="FontWeight" Value="ExtraBold" />
     </Style>
     <Style x:Key="DSPageTitleTextBlockStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="20" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="23" />
+        <Setter Property="FontFamily" Value="{StaticResource DSFontHeavy}" />
+        <Setter Property="FontWeight" Value="ExtraBold" />
     </Style>
     <Style x:Key="DSNavLabelTextBlockStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontFamily" Value="{StaticResource DSFontMedium}" />
         <Setter Property="FontWeight" Value="Medium" />
     </Style>
     <Style x:Key="DSSectionHeaderTextBlockStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="11" />
-        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontFamily" Value="{StaticResource DSFontBold}" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style x:Key="DSCardTitleTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontFamily" Value="{StaticResource DSFontBold}" />
+        <Setter Property="FontWeight" Value="Bold" />
     </Style>
     <Style x:Key="DSLabelTextBlockStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontFamily" Value="{StaticResource DSFontMedium}" />
         <Setter Property="FontWeight" Value="Medium" />
     </Style>
     <Style x:Key="DSValueTextBlockStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontFamily" Value="{StaticResource DSFontRegular}" />
         <Setter Property="FontWeight" Value="Normal" />
     </Style>
     <Style x:Key="DSBodyTextBlockStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontFamily" Value="{StaticResource DSFontRegular}" />
         <Setter Property="FontWeight" Value="Normal" />
     </Style>
     <Style x:Key="DSMetaTextBlockStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontFamily" Value="{StaticResource DSFontRegular}" />
         <Setter Property="FontWeight" Value="Normal" />
     </Style>
     <Style x:Key="DSButtonTextBlockStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="12" />
-        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontFamily" Value="{StaticResource DSFontBold}" />
+        <Setter Property="FontWeight" Value="Bold" />
     </Style>
     <Style x:Key="DSMetricValueTextBlockStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="32" />
-        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontFamily" Value="{StaticResource DSFontHeavy}" />
+        <Setter Property="FontWeight" Value="ExtraBold" />
     </Style>
-    <Style x:Key="DSMetricTitleTextBlockStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="12" />
-        <Setter Property="FontWeight" Value="Medium" />
+    <Style x:Key="DSBigValueTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="34" />
+        <Setter Property="FontFamily" Value="{StaticResource DSFontHeavy}" />
+        <Setter Property="FontWeight" Value="ExtraBold" />
     </Style>
-    <Style x:Key="DSMetricSubtitleTextBlockStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="11" />
-        <Setter Property="FontWeight" Value="Normal" />
-    </Style>
-    <Style x:Key="DSStreakNumberTextBlockStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="36" />
-        <Setter Property="FontWeight" Value="Bold" />
-    </Style>
-    <!-- DS.Font.counter — monospaced digits for the record-elapsed-time readout. -->
     <Style x:Key="DSCounterTextBlockStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="14" />
         <Setter Property="FontFamily" Value="Consolas" />
+    </Style>
+
+    <Style x:Key="DSRowContainerStyle" TargetType="ListViewItem">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+    </Style>
+
+    <!-- Cards, fields and the three buttons of the design. -->
+    <Style x:Key="DSCardStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource DSSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource DSBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Padding" Value="20" />
+    </Style>
+    <Style x:Key="DSPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="Background" Value="{ThemeResource DSPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource DSTextOnAccentBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="FontFamily" Value="{StaticResource DSFontBold}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style x:Key="DSSecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource DSPrimaryButtonStyle}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource DSTextPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource DSBorderStrongBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style x:Key="DSLinkButtonStyle" TargetType="Button" BasedOn="{StaticResource DSPrimaryButtonStyle}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource DSPrimaryBrush}" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="MinWidth" Value="0" />
     </Style>
 
 </ResourceDictionary>

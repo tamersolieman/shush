@@ -25,12 +25,7 @@
 
     <Page.Resources>
         <DataTemplate x:Key="EntryRowTemplate" x:DataType="local:DictionaryEntryRow">
-            <Border
-                Margin="0,0,0,12"
-                Padding="{StaticResource DSPaddingRoomy}"
-                Background="{ThemeResource DSSurfaceBrush}"
-                CornerRadius="{StaticResource DSRadiusCard}"
-                Opacity="{x:Bind Opacity}">
+            <Border Margin="0,0,0,12" Style="{StaticResource DSCardStyle}" Opacity="{x:Bind Opacity}">
                 <StackPanel Spacing="{StaticResource DSSpaceTight}">
                     <Grid ColumnSpacing="{StaticResource DSSpaceBase}">
                         <Grid.ColumnDefinitions>
@@ -45,7 +40,7 @@
                             Grid.Column="0"
                             VerticalAlignment="Center"
                             Foreground="{ThemeResource DSTextPrimaryBrush}"
-                            Style="{StaticResource DSLabelTextBlockStyle}"
+                            Style="{StaticResource DSCardTitleTextBlockStyle}"
                             Text="{x:Bind WriteText}"
                             TextTrimming="CharacterEllipsis" />
 
@@ -61,28 +56,10 @@
                                 Text="{x:Bind KindLabel}" />
                         </Border>
 
-                        <Button
-                            Grid.Column="2"
-                            Background="Transparent"
-                            BorderThickness="0"
-                            Click="EditButton_Click"
-                            Tag="{x:Bind Id}">
-                            <TextBlock
-                                Foreground="{ThemeResource DSTextSecondaryBrush}"
-                                Style="{StaticResource DSMetaTextBlockStyle}"
-                                Text="Edit" />
-                        </Button>
+                        <Button Grid.Column="2" Click="EditButton_Click" Style="{StaticResource DSLinkButtonStyle}" Tag="{x:Bind Id}" Content="Edit" />
 
-                        <Button
-                            Grid.Column="3"
-                            Background="Transparent"
-                            BorderThickness="0"
-                            Click="DeleteButton_Click"
-                            Tag="{x:Bind Id}">
-                            <TextBlock
-                                Foreground="{ThemeResource DSDangerBrush}"
-                                Style="{StaticResource DSMetaTextBlockStyle}"
-                                Text="Delete" />
+                        <Button Grid.Column="3" Click="DeleteButton_Click" Style="{StaticResource DSLinkButtonStyle}" Tag="{x:Bind Id}" ToolTipService.ToolTip="Delete">
+                            <FontIcon FontSize="14" Foreground="{ThemeResource DSTextSecondaryBrush}" Glyph="&#xE74D;" />
                         </Button>
 
                         <ToggleSwitch
@@ -132,22 +109,12 @@
                     x:Name="SearchBox"
                     Grid.Column="0"
                     VerticalAlignment="Center"
-                    PlaceholderText="Search dictionary"
+                    Padding="14,11"
+                    CornerRadius="{StaticResource DSRadiusCard}"
+                    PlaceholderText="Search words, mishearings or notes"
                     TextChanged="SearchBox_TextChanged" />
 
-                <Button
-                    Grid.Column="1"
-                    Margin="12,0,0,0"
-                    Padding="16,0"
-                    Height="32"
-                    Background="{ThemeResource DSPrimaryBrush}"
-                    Click="AddButton_Click"
-                    CornerRadius="{StaticResource DSRadiusControl}">
-                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource DSSpaceTight}">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="White" Glyph="&#xE710;" />
-                        <TextBlock Foreground="White" Style="{StaticResource DSButtonTextBlockStyle}" Text="Add" />
-                    </StackPanel>
-                </Button>
+                <Button Grid.Column="1" Margin="12,0,0,0" Height="44" Click="AddButton_Click" Style="{StaticResource DSPrimaryButtonStyle}" Content="+ Add word" />
             </Grid>
 
             <Grid Grid.Row="2">
@@ -176,6 +143,7 @@
                     <ListView
                         x:Name="EntriesListView"
                         ItemTemplate="{StaticResource EntryRowTemplate}"
+                        ItemContainerStyle="{StaticResource DSRowContainerStyle}"
                         IsItemClickEnabled="False"
                         SelectionMode="None" />
                 </ScrollViewer>
@@ -194,16 +162,7 @@
                     Foreground="{ThemeResource DSTextTertiaryBrush}"
                     Style="{StaticResource DSMetaTextBlockStyle}" />
 
-                <Button
-                    Grid.Column="1"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    Click="RevealButton_Click">
-                    <TextBlock
-                        Foreground="{ThemeResource DSTextTertiaryBrush}"
-                        Style="{StaticResource DSMetaTextBlockStyle}"
-                        Text="Reveal dictionary.txt" />
-                </Button>
+                <Button Grid.Column="1" Click="RevealButton_Click" Style="{StaticResource DSLinkButtonStyle}" Content="Reveal dictionary.txt" />
             </Grid>
         </Grid>
     </Grid>

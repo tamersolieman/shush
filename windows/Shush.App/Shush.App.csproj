@@ -19,12 +19,20 @@
     <Platforms>x86;x64;ARM64</Platforms>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-$([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant())</RuntimeIdentifier>
     <UseWinUI>true</UseWinUI>
+    <ApplicationIcon>Assets\Shush.ico</ApplicationIcon>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
     <Manifest Include="$(ApplicationManifest)" />
+  </ItemGroup>
+
+  <!-- The mark and the Tajawal font are the Mac app's own files. -->
+  <ItemGroup>
+    <Content Include="..\..\Resources\Fonts\Tajawal-Regular.ttf;..\..\Resources\Fonts\Tajawal-Medium.ttf;..\..\Resources\Fonts\Tajawal-Bold.ttf;..\..\Resources\Fonts\Tajawal-ExtraBold.ttf" Link="Assets\Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Resources\Mark\*.svg" Link="Assets\Mark\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Shush.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

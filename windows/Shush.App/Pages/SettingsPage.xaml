@@ -31,10 +31,10 @@
     <Grid Background="{ThemeResource DSBackgroundBrush}">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel
-                MaxWidth="640"
+                MaxWidth="760"
                 Margin="32"
                 HorizontalAlignment="Stretch"
-                Spacing="{StaticResource DSSpaceBase}">
+                Spacing="{StaticResource DSSpaceRoomy}">
 
                 <TextBlock
                     Margin="0,0,0,8"
@@ -43,22 +43,12 @@
                     Text="Settings" />
 
                 <!-- ================= Account (Phase 6 — no C# sync backend yet) ================= -->
-                <Expander
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch"
-                    Background="{ThemeResource DSSurfaceBrush}"
-                    BorderBrush="{ThemeResource DSBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{StaticResource DSRadiusCard}"
-                    IsExpanded="True">
-                    <Expander.Header>
-                        <TextBlock
-                            Foreground="{ThemeResource DSTextPrimaryBrush}"
-                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
-                            Text="ACCOUNT" />
-                    </Expander.Header>
+                <Border Padding="0" Style="{StaticResource DSCardStyle}">
                     <StackPanel>
-                        <Grid Height="52" Padding="12,0">
+                        <TextBlock Margin="16,14,16,0" Foreground="{ThemeResource DSAccentBrush}" Style="{StaticResource DSSectionHeaderTextBlockStyle}" Text="ACCOUNT" />
+                    
+                    <StackPanel>
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -76,31 +66,22 @@
                                 Text="Not yet available" />
                         </Grid>
                         <TextBlock
-                            Padding="12,0,12,12"
+                            Padding="16,0,16,12"
                             Foreground="{ThemeResource DSTextTertiaryBrush}"
                             Style="{StaticResource DSMetaTextBlockStyle}"
                             Text="Sync Settings, Dictionary and lifetime stats across devices via a private Drive folder. Coming in a future update."
                             TextWrapping="Wrap" />
                     </StackPanel>
-                </Expander>
+                </StackPanel>
+                </Border>
 
                 <!-- ================= Appearance ================= -->
-                <Expander
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch"
-                    Background="{ThemeResource DSSurfaceBrush}"
-                    BorderBrush="{ThemeResource DSBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{StaticResource DSRadiusCard}"
-                    IsExpanded="True">
-                    <Expander.Header>
-                        <TextBlock
-                            Foreground="{ThemeResource DSTextPrimaryBrush}"
-                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
-                            Text="APPEARANCE" />
-                    </Expander.Header>
+                <Border Padding="0" Style="{StaticResource DSCardStyle}">
                     <StackPanel>
-                        <Grid Height="52" Padding="12,0">
+                        <TextBlock Margin="16,14,16,0" Foreground="{ThemeResource DSAccentBrush}" Style="{StaticResource DSSectionHeaderTextBlockStyle}" Text="APPEARANCE" />
+                    
+                    <StackPanel>
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -122,25 +103,16 @@
                             </ComboBox>
                         </Grid>
                     </StackPanel>
-                </Expander>
+                </StackPanel>
+                </Border>
 
                 <!-- ================= Dictation ================= -->
-                <Expander
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch"
-                    Background="{ThemeResource DSSurfaceBrush}"
-                    BorderBrush="{ThemeResource DSBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{StaticResource DSRadiusCard}"
-                    IsExpanded="True">
-                    <Expander.Header>
-                        <TextBlock
-                            Foreground="{ThemeResource DSTextPrimaryBrush}"
-                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
-                            Text="DICTATION" />
-                    </Expander.Header>
+                <Border Padding="0" Style="{StaticResource DSCardStyle}">
                     <StackPanel>
-                        <Grid Height="52" Padding="12,0">
+                        <TextBlock Margin="16,14,16,0" Foreground="{ThemeResource DSAccentBrush}" Style="{StaticResource DSSectionHeaderTextBlockStyle}" Text="DICTATION" />
+                    
+                    <StackPanel>
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -165,7 +137,7 @@
                         </Grid>
                         <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
 
-                        <Grid Height="52" Padding="12,0">
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -185,7 +157,7 @@
                         </Grid>
                         <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
 
-                        <Grid Height="52" Padding="12,0">
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -203,25 +175,16 @@
                                 Text="Escape" />
                         </Grid>
                     </StackPanel>
-                </Expander>
+                </StackPanel>
+                </Border>
 
                 <!-- ================= Model ================= -->
-                <Expander
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch"
-                    Background="{ThemeResource DSSurfaceBrush}"
-                    BorderBrush="{ThemeResource DSBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{StaticResource DSRadiusCard}"
-                    IsExpanded="True">
-                    <Expander.Header>
-                        <TextBlock
-                            Foreground="{ThemeResource DSTextPrimaryBrush}"
-                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
-                            Text="MODEL" />
-                    </Expander.Header>
+                <Border Padding="0" Style="{StaticResource DSCardStyle}">
                     <StackPanel>
-                        <Grid Height="52" Padding="12,0">
+                        <TextBlock Margin="16,14,16,0" Foreground="{ThemeResource DSAccentBrush}" Style="{StaticResource DSSectionHeaderTextBlockStyle}" Text="MODEL" />
+                    
+                    <StackPanel>
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -242,25 +205,16 @@
                             </ComboBox>
                         </Grid>
                     </StackPanel>
-                </Expander>
+                </StackPanel>
+                </Border>
 
                 <!-- ================= Speech Recognition ================= -->
-                <Expander
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch"
-                    Background="{ThemeResource DSSurfaceBrush}"
-                    BorderBrush="{ThemeResource DSBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{StaticResource DSRadiusCard}"
-                    IsExpanded="True">
-                    <Expander.Header>
-                        <TextBlock
-                            Foreground="{ThemeResource DSTextPrimaryBrush}"
-                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
-                            Text="SPEECH RECOGNITION" />
-                    </Expander.Header>
+                <Border Padding="0" Style="{StaticResource DSCardStyle}">
                     <StackPanel>
-                        <Grid Height="52" Padding="12,0">
+                        <TextBlock Margin="16,14,16,0" Foreground="{ThemeResource DSAccentBrush}" Style="{StaticResource DSSectionHeaderTextBlockStyle}" Text="SPEECH RECOGNITION" />
+                    
+                    <StackPanel>
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -280,14 +234,14 @@
                                 PlaceholderText="auto" />
                         </Grid>
                         <TextBlock
-                            Padding="12,0,12,12"
+                            Padding="16,0,16,12"
                             Foreground="{ThemeResource DSTextTertiaryBrush}"
                             Style="{StaticResource DSMetaTextBlockStyle}"
                             Text="A BCP-47 code (e.g. en-US), or &quot;auto&quot; to follow the system locale. No device language list yet — type a code directly."
                             TextWrapping="Wrap" />
                         <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
 
-                        <Grid Height="52" Padding="12,0">
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -306,31 +260,22 @@
                                 Toggled="TranslateToEnglishToggle_Toggled" />
                         </Grid>
                         <TextBlock
-                            Padding="12,0,12,12"
+                            Padding="16,0,16,12"
                             Foreground="{ThemeResource DSTextTertiaryBrush}"
                             Style="{StaticResource DSMetaTextBlockStyle}"
                             Text="(Not wired up yet.)"
                             TextWrapping="Wrap" />
                     </StackPanel>
-                </Expander>
+                </StackPanel>
+                </Border>
 
                 <!-- ================= Transcription ================= -->
-                <Expander
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch"
-                    Background="{ThemeResource DSSurfaceBrush}"
-                    BorderBrush="{ThemeResource DSBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{StaticResource DSRadiusCard}"
-                    IsExpanded="True">
-                    <Expander.Header>
-                        <TextBlock
-                            Foreground="{ThemeResource DSTextPrimaryBrush}"
-                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
-                            Text="TRANSCRIPTION" />
-                    </Expander.Header>
+                <Border Padding="0" Style="{StaticResource DSCardStyle}">
                     <StackPanel>
-                        <Grid Height="52" Padding="12,0">
+                        <TextBlock Margin="16,14,16,0" Foreground="{ThemeResource DSAccentBrush}" Style="{StaticResource DSSectionHeaderTextBlockStyle}" Text="TRANSCRIPTION" />
+                    
+                    <StackPanel>
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -349,14 +294,14 @@
                                 Toggled="VadEnabledToggle_Toggled" />
                         </Grid>
                         <TextBlock
-                            Padding="12,0,12,12"
+                            Padding="16,0,16,12"
                             Foreground="{ThemeResource DSTextTertiaryBrush}"
                             Style="{StaticResource DSMetaTextBlockStyle}"
                             Text="Filter silence from recordings. Disabling VAD records raw audio."
                             TextWrapping="Wrap" />
                         <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
 
-                        <Grid Height="52" Padding="12,0">
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -375,14 +320,14 @@
                                 Toggled="RemoveFillerWordsToggle_Toggled" />
                         </Grid>
                         <TextBlock
-                            Padding="12,0,12,12"
+                            Padding="16,0,16,12"
                             Foreground="{ThemeResource DSTextTertiaryBrush}"
                             Style="{StaticResource DSMetaTextBlockStyle}"
                             Text="Removes common hesitation words from transcriptions. (Not wired up yet.)"
                             TextWrapping="Wrap" />
                         <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
 
-                        <Grid Height="52" Padding="12,0">
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -401,7 +346,7 @@
                                 Toggled="LearnFromCorrectionsToggle_Toggled" />
                         </Grid>
                         <TextBlock
-                            Padding="12,0,12,12"
+                            Padding="16,0,16,12"
                             Foreground="{ThemeResource DSTextTertiaryBrush}"
                             Style="{StaticResource DSMetaTextBlockStyle}"
                             Text="Watch briefly after dictation for a hand correction and offer to save it. Off by default. (Not wired up yet.)"
@@ -420,25 +365,16 @@
                                 TextWrapping="Wrap" />
                         </StackPanel>
                     </StackPanel>
-                </Expander>
+                </StackPanel>
+                </Border>
 
                 <!-- ================= Audio ================= -->
-                <Expander
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch"
-                    Background="{ThemeResource DSSurfaceBrush}"
-                    BorderBrush="{ThemeResource DSBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{StaticResource DSRadiusCard}"
-                    IsExpanded="True">
-                    <Expander.Header>
-                        <TextBlock
-                            Foreground="{ThemeResource DSTextPrimaryBrush}"
-                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
-                            Text="AUDIO" />
-                    </Expander.Header>
+                <Border Padding="0" Style="{StaticResource DSCardStyle}">
                     <StackPanel>
-                        <Grid Height="52" Padding="12,0">
+                        <TextBlock Margin="16,14,16,0" Foreground="{ThemeResource DSAccentBrush}" Style="{StaticResource DSSectionHeaderTextBlockStyle}" Text="AUDIO" />
+                    
+                    <StackPanel>
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -458,14 +394,14 @@
                                 PlaceholderText="Default" />
                         </Grid>
                         <TextBlock
-                            Padding="12,0,12,12"
+                            Padding="16,0,16,12"
                             Foreground="{ThemeResource DSTextTertiaryBrush}"
                             Style="{StaticResource DSMetaTextBlockStyle}"
                             Text="No device list yet — leave as Default or type a WASAPI endpoint id."
                             TextWrapping="Wrap" />
                         <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
 
-                        <Grid Height="52" Padding="12,0">
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -485,7 +421,7 @@
                         </Grid>
                         <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
 
-                        <Grid Height="52" Padding="12,0">
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -504,25 +440,16 @@
                                 Toggled="SoundEnabledToggle_Toggled" />
                         </Grid>
                     </StackPanel>
-                </Expander>
+                </StackPanel>
+                </Border>
 
                 <!-- ================= Cleanup ================= -->
-                <Expander
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch"
-                    Background="{ThemeResource DSSurfaceBrush}"
-                    BorderBrush="{ThemeResource DSBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{StaticResource DSRadiusCard}"
-                    IsExpanded="True">
-                    <Expander.Header>
-                        <TextBlock
-                            Foreground="{ThemeResource DSTextPrimaryBrush}"
-                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
-                            Text="CLEANUP" />
-                    </Expander.Header>
+                <Border Padding="0" Style="{StaticResource DSCardStyle}">
                     <StackPanel>
-                        <Grid Height="52" Padding="12,0">
+                        <TextBlock Margin="16,14,16,0" Foreground="{ThemeResource DSAccentBrush}" Style="{StaticResource DSSectionHeaderTextBlockStyle}" Text="CLEANUP" />
+                    
+                    <StackPanel>
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -541,31 +468,22 @@
                                 Toggled="CleanupEnabledToggle_Toggled" />
                         </Grid>
                         <TextBlock
-                            Padding="12,0,12,12"
+                            Padding="16,0,16,12"
                             Foreground="{ThemeResource DSTextTertiaryBrush}"
                             Style="{StaticResource DSMetaTextBlockStyle}"
                             Text="Strips fillers, fixes spacing and punctuation. The dictionary's corrections run either way."
                             TextWrapping="Wrap" />
                     </StackPanel>
-                </Expander>
+                </StackPanel>
+                </Border>
 
                 <!-- ================= History ================= -->
-                <Expander
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch"
-                    Background="{ThemeResource DSSurfaceBrush}"
-                    BorderBrush="{ThemeResource DSBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{StaticResource DSRadiusCard}"
-                    IsExpanded="True">
-                    <Expander.Header>
-                        <TextBlock
-                            Foreground="{ThemeResource DSTextPrimaryBrush}"
-                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
-                            Text="HISTORY" />
-                    </Expander.Header>
+                <Border Padding="0" Style="{StaticResource DSCardStyle}">
                     <StackPanel>
-                        <Grid Height="52" Padding="12,0">
+                        <TextBlock Margin="16,14,16,0" Foreground="{ThemeResource DSAccentBrush}" Style="{StaticResource DSSectionHeaderTextBlockStyle}" Text="HISTORY" />
+                    
+                    <StackPanel>
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -588,14 +506,14 @@
                                 ValueChanged="HistoryLimitNumberBox_ValueChanged" />
                         </Grid>
                         <TextBlock
-                            Padding="12,0,12,12"
+                            Padding="16,0,16,12"
                             Foreground="{ThemeResource DSTextTertiaryBrush}"
                             Style="{StaticResource DSMetaTextBlockStyle}"
                             Text="Maximum number of history entries to keep"
                             TextWrapping="Wrap" />
                         <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
 
-                        <Grid Height="52" Padding="12,0">
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -619,31 +537,22 @@
                             </ComboBox>
                         </Grid>
                         <TextBlock
-                            Padding="12,0,12,12"
+                            Padding="16,0,16,12"
                             Foreground="{ThemeResource DSTextTertiaryBrush}"
                             Style="{StaticResource DSMetaTextBlockStyle}"
                             Text="Automatically delete old recordings to save space"
                             TextWrapping="Wrap" />
                     </StackPanel>
-                </Expander>
+                </StackPanel>
+                </Border>
 
                 <!-- ================= About ================= -->
-                <Expander
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch"
-                    Background="{ThemeResource DSSurfaceBrush}"
-                    BorderBrush="{ThemeResource DSBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{StaticResource DSRadiusCard}"
-                    IsExpanded="True">
-                    <Expander.Header>
-                        <TextBlock
-                            Foreground="{ThemeResource DSTextPrimaryBrush}"
-                            Style="{StaticResource DSSectionHeaderTextBlockStyle}"
-                            Text="ABOUT" />
-                    </Expander.Header>
+                <Border Padding="0" Style="{StaticResource DSCardStyle}">
                     <StackPanel>
-                        <Grid Height="52" Padding="12,0">
+                        <TextBlock Margin="16,14,16,0" Foreground="{ThemeResource DSAccentBrush}" Style="{StaticResource DSSectionHeaderTextBlockStyle}" Text="ABOUT" />
+                    
+                    <StackPanel>
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -661,14 +570,14 @@
                                 Text="English" />
                         </Grid>
                         <TextBlock
-                            Padding="12,0,12,12"
+                            Padding="16,0,16,12"
                             Foreground="{ThemeResource DSTextTertiaryBrush}"
                             Style="{StaticResource DSMetaTextBlockStyle}"
                             Text="Change the language of the Shush interface"
                             TextWrapping="Wrap" />
                         <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
 
-                        <Grid Height="52" Padding="12,0">
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -686,14 +595,14 @@
                                 Style="{StaticResource DSValueTextBlockStyle}" />
                         </Grid>
                         <TextBlock
-                            Padding="12,0,12,12"
+                            Padding="16,0,16,12"
                             Foreground="{ThemeResource DSTextTertiaryBrush}"
                             Style="{StaticResource DSMetaTextBlockStyle}"
                             Text="Current version of Shush"
                             TextWrapping="Wrap" />
                         <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
 
-                        <Grid Height="52" Padding="12,0">
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -712,14 +621,14 @@
                                 Toggled="ShowWhatsNewToggle_Toggled" />
                         </Grid>
                         <TextBlock
-                            Padding="12,0,12,12"
+                            Padding="16,0,16,12"
                             Foreground="{ThemeResource DSTextTertiaryBrush}"
                             Style="{StaticResource DSMetaTextBlockStyle}"
                             Text="Show release notes after Shush updates"
                             TextWrapping="Wrap" />
                         <Rectangle Height="1" Fill="{ThemeResource DSDividerBrush}" />
 
-                        <Grid Height="52" Padding="12,0">
+                        <Grid Height="52" Padding="16,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -742,7 +651,7 @@
                             </Button>
                         </Grid>
                         <TextBlock
-                            Padding="12,0,12,12"
+                            Padding="16,0,16,12"
                             Foreground="{ThemeResource DSTextTertiaryBrush}"
                             Style="{StaticResource DSMetaTextBlockStyle}"
                             Text="Visit the Shush website"
@@ -759,14 +668,14 @@
                                 Style="{StaticResource DSMetaTextBlockStyle}"
                                 Text="Location where Shush stores its data" />
                         </StackPanel>
-                        <Grid Padding="12,0,12,12">
+                        <Grid Padding="16,0,16,12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <Border
                                 Height="36"
-                                Padding="12,0"
+                                Padding="16,0"
                                 Background="{ThemeResource DSSurfaceSecondaryBrush}"
                                 CornerRadius="{StaticResource DSRadiusControl}">
                                 <TextBlock
@@ -790,7 +699,8 @@
                             </Button>
                         </Grid>
                     </StackPanel>
-                </Expander>
+                </StackPanel>
+                </Border>
             </StackPanel>
         </ScrollViewer>
     </Grid>

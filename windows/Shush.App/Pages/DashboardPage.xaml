@@ -52,6 +52,10 @@
         -->
         <TextBlock x:Name="ThemedTertiaryTextProbe" Foreground="{ThemeResource DSTextTertiaryBrush}" Visibility="Collapsed" />
         <Border x:Name="ThemedSurfaceSecondaryProbe" Background="{ThemeResource DSSurfaceSecondaryBrush}" Visibility="Collapsed" />
+        <Border x:Name="ThemedPrimaryProbe" Background="{ThemeResource DSPrimaryBrush}" Visibility="Collapsed" />
+        <Border x:Name="ThemedAccentProbe" Background="{ThemeResource DSAccentBrush}" Visibility="Collapsed" />
+        <Border x:Name="ThemedStreakMiddleProbe" Background="{ThemeResource DSStreakMiddleBrush}" Visibility="Collapsed" />
+        <Border x:Name="ThemedStreakLowProbe" Background="{ThemeResource DSStreakLowBrush}" Visibility="Collapsed" />
 
         <!-- ================= Empty state ================= -->
         <StackPanel
@@ -81,8 +85,7 @@
                     Style="{StaticResource DSPageTitleTextBlockStyle}"
                     Text="Dashboard" />
 
-                <!-- ================= KPI strip ================= -->
-                <Grid ColumnSpacing="16">
+                <Grid ColumnSpacing="14">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
@@ -90,103 +93,83 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-
-                    <!-- Total words -->
-                    <Border Grid.Column="0" Padding="20" Background="{ThemeResource DSSurfaceBrush}" CornerRadius="{StaticResource DSRadiusCard}">
-                        <StackPanel Spacing="8">
-                            <Border Width="40" Height="40" HorizontalAlignment="Left" Background="{ThemeResource DSPrimaryLightBrush}" CornerRadius="10">
-                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" Text="📝" />
-                            </Border>
-                            <TextBlock x:Name="KpiWordsValueText" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="24" FontWeight="Bold" Text="0" />
-                            <StackPanel Spacing="2">
-                                <TextBlock Foreground="{ThemeResource DSTextSecondaryBrush}" Style="{StaticResource DSMetricSubtitleTextBlockStyle}" Text="Total Words" />
-                                <StackPanel Orientation="Horizontal" Spacing="0">
-                                    <TextBlock x:Name="KpiTrendUpText" Foreground="{ThemeResource DSSuccessBrush}" FontSize="10" FontWeight="SemiBold" Visibility="Collapsed" />
-                                    <TextBlock x:Name="KpiTrendDownText" Foreground="{ThemeResource DSDangerBrush}" FontSize="10" FontWeight="SemiBold" Visibility="Collapsed" />
-                                    <TextBlock x:Name="KpiTrendNoneText" Foreground="{ThemeResource DSTextTertiaryBrush}" FontSize="10" FontWeight="SemiBold" Text="this month" />
+                    <Border Grid.Column="0" Background="{ThemeResource DSSurfaceBrush}" CornerRadius="{StaticResource DSRadiusCard}">
+                        <Border Background="{ThemeResource DSWordsWashBrush}" BorderBrush="{ThemeResource DSWordsEdgeBrush}" BorderThickness="1" CornerRadius="{StaticResource DSRadiusCard}">
+                            <Grid>
+                                <Rectangle Height="4" Margin="8,0" VerticalAlignment="Top" Fill="{ThemeResource DSWordsStripeBrush}" RadiusX="2" RadiusY="2" />
+                                <StackPanel Margin="16,14,12,14" Spacing="2">
+                                    <TextBlock x:Name="KpiWordsValueText" Foreground="{ThemeResource DSWordsNumberBrush}" Style="{StaticResource DSMetricValueTextBlockStyle}" Text="0" />
+                                    <TextBlock Foreground="{ThemeResource DSTextSecondaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" Text="Total words" />
+                                    <Grid>
+                                        <TextBlock x:Name="KpiTrendUpText" Foreground="{ThemeResource DSTimeNumberBrush}" Style="{StaticResource DSMetaTextBlockStyle}" Visibility="Collapsed" />
+                                        <TextBlock x:Name="KpiTrendDownText" Foreground="{ThemeResource DSDangerBrush}" Style="{StaticResource DSMetaTextBlockStyle}" Visibility="Collapsed" />
+                                        <TextBlock x:Name="KpiTrendNoneText" Foreground="{ThemeResource DSTextSecondaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" Text="this month" />
+                                    </Grid>
                                 </StackPanel>
-                            </StackPanel>
-                        </StackPanel>
+                            </Grid>
+                        </Border>
                     </Border>
-
-                    <!-- Words / min -->
-                    <Border Grid.Column="1" Padding="20" Background="{ThemeResource DSSurfaceBrush}" CornerRadius="{StaticResource DSRadiusCard}">
-                        <StackPanel Spacing="8">
-                            <Border Width="40" Height="40" HorizontalAlignment="Left" Background="{StaticResource DSPurpleLightBrush}" CornerRadius="10">
-                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" Text="⚡" />
-                            </Border>
-                            <TextBlock x:Name="KpiWpmValueText" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="24" FontWeight="Bold" Text="—" />
-                            <StackPanel Spacing="2">
-                                <TextBlock Foreground="{ThemeResource DSTextSecondaryBrush}" Style="{StaticResource DSMetricSubtitleTextBlockStyle}" Text="Words / Min" />
-                                <TextBlock x:Name="KpiWpmSubText" Foreground="{ThemeResource DSTextTertiaryBrush}" FontSize="10" FontWeight="SemiBold" />
-                            </StackPanel>
-                        </StackPanel>
+                    <Border Grid.Column="1" Background="{ThemeResource DSSurfaceBrush}" CornerRadius="{StaticResource DSRadiusCard}">
+                        <Border Background="{ThemeResource DSSpeedWashBrush}" BorderBrush="{ThemeResource DSSpeedEdgeBrush}" BorderThickness="1" CornerRadius="{StaticResource DSRadiusCard}">
+                            <Grid>
+                                <Rectangle Height="4" Margin="8,0" VerticalAlignment="Top" Fill="{ThemeResource DSSpeedStripeBrush}" RadiusX="2" RadiusY="2" />
+                                <StackPanel Margin="16,14,12,14" Spacing="2">
+                                    <TextBlock x:Name="KpiWpmValueText" Foreground="{ThemeResource DSSpeedNumberBrush}" Style="{StaticResource DSMetricValueTextBlockStyle}" Text="0" />
+                                    <TextBlock Foreground="{ThemeResource DSTextSecondaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" Text="Words per minute" />
+                                    <TextBlock x:Name="KpiWpmSubText" Foreground="{ThemeResource DSTextSecondaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </Border>
-
-                    <!-- Total time -->
-                    <Border Grid.Column="2" Padding="20" Background="{ThemeResource DSSurfaceBrush}" CornerRadius="{StaticResource DSRadiusCard}">
-                        <StackPanel Spacing="8">
-                            <Border Width="40" Height="40" HorizontalAlignment="Left" Background="{StaticResource DSWarningLightBrush}" CornerRadius="10">
-                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" Text="⏱️" />
-                            </Border>
-                            <TextBlock x:Name="KpiTimeValueText" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="24" FontWeight="Bold" />
-                            <StackPanel Spacing="2">
-                                <TextBlock Foreground="{ThemeResource DSTextSecondaryBrush}" Style="{StaticResource DSMetricSubtitleTextBlockStyle}" Text="Total Time" />
-                                <TextBlock x:Name="KpiTimeSubText" Foreground="{ThemeResource DSTextTertiaryBrush}" FontSize="10" FontWeight="SemiBold" />
-                            </StackPanel>
-                        </StackPanel>
+                    <Border Grid.Column="2" Background="{ThemeResource DSSurfaceBrush}" CornerRadius="{StaticResource DSRadiusCard}">
+                        <Border Background="{ThemeResource DSTimeWashBrush}" BorderBrush="{ThemeResource DSTimeEdgeBrush}" BorderThickness="1" CornerRadius="{StaticResource DSRadiusCard}">
+                            <Grid>
+                                <Rectangle Height="4" Margin="8,0" VerticalAlignment="Top" Fill="{ThemeResource DSTimeStripeBrush}" RadiusX="2" RadiusY="2" />
+                                <StackPanel Margin="16,14,12,14" Spacing="2">
+                                    <TextBlock x:Name="KpiTimeValueText" Foreground="{ThemeResource DSTimeNumberBrush}" Style="{StaticResource DSMetricValueTextBlockStyle}" Text="0" />
+                                    <TextBlock Foreground="{ThemeResource DSTextSecondaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" Text="Total time" />
+                                    <TextBlock x:Name="KpiTimeSubText" Foreground="{ThemeResource DSTextSecondaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </Border>
-
-                    <!-- Day streak -->
-                    <Border Grid.Column="3" Padding="20" Background="{ThemeResource DSSurfaceBrush}" CornerRadius="{StaticResource DSRadiusCard}">
-                        <StackPanel Spacing="8">
-                            <Border Width="40" Height="40" HorizontalAlignment="Left" Background="{StaticResource DSRoseLightBrush}" CornerRadius="10">
-                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" Text="🔥" />
-                            </Border>
-                            <TextBlock x:Name="KpiStreakValueText" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="24" FontWeight="Bold" />
-                            <StackPanel Spacing="2">
-                                <TextBlock Foreground="{ThemeResource DSTextSecondaryBrush}" Style="{StaticResource DSMetricSubtitleTextBlockStyle}" Text="Day Streak" />
-                                <TextBlock x:Name="KpiStreakSubText" Foreground="{ThemeResource DSTextTertiaryBrush}" FontSize="10" FontWeight="SemiBold" />
-                            </StackPanel>
-                        </StackPanel>
+                    <Border Grid.Column="3" Background="{ThemeResource DSSurfaceBrush}" CornerRadius="{StaticResource DSRadiusCard}">
+                        <Border Background="{ThemeResource DSStreakWashBrush}" BorderBrush="{ThemeResource DSStreakEdgeBrush}" BorderThickness="1" CornerRadius="{StaticResource DSRadiusCard}">
+                            <Grid>
+                                <Rectangle Height="4" Margin="8,0" VerticalAlignment="Top" Fill="{ThemeResource DSStreakStripeBrush}" RadiusX="2" RadiusY="2" />
+                                <StackPanel Margin="16,14,12,14" Spacing="2">
+                                    <TextBlock x:Name="KpiStreakValueText" Foreground="{ThemeResource DSStreakNumberBrush}" Style="{StaticResource DSMetricValueTextBlockStyle}" Text="0" />
+                                    <TextBlock Foreground="{ThemeResource DSTextSecondaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" Text="Day streak" />
+                                    <TextBlock x:Name="KpiStreakSubText" Foreground="{ThemeResource DSTextSecondaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </Border>
-
-                    <!-- Correction rate -->
-                    <Border Grid.Column="4" Padding="20" Background="{ThemeResource DSSurfaceBrush}" CornerRadius="{StaticResource DSRadiusCard}">
-                        <StackPanel Spacing="8">
-                            <Border Width="40" Height="40" HorizontalAlignment="Left" Background="{StaticResource DSSuccessLightBrush}" CornerRadius="10">
-                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" Text="✨" />
-                            </Border>
-                            <TextBlock x:Name="KpiAccuracyValueText" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="24" FontWeight="Bold" />
-                            <StackPanel Spacing="2">
-                                <TextBlock Foreground="{ThemeResource DSTextSecondaryBrush}" Style="{StaticResource DSMetricSubtitleTextBlockStyle}" Text="Correction Rate" />
-                                <TextBlock x:Name="KpiAccuracySubText" Foreground="{ThemeResource DSTextTertiaryBrush}" FontSize="10" FontWeight="SemiBold" />
-                            </StackPanel>
-                        </StackPanel>
+                    <Border Grid.Column="4" Background="{ThemeResource DSSurfaceBrush}" CornerRadius="{StaticResource DSRadiusCard}">
+                        <Border Background="{ThemeResource DSCorrectionWashBrush}" BorderBrush="{ThemeResource DSCorrectionEdgeBrush}" BorderThickness="1" CornerRadius="{StaticResource DSRadiusCard}">
+                            <Grid>
+                                <Rectangle Height="4" Margin="8,0" VerticalAlignment="Top" Fill="{ThemeResource DSCorrectionStripeBrush}" RadiusX="2" RadiusY="2" />
+                                <StackPanel Margin="16,14,12,14" Spacing="2">
+                                    <TextBlock x:Name="KpiAccuracyValueText" Foreground="{ThemeResource DSCorrectionNumberBrush}" Style="{StaticResource DSMetricValueTextBlockStyle}" Text="0" />
+                                    <TextBlock Foreground="{ThemeResource DSTextSecondaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" Text="Correction rate" />
+                                    <TextBlock x:Name="KpiAccuracySubText" Foreground="{ThemeResource DSTextSecondaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </Border>
                 </Grid>
 
-                <!-- ================= Two-column area ================= -->
                 <Grid ColumnSpacing="16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="320" />
+                        <ColumnDefinition Width="280" />
                     </Grid.ColumnDefinitions>
-
-                    <!-- Left column -->
                     <StackPanel Grid.Column="0" Spacing="16">
 
-                        <!-- Monthly trend -->
-                        <Border Padding="20" Background="{ThemeResource DSSurfaceBrush}" CornerRadius="{StaticResource DSRadiusCard}">
+                        <Border Style="{StaticResource DSCardStyle}">
                             <StackPanel Spacing="12">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Border Width="32" Height="32" Background="{ThemeResource DSPrimaryLightBrush}" CornerRadius="10">
-                                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14" Text="📊" />
-                                    </Border>
-                                    <TextBlock VerticalAlignment="Center" Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSLabelTextBlockStyle}" Text="Monthly words dictated" />
-                                </StackPanel>
-
-                                <Grid Height="170" ColumnSpacing="8">
+                                <TextBlock Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSCardTitleTextBlockStyle}" Text="Monthly words dictated" />
+                                <Grid Height="170" ColumnSpacing="12">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="*" />
@@ -195,375 +178,46 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-
-                                    <StackPanel Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Spacing="4">
-                                        <TextBlock x:Name="Month0CountText" HorizontalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" FontSize="10" />
-                                        <Border x:Name="Month0Bar" Height="4" HorizontalAlignment="Stretch" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Bottom" Spacing="4">
+                                        <TextBlock x:Name="Month0CountText" HorizontalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                        <Border x:Name="Month0Bar" Height="4" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
                                         <TextBlock x:Name="Month0LabelText" HorizontalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
                                     </StackPanel>
-                                    <StackPanel Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Spacing="4">
-                                        <TextBlock x:Name="Month1CountText" HorizontalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" FontSize="10" />
-                                        <Border x:Name="Month1Bar" Height="4" HorizontalAlignment="Stretch" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Spacing="4">
+                                        <TextBlock x:Name="Month1CountText" HorizontalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                        <Border x:Name="Month1Bar" Height="4" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
                                         <TextBlock x:Name="Month1LabelText" HorizontalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
                                     </StackPanel>
-                                    <StackPanel Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Spacing="4">
-                                        <TextBlock x:Name="Month2CountText" HorizontalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" FontSize="10" />
-                                        <Border x:Name="Month2Bar" Height="4" HorizontalAlignment="Stretch" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Spacing="4">
+                                        <TextBlock x:Name="Month2CountText" HorizontalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                        <Border x:Name="Month2Bar" Height="4" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
                                         <TextBlock x:Name="Month2LabelText" HorizontalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
                                     </StackPanel>
-                                    <StackPanel Grid.Column="3" HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Spacing="4">
-                                        <TextBlock x:Name="Month3CountText" HorizontalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" FontSize="10" />
-                                        <Border x:Name="Month3Bar" Height="4" HorizontalAlignment="Stretch" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                    <StackPanel Grid.Column="3" VerticalAlignment="Bottom" Spacing="4">
+                                        <TextBlock x:Name="Month3CountText" HorizontalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                        <Border x:Name="Month3Bar" Height="4" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
                                         <TextBlock x:Name="Month3LabelText" HorizontalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
                                     </StackPanel>
-                                    <StackPanel Grid.Column="4" HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Spacing="4">
-                                        <TextBlock x:Name="Month4CountText" HorizontalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" FontSize="10" />
-                                        <Border x:Name="Month4Bar" Height="4" HorizontalAlignment="Stretch" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                    <StackPanel Grid.Column="4" VerticalAlignment="Bottom" Spacing="4">
+                                        <TextBlock x:Name="Month4CountText" HorizontalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                        <Border x:Name="Month4Bar" Height="4" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
                                         <TextBlock x:Name="Month4LabelText" HorizontalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
                                     </StackPanel>
-                                    <StackPanel Grid.Column="5" HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Spacing="4">
-                                        <TextBlock x:Name="Month5CountText" HorizontalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" FontSize="10" />
-                                        <Border x:Name="Month5Bar" Height="4" HorizontalAlignment="Stretch" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                    <StackPanel Grid.Column="5" VerticalAlignment="Bottom" Spacing="4">
+                                        <TextBlock x:Name="Month5CountText" HorizontalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                        <Border x:Name="Month5Bar" Height="4" Background="{ThemeResource DSAccentBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
                                         <TextBlock x:Name="Month5LabelText" HorizontalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
                                     </StackPanel>
                                 </Grid>
                             </StackPanel>
                         </Border>
 
-                        <!-- Desktop usage -->
-                        <Border Padding="20" Background="{ThemeResource DSSurfaceBrush}" CornerRadius="{StaticResource DSRadiusCard}">
+                        <Border Style="{StaticResource DSCardStyle}">
                             <StackPanel Spacing="12">
                                 <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Border Width="32" Height="32" Background="{StaticResource DSPurpleLightBrush}" CornerRadius="10">
-                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14" Text="🖥️" />
-                                        </Border>
-                                        <TextBlock VerticalAlignment="Center" Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSLabelTextBlockStyle}" Text="Desktop usage" />
-                                    </StackPanel>
-                                    <TextBlock x:Name="UsageCountText" Grid.Column="1" VerticalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                    <TextBlock x:Name="StreakTitleText" Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSCardTitleTextBlockStyle}" />
+                                    <TextBlock x:Name="StreakLongestText" HorizontalAlignment="Right" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
                                 </Grid>
-
-                                <TextBlock
-                                    x:Name="UsageEmptyText"
-                                    Foreground="{ThemeResource DSTextSecondaryBrush}"
-                                    Style="{StaticResource DSLabelTextBlockStyle}"
-                                    Text="Dictate into a few different apps to see this fill in."
-                                    TextWrapping="Wrap"
-                                    Visibility="Collapsed" />
-
-                                <StackPanel x:Name="UsageRowsPanel" Spacing="8">
-                                    <!-- 6 static rows; unused ones are Collapsed at render time. -->
-                                    <Grid x:Name="UsageRow0" ColumnSpacing="12">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="26" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="110" />
-                                        </Grid.ColumnDefinitions>
-                                        <Ellipse Grid.Column="0" Width="26" Height="26" Fill="{ThemeResource DSSurfaceSecondaryBrush}" />
-                                        <TextBlock x:Name="UsageRow0Initial" Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{ThemeResource DSTextSecondaryBrush}" FontSize="11" FontWeight="SemiBold" />
-                                        <Grid x:Name="UsageRow0BarHost" Grid.Column="1" Height="16">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition x:Name="UsageRow0FillCol" Width="0*" />
-                                                <ColumnDefinition x:Name="UsageRow0EmptyCol" Width="1*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                            <Border x:Name="UsageRow0Fill" Grid.Column="0" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                        </Grid>
-                                        <TextBlock x:Name="UsageRow0Count" Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="11" FontWeight="SemiBold" />
-                                        <TextBlock x:Name="UsageRow0Name" Grid.Column="3" VerticalAlignment="Center" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                    </Grid>
-                                    <Grid x:Name="UsageRow1" ColumnSpacing="12">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="26" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="110" />
-                                        </Grid.ColumnDefinitions>
-                                        <Ellipse Grid.Column="0" Width="26" Height="26" Fill="{ThemeResource DSSurfaceSecondaryBrush}" />
-                                        <TextBlock x:Name="UsageRow1Initial" Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{ThemeResource DSTextSecondaryBrush}" FontSize="11" FontWeight="SemiBold" />
-                                        <Grid x:Name="UsageRow1BarHost" Grid.Column="1" Height="16">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition x:Name="UsageRow1FillCol" Width="0*" />
-                                                <ColumnDefinition x:Name="UsageRow1EmptyCol" Width="1*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                            <Border x:Name="UsageRow1Fill" Grid.Column="0" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                        </Grid>
-                                        <TextBlock x:Name="UsageRow1Count" Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="11" FontWeight="SemiBold" />
-                                        <TextBlock x:Name="UsageRow1Name" Grid.Column="3" VerticalAlignment="Center" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                    </Grid>
-                                    <Grid x:Name="UsageRow2" ColumnSpacing="12">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="26" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="110" />
-                                        </Grid.ColumnDefinitions>
-                                        <Ellipse Grid.Column="0" Width="26" Height="26" Fill="{ThemeResource DSSurfaceSecondaryBrush}" />
-                                        <TextBlock x:Name="UsageRow2Initial" Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{ThemeResource DSTextSecondaryBrush}" FontSize="11" FontWeight="SemiBold" />
-                                        <Grid x:Name="UsageRow2BarHost" Grid.Column="1" Height="16">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition x:Name="UsageRow2FillCol" Width="0*" />
-                                                <ColumnDefinition x:Name="UsageRow2EmptyCol" Width="1*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                            <Border x:Name="UsageRow2Fill" Grid.Column="0" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                        </Grid>
-                                        <TextBlock x:Name="UsageRow2Count" Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="11" FontWeight="SemiBold" />
-                                        <TextBlock x:Name="UsageRow2Name" Grid.Column="3" VerticalAlignment="Center" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                    </Grid>
-                                    <Grid x:Name="UsageRow3" ColumnSpacing="12">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="26" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="110" />
-                                        </Grid.ColumnDefinitions>
-                                        <Ellipse Grid.Column="0" Width="26" Height="26" Fill="{ThemeResource DSSurfaceSecondaryBrush}" />
-                                        <TextBlock x:Name="UsageRow3Initial" Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{ThemeResource DSTextSecondaryBrush}" FontSize="11" FontWeight="SemiBold" />
-                                        <Grid x:Name="UsageRow3BarHost" Grid.Column="1" Height="16">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition x:Name="UsageRow3FillCol" Width="0*" />
-                                                <ColumnDefinition x:Name="UsageRow3EmptyCol" Width="1*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                            <Border x:Name="UsageRow3Fill" Grid.Column="0" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                        </Grid>
-                                        <TextBlock x:Name="UsageRow3Count" Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="11" FontWeight="SemiBold" />
-                                        <TextBlock x:Name="UsageRow3Name" Grid.Column="3" VerticalAlignment="Center" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                    </Grid>
-                                    <Grid x:Name="UsageRow4" ColumnSpacing="12">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="26" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="110" />
-                                        </Grid.ColumnDefinitions>
-                                        <Ellipse Grid.Column="0" Width="26" Height="26" Fill="{ThemeResource DSSurfaceSecondaryBrush}" />
-                                        <TextBlock x:Name="UsageRow4Initial" Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{ThemeResource DSTextSecondaryBrush}" FontSize="11" FontWeight="SemiBold" />
-                                        <Grid x:Name="UsageRow4BarHost" Grid.Column="1" Height="16">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition x:Name="UsageRow4FillCol" Width="0*" />
-                                                <ColumnDefinition x:Name="UsageRow4EmptyCol" Width="1*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                            <Border x:Name="UsageRow4Fill" Grid.Column="0" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                        </Grid>
-                                        <TextBlock x:Name="UsageRow4Count" Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="11" FontWeight="SemiBold" />
-                                        <TextBlock x:Name="UsageRow4Name" Grid.Column="3" VerticalAlignment="Center" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                    </Grid>
-                                    <Grid x:Name="UsageRow5" ColumnSpacing="12">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="26" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="110" />
-                                        </Grid.ColumnDefinitions>
-                                        <Ellipse Grid.Column="0" Width="26" Height="26" Fill="{ThemeResource DSSurfaceSecondaryBrush}" />
-                                        <TextBlock x:Name="UsageRow5Initial" Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{ThemeResource DSTextSecondaryBrush}" FontSize="11" FontWeight="SemiBold" />
-                                        <Grid x:Name="UsageRow5BarHost" Grid.Column="1" Height="16">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition x:Name="UsageRow5FillCol" Width="0*" />
-                                                <ColumnDefinition x:Name="UsageRow5EmptyCol" Width="1*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                            <Border x:Name="UsageRow5Fill" Grid.Column="0" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                        </Grid>
-                                        <TextBlock x:Name="UsageRow5Count" Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="11" FontWeight="SemiBold" />
-                                        <TextBlock x:Name="UsageRow5Name" Grid.Column="3" VerticalAlignment="Center" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                    </Grid>
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-
-                    <!-- Right column -->
-                    <StackPanel Grid.Column="1" Spacing="16">
-
-                        <!-- Correction accuracy -->
-                        <Border Padding="20" Background="{ThemeResource DSSurfaceBrush}" CornerRadius="{StaticResource DSRadiusCard}">
-                            <StackPanel Spacing="12">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Border Width="32" Height="32" Background="{StaticResource DSSuccessLightBrush}" CornerRadius="10">
-                                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14" Text="✅" />
-                                    </Border>
-                                    <TextBlock VerticalAlignment="Center" Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSLabelTextBlockStyle}" Text="Correction accuracy" />
-                                </StackPanel>
-
-                                <StackPanel Orientation="Horizontal" Spacing="16">
-                                    <Grid Width="72" Height="72">
-                                        <Ellipse Width="62" Height="62" Opacity="0.15" Stroke="{StaticResource DSSuccessBrush}" StrokeThickness="10" />
-                                        <Path x:Name="AccuracyArcPath" Stroke="{StaticResource DSSuccessBrush}" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeThickness="10" />
-                                    </Grid>
-                                    <StackPanel VerticalAlignment="Center" Spacing="4">
-                                        <TextBlock x:Name="AccuracyPercentText" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="22" FontWeight="Bold" />
-                                        <TextBlock x:Name="AccuracyDetailText" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <!-- Dictionary fixes -->
-                        <Border Padding="20" Background="{ThemeResource DSSurfaceBrush}" CornerRadius="{StaticResource DSRadiusCard}">
-                            <Grid ColumnSpacing="16">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Border Width="40" Height="40" Background="{ThemeResource DSPrimaryLightBrush}" CornerRadius="10">
-                                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" Text="🪄" />
-                                </Border>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                    <TextBlock x:Name="DictionaryFixesValueText" Foreground="{ThemeResource DSTextPrimaryBrush}" FontSize="22" FontWeight="Bold" />
-                                    <TextBlock Foreground="{ThemeResource DSTextSecondaryBrush}" Style="{StaticResource DSMetricSubtitleTextBlockStyle}" Text="Correction rules fired" />
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <!-- Busiest weekday -->
-                        <Border Padding="20" Background="{ThemeResource DSSurfaceBrush}" CornerRadius="{StaticResource DSRadiusCard}">
-                            <StackPanel Spacing="12">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Border Width="32" Height="32" Background="{StaticResource DSWarningLightBrush}" CornerRadius="10">
-                                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14" Text="📅" />
-                                    </Border>
-                                    <TextBlock VerticalAlignment="Center" Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSLabelTextBlockStyle}" Text="Busiest day of week" />
-                                </StackPanel>
-
-                                <StackPanel x:Name="WeekdayRowsPanel" Spacing="8">
-                                    <Grid ColumnSpacing="8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="30" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="Weekday0LabelText" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
-                                        <Grid Grid.Column="1" Height="14">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition x:Name="Weekday0FillCol" Width="0*" />
-                                                <ColumnDefinition x:Name="Weekday0EmptyCol" Width="1*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                            <Border x:Name="Weekday0Fill" Grid.Column="0" Background="{StaticResource DSWarningBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                        </Grid>
-                                    </Grid>
-                                    <Grid ColumnSpacing="8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="30" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="Weekday1LabelText" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
-                                        <Grid Grid.Column="1" Height="14">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition x:Name="Weekday1FillCol" Width="0*" />
-                                                <ColumnDefinition x:Name="Weekday1EmptyCol" Width="1*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                            <Border x:Name="Weekday1Fill" Grid.Column="0" Background="{StaticResource DSWarningBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                        </Grid>
-                                    </Grid>
-                                    <Grid ColumnSpacing="8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="30" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="Weekday2LabelText" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
-                                        <Grid Grid.Column="1" Height="14">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition x:Name="Weekday2FillCol" Width="0*" />
-                                                <ColumnDefinition x:Name="Weekday2EmptyCol" Width="1*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                            <Border x:Name="Weekday2Fill" Grid.Column="0" Background="{StaticResource DSWarningBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                        </Grid>
-                                    </Grid>
-                                    <Grid ColumnSpacing="8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="30" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="Weekday3LabelText" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
-                                        <Grid Grid.Column="1" Height="14">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition x:Name="Weekday3FillCol" Width="0*" />
-                                                <ColumnDefinition x:Name="Weekday3EmptyCol" Width="1*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                            <Border x:Name="Weekday3Fill" Grid.Column="0" Background="{StaticResource DSWarningBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                        </Grid>
-                                    </Grid>
-                                    <Grid ColumnSpacing="8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="30" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="Weekday4LabelText" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
-                                        <Grid Grid.Column="1" Height="14">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition x:Name="Weekday4FillCol" Width="0*" />
-                                                <ColumnDefinition x:Name="Weekday4EmptyCol" Width="1*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                            <Border x:Name="Weekday4Fill" Grid.Column="0" Background="{StaticResource DSWarningBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                        </Grid>
-                                    </Grid>
-                                    <Grid ColumnSpacing="8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="30" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="Weekday5LabelText" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
-                                        <Grid Grid.Column="1" Height="14">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition x:Name="Weekday5FillCol" Width="0*" />
-                                                <ColumnDefinition x:Name="Weekday5EmptyCol" Width="1*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                            <Border x:Name="Weekday5Fill" Grid.Column="0" Background="{StaticResource DSWarningBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                        </Grid>
-                                    </Grid>
-                                    <Grid ColumnSpacing="8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="30" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="Weekday6LabelText" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
-                                        <Grid Grid.Column="1" Height="14">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition x:Name="Weekday6FillCol" Width="0*" />
-                                                <ColumnDefinition x:Name="Weekday6EmptyCol" Width="1*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                            <Border x:Name="Weekday6Fill" Grid.Column="0" Background="{StaticResource DSWarningBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
-                                        </Grid>
-                                    </Grid>
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </Grid>
-
-                <!-- ================= Streak calendar ================= -->
-                <Border Padding="20" Background="{ThemeResource DSSurfaceBrush}" CornerRadius="{StaticResource DSRadiusCard}">
-                    <StackPanel Spacing="12">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Border Width="32" Height="32" Background="{StaticResource DSRoseLightBrush}" CornerRadius="10">
-                                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14" Text="🔥" />
-                                </Border>
-                                <TextBlock x:Name="StreakTitleText" VerticalAlignment="Center" Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSLabelTextBlockStyle}" />
-                            </StackPanel>
-                            <TextBlock x:Name="StreakLongestText" Grid.Column="1" VerticalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSSectionHeaderTextBlockStyle}" />
-                        </Grid>
-
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -588,19 +242,293 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Orientation="Horizontal" Spacing="4">
                                 <TextBlock VerticalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" Text="More" />
-                                <Border Width="12" Height="12" Background="{StaticResource DSRoseBrush}" CornerRadius="2" Opacity="1.0" />
-                                <Border Width="12" Height="12" Background="{StaticResource DSRoseBrush}" CornerRadius="2" Opacity="0.7" />
-                                <Border Width="12" Height="12" Background="{StaticResource DSRoseBrush}" CornerRadius="2" Opacity="0.4" />
-                                <Border Width="12" Height="12" Background="{StaticResource DSRoseBrush}" CornerRadius="2" Opacity="0.12" />
+                                <Border Width="12" Height="12" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="3" />
+                                <Border Width="12" Height="12" Background="{ThemeResource DSStreakMiddleBrush}" CornerRadius="3" />
+                                <Border Width="12" Height="12" Background="{ThemeResource DSStreakLowBrush}" CornerRadius="3" />
+                                <Border Width="12" Height="12" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="3" />
                                 <TextBlock VerticalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" Text="Less" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                                <Border Width="12" Height="12" BorderBrush="{StaticResource DSRoseBrush}" BorderThickness="1.5" CornerRadius="2" />
+                                <Border Width="12" Height="12" BorderBrush="{ThemeResource DSAccentBrush}" BorderThickness="1.5" CornerRadius="2" />
                                 <TextBlock VerticalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" Text="Current streak" />
                             </StackPanel>
                         </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource DSCardStyle}">
+                            <StackPanel x:Name="WeekdayRowsPanel" Spacing="8">
+                                <TextBlock Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSCardTitleTextBlockStyle}" Text="Busiest day of week" />
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="34" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="Weekday0LabelText" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                    <Grid Grid.Column="1" Height="13">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition x:Name="Weekday0FillCol" Width="0*" />
+                                            <ColumnDefinition x:Name="Weekday0EmptyCol" Width="1*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                        <Border x:Name="Weekday0Fill" Grid.Column="0" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                    </Grid>
+                                </Grid>
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="34" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="Weekday1LabelText" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                    <Grid Grid.Column="1" Height="13">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition x:Name="Weekday1FillCol" Width="0*" />
+                                            <ColumnDefinition x:Name="Weekday1EmptyCol" Width="1*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                        <Border x:Name="Weekday1Fill" Grid.Column="0" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                    </Grid>
+                                </Grid>
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="34" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="Weekday2LabelText" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                    <Grid Grid.Column="1" Height="13">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition x:Name="Weekday2FillCol" Width="0*" />
+                                            <ColumnDefinition x:Name="Weekday2EmptyCol" Width="1*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                        <Border x:Name="Weekday2Fill" Grid.Column="0" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                    </Grid>
+                                </Grid>
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="34" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="Weekday3LabelText" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                    <Grid Grid.Column="1" Height="13">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition x:Name="Weekday3FillCol" Width="0*" />
+                                            <ColumnDefinition x:Name="Weekday3EmptyCol" Width="1*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                        <Border x:Name="Weekday3Fill" Grid.Column="0" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                    </Grid>
+                                </Grid>
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="34" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="Weekday4LabelText" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                    <Grid Grid.Column="1" Height="13">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition x:Name="Weekday4FillCol" Width="0*" />
+                                            <ColumnDefinition x:Name="Weekday4EmptyCol" Width="1*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                        <Border x:Name="Weekday4Fill" Grid.Column="0" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                    </Grid>
+                                </Grid>
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="34" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="Weekday5LabelText" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                    <Grid Grid.Column="1" Height="13">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition x:Name="Weekday5FillCol" Width="0*" />
+                                            <ColumnDefinition x:Name="Weekday5EmptyCol" Width="1*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                        <Border x:Name="Weekday5Fill" Grid.Column="0" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                    </Grid>
+                                </Grid>
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="34" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="Weekday6LabelText" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                    <Grid Grid.Column="1" Height="13">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition x:Name="Weekday6FillCol" Width="0*" />
+                                            <ColumnDefinition x:Name="Weekday6EmptyCol" Width="1*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                        <Border x:Name="Weekday6Fill" Grid.Column="0" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="{StaticResource DSRadiusChip}" />
+                                    </Grid>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
-                </Border>
+
+                    <StackPanel Grid.Column="1" Spacing="16">
+                        <Border Style="{StaticResource DSCardStyle}">
+                            <StackPanel Spacing="12">
+                                <Grid>
+                                    <TextBlock Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSCardTitleTextBlockStyle}" Text="Desktop usage" />
+                                    <TextBlock x:Name="UsageCountText" HorizontalAlignment="Right" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                </Grid>
+                                <TextBlock x:Name="UsageEmptyText" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" Text="Dictate into a few different apps to see this fill in." TextWrapping="Wrap" />
+                                <StackPanel x:Name="UsageRowsPanel" Spacing="12">
+                                    <Grid x:Name="UsageRow0" ColumnSpacing="8" RowSpacing="4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <TextBlock x:Name="UsageRow0Initial" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSSectionHeaderTextBlockStyle}" />
+                                        <TextBlock x:Name="UsageRow0Name" Grid.Column="1" Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock x:Name="UsageRow0Count" Grid.Column="2" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                        <Grid x:Name="UsageRow0BarHost" Grid.Row="1" Grid.ColumnSpan="3" Height="6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition x:Name="UsageRow0FillCol" Width="0*" />
+                                                <ColumnDefinition x:Name="UsageRow0EmptyCol" Width="1*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="3" />
+                                            <Border x:Name="UsageRow0Fill" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="3" />
+                                        </Grid>
+                                    </Grid>
+                                    <Grid x:Name="UsageRow1" ColumnSpacing="8" RowSpacing="4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <TextBlock x:Name="UsageRow1Initial" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSSectionHeaderTextBlockStyle}" />
+                                        <TextBlock x:Name="UsageRow1Name" Grid.Column="1" Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock x:Name="UsageRow1Count" Grid.Column="2" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                        <Grid x:Name="UsageRow1BarHost" Grid.Row="1" Grid.ColumnSpan="3" Height="6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition x:Name="UsageRow1FillCol" Width="0*" />
+                                                <ColumnDefinition x:Name="UsageRow1EmptyCol" Width="1*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="3" />
+                                            <Border x:Name="UsageRow1Fill" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="3" />
+                                        </Grid>
+                                    </Grid>
+                                    <Grid x:Name="UsageRow2" ColumnSpacing="8" RowSpacing="4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <TextBlock x:Name="UsageRow2Initial" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSSectionHeaderTextBlockStyle}" />
+                                        <TextBlock x:Name="UsageRow2Name" Grid.Column="1" Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock x:Name="UsageRow2Count" Grid.Column="2" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                        <Grid x:Name="UsageRow2BarHost" Grid.Row="1" Grid.ColumnSpan="3" Height="6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition x:Name="UsageRow2FillCol" Width="0*" />
+                                                <ColumnDefinition x:Name="UsageRow2EmptyCol" Width="1*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="3" />
+                                            <Border x:Name="UsageRow2Fill" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="3" />
+                                        </Grid>
+                                    </Grid>
+                                    <Grid x:Name="UsageRow3" ColumnSpacing="8" RowSpacing="4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <TextBlock x:Name="UsageRow3Initial" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSSectionHeaderTextBlockStyle}" />
+                                        <TextBlock x:Name="UsageRow3Name" Grid.Column="1" Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock x:Name="UsageRow3Count" Grid.Column="2" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                        <Grid x:Name="UsageRow3BarHost" Grid.Row="1" Grid.ColumnSpan="3" Height="6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition x:Name="UsageRow3FillCol" Width="0*" />
+                                                <ColumnDefinition x:Name="UsageRow3EmptyCol" Width="1*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="3" />
+                                            <Border x:Name="UsageRow3Fill" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="3" />
+                                        </Grid>
+                                    </Grid>
+                                    <Grid x:Name="UsageRow4" ColumnSpacing="8" RowSpacing="4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <TextBlock x:Name="UsageRow4Initial" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSSectionHeaderTextBlockStyle}" />
+                                        <TextBlock x:Name="UsageRow4Name" Grid.Column="1" Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock x:Name="UsageRow4Count" Grid.Column="2" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                        <Grid x:Name="UsageRow4BarHost" Grid.Row="1" Grid.ColumnSpan="3" Height="6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition x:Name="UsageRow4FillCol" Width="0*" />
+                                                <ColumnDefinition x:Name="UsageRow4EmptyCol" Width="1*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="3" />
+                                            <Border x:Name="UsageRow4Fill" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="3" />
+                                        </Grid>
+                                    </Grid>
+                                    <Grid x:Name="UsageRow5" ColumnSpacing="8" RowSpacing="4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <TextBlock x:Name="UsageRow5Initial" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSSectionHeaderTextBlockStyle}" />
+                                        <TextBlock x:Name="UsageRow5Name" Grid.Column="1" Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock x:Name="UsageRow5Count" Grid.Column="2" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" />
+                                        <Grid x:Name="UsageRow5BarHost" Grid.Row="1" Grid.ColumnSpan="3" Height="6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition x:Name="UsageRow5FillCol" Width="0*" />
+                                                <ColumnDefinition x:Name="UsageRow5EmptyCol" Width="1*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.ColumnSpan="2" Background="{ThemeResource DSSurfaceSecondaryBrush}" CornerRadius="3" />
+                                            <Border x:Name="UsageRow5Fill" Background="{ThemeResource DSPrimaryBrush}" CornerRadius="3" />
+                                        </Grid>
+                                    </Grid>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource DSCardStyle}">
+                            <StackPanel Spacing="8">
+                                <TextBlock Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSCardTitleTextBlockStyle}" Text="Correction accuracy" />
+                                <TextBlock x:Name="AccuracyPercentText" Foreground="{ThemeResource DSPrimaryBrush}" Style="{StaticResource DSBigValueTextBlockStyle}" />
+                                <TextBlock x:Name="AccuracyDetailText" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource DSCardStyle}">
+                            <StackPanel Spacing="8">
+                                <TextBlock Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSCardTitleTextBlockStyle}" Text="Correction rules fired" />
+                                <TextBlock x:Name="DictionaryFixesValueText" Foreground="{ThemeResource DSTextPrimaryBrush}" Style="{StaticResource DSBigValueTextBlockStyle}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
             </StackPanel>
         </ScrollViewer>
     </Grid>

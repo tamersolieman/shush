@@ -80,6 +80,26 @@ jobs:
           $p.Kill()
           if ($log -notmatch 'Dictation starting') { throw "the key did nothing" }
           if ($log -match '8001010D|input-synchronous') { throw "dictation failed inside the keyboard hook" }
+      - name: Take pictures of every screen
+        shell: pwsh
+        run: |
+          $data = "$env:LOCALAPPDATA\Shush"
+          Remove-Item "$data\runs.jsonl","$data\lifetime-stats.json" -ErrorAction SilentlyContinue
+          $now = Get-Date
+          $texts = 'Move the planning session to Thursday.', 'افتح Jira وراجع الـbacklog قبل اجتماع الغد.', 'Thanks for the update. I will review the handover notes this afternoon.'
+          $texts | ForEach-Object { @{ Date = $now.ToUniversalTime().ToString("o"); Engine = 'Whisper'; AudioSeconds = 4; ProcessSeconds = 1; Text = $_ } | ConvertTo-Json -Compress } | Set-Content "$data\runs.jsonl" -Encoding utf8NoBOM
+          $days = @{}
+          0..8 | ForEach-Object { $days[$now.AddDays(-$_).ToString('yyyy-MM-dd')] = 3 + $_ % 4 }
+          @{ TotalRuns = 2400; TotalWords = 30000; TotalAudioSeconds = 12000; DictionaryFixes = 12; WordsCorrected = 15
+             AppTallies = @{ slack = @{ Name = 'Slack'; Count = 1300 }; word = @{ Name = 'Word'; Count = 1100 } }
+             DayCounts = $days; MonthWords = @{ $now.ToString('yyyy-MM') = 30000 } } | ConvertTo-Json -Depth 4 | Set-Content "$data\lifetime-stats.json" -Encoding utf8NoBOM
+          $p = Start-Process "$env:LOCALAPPDATA\Programs\Shush\Shush.App.exe" -ArgumentList '--screenshots', "$env:GITHUB_WORKSPACE\windows\shots" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "the pictures timed out" }
+          if ($p.ExitCode -ne 0) { Get-Content "$data\logs\shush.log" -Tail 40; throw "the pictures failed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: windows/shots
       - name: Check the PC check script runs
         shell: pwsh
         run: |
