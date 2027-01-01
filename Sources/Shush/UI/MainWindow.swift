@@ -644,7 +644,7 @@ private struct TranscriptCard: View {
                 .readingDirection(of: run.text)
 
             HStack(spacing: DS.Space.roomy) {
-                Text("\(localizedEngine(run.engine)) · \(run.date.formatted(date: .omitted, time: .shortened))")
+                Text("\(localizedEngine(run.engine)) · \(run.date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: L.language.locale)))")
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.textTertiary)
                 Spacer()

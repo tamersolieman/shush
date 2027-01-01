@@ -72,5 +72,37 @@ struct LocalizationAndThemeTests {
         let decoded = try JSONDecoder.sync.decode(SettingsSnapshot.self, from: data)
         #expect(decoded.appLanguage == "ar")
         #expect(decoded.appearance == "dark")
+
+        // What an older Mac uploads: the same payload without the key at all.
+        var older = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        older.removeValue(forKey: "appLanguage")
+        let olderData = try JSONSerialization.data(withJSONObject: older)
+        #expect(try JSONDecoder.sync.decode(SettingsSnapshot.self, from: olderData).appLanguage == nil)
+    }
+
+    @Test("Arabic nouns take the form their number asks for")
+    func arabicCounts() {
+        let days = ArabicNoun.days
+        #expect(days.counted(0) == "0 يوم")
+        #expect(days.counted(1) == "يوم واحد")
+        #expect(days.counted(2) == "يومان")
+        #expect(days.counted(3) == "3 أيام")
+        #expect(days.counted(10) == "10 أيام")
+        #expect(days.counted(11) == "11 يوماً")
+        #expect(days.counted(100) == "100 يوم")
+        #expect(days.counted(102) == "102 يوم")
+        #expect(days.counted(103) == "103 أيام")
+        #expect(ArabicNoun.words.counted(1200, number: "1,200") == "1,200 كلمة")
+        #expect(L.english(1, "day") == "1 day")
+        #expect(L.english(0, "day") == "0 days")
+    }
+
+    @Test("The changelog lists the version being built")
+    func changelogIsCurrent() throws {
+        let plist = URL(filePath: #filePath)
+            .deletingLastPathComponent().appending(path: "../../Resources/Info.plist").standardized
+        let info = try #require(NSDictionary(contentsOf: plist))
+        let version = try #require(info["CFBundleShortVersionString"] as? String)
+        #expect(ReleaseNote.all.first?.version == version)
     }
 }

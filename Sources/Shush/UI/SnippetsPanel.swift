@@ -44,7 +44,7 @@ struct SnippetsPanel: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let count = try store.importFile(at: url)
-            show(L.t("Imported \(count) snippet\(count == 1 ? "" : "s")", "تم استيراد \(count) مقتطفات"))
+            show(L.t("Imported \(L.english(count, "snippet"))", "تم استيراد \(ArabicNoun.ofSnippets.counted(count))"))
         } catch {
             show(L.t("Couldn't import — expected a JSON array of {\"cue\", \"text\"}.", "تعذر الاستيراد — يُتوقع ملف JSON يحتوي على مصفوفة {\"cue\", \"text\"}."), isError: true)
         }
@@ -57,7 +57,7 @@ struct SnippetsPanel: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try store.export(to: url)
-            show(L.t("Exported \(store.snippets.count) snippet\(store.snippets.count == 1 ? "" : "s")", "تم تصدير \(store.snippets.count) مقتطفات"))
+            show(L.t("Exported \(L.english(store.snippets.count, "snippet"))", "تم تصدير \(ArabicNoun.ofSnippets.counted(store.snippets.count))"))
         } catch {
             show(L.t("Couldn't export: \(error.localizedDescription)", "تعذر التصدير: \(error.localizedDescription)"), isError: true)
         }
@@ -155,8 +155,8 @@ struct SnippetsPanel: View {
                 .foregroundStyle(notice.isError ? DS.Color.warning : DS.Color.primary)
         } else {
             Text(justAddedID == nil
-                 ? L.t("\(store.snippets.count) snippets", "\(store.snippets.count) مقتطفات")
-                 : L.t("Saved · \(store.snippets.count) snippets", "تم الحفظ · \(store.snippets.count) مقتطفات"))
+                 ? L.t(L.english(store.snippets.count, "snippet"), ArabicNoun.snippets.counted(store.snippets.count))
+                 : L.t("Saved · \(L.english(store.snippets.count, "snippet"))", "تم الحفظ · \(ArabicNoun.snippets.counted(store.snippets.count))"))
                 .font(DS.Font.meta)
                 .foregroundStyle(justAddedID == nil ? DS.Color.textTertiary : DS.Color.primary)
         }

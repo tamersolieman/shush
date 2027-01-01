@@ -261,7 +261,10 @@ final class DictationController {
         Task { @MainActor in
             do {
                 guard await Permissions.requestMicrophone() else {
-                    fail("Microphone access is off. Enable it in System Settings ▸ Privacy & Security ▸ Microphone.")
+                    fail(L.t(
+                        "Microphone access is off. Enable it in System Settings ▸ Privacy & Security ▸ Microphone.",
+                        "الوصول إلى الميكروفون متوقف. فعّله من إعدادات النظام ◂ الخصوصية والأمن ◂ الميكروفون."
+                    ))
                     return
                 }
 
@@ -301,12 +304,12 @@ final class DictationController {
                             self.transcript = update.text
                         }
                     } catch {
-                        self.fail(error.localizedDescription)
+                        self.fail(Self.message(for: error))
                     }
                 }
             } catch {
                 guard self.session === session else { return }
-                self.fail(error.localizedDescription)
+                self.fail(Self.message(for: error))
             }
         }
     }
@@ -356,7 +359,10 @@ final class DictationController {
 
             guard outcome != nil else {
                 Log.speech.error("dictation finalize timed out after 30s — resetting to idle")
-                fail("Transcription took too long and was cancelled.")
+                fail(L.t(
+                    "Transcription took too long and was cancelled.",
+                    "استغرق التفريغ وقتاً طويلاً فأُلغي."
+                ))
                 return
             }
 
@@ -447,10 +453,7 @@ final class DictationController {
         guard downloadTask == nil else { return }
         arabicDownload = 0
         downloadTask = Task { @MainActor in
-            var notice = L.t(
-                "Arabic is ready. Switch your keyboard to Arabic to dictate in it.",
-                "العربية جاهزة. حوّل لوحة المفاتيح إلى العربية للإملاء بها."
-            )
+            var failure: String?
             do {
                 try await ArabicModel.install { fraction in
                     Task { @MainActor in
@@ -460,7 +463,7 @@ final class DictationController {
                 }
             } catch {
                 Log.speech.error("Arabic model download failed: \(error.localizedDescription, privacy: .public)")
-                notice = L.t(
+                failure = L.t(
                     "Couldn’t get the Arabic model. Check your connection and try again.",
                     "تعذّر تنزيل النموذج العربي. تحقق من الاتصال وحاول مجدداً."
                 )
@@ -468,7 +471,33 @@ final class DictationController {
             guard !Task.isCancelled else { return }
             downloadTask = nil
             arabicDownload = nil
+            let notice = failure ?? arabicReadyNotice()
             if state.acceptsNewRecording { show(notice: notice) } else { pendingNotice = notice }
+        }
+    }
+
+    private func arabicReadyNotice() -> String {
+        // Without an Arabic keyboard there is nothing to switch to, so point at the other ways.
+        guard keyboard.current() != nil else {
+            return L.t(
+                "Arabic is ready. Tap Space while holding your key, or click EN in the bar, to dictate in it.",
+                "العربية جاهزة. اضغط Space أثناء الضغط على مفتاح الإملاء، أو انقر EN في الشريط، للإملاء بها."
+            )
+        }
+        return L.t(
+            "Arabic is ready. Switch your keyboard to Arabic to dictate in it.",
+            "العربية جاهزة. حوّل لوحة المفاتيح إلى العربية للإملاء بها."
+        )
+    }
+
+    /// What the floating bar says about an error, in the app's language where Shush wrote it.
+    private static func message(for error: any Error) -> String {
+        guard L.isArabic, let error = error as? TranscriptionError else { return error.localizedDescription }
+        return switch error {
+        case .localeUnsupported(let locale): "الإملاء غير متاح للغة \(locale.identifier) على هذا الجهاز."
+        case .modelInstallFailed(let detail): "تعذّر تثبيت نموذج الكلام: \(detail)"
+        case .noAudioFormat: "لا يوجد تنسيق صوتي متوافق مع محرك الكلام."
+        case .notRunning: "محرك التفريغ لا يعمل."
         }
     }
 

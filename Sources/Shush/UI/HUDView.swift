@@ -163,8 +163,8 @@ private struct LanguageChip: View {
         }
         .buttonStyle(.plain)
         .help(L.t(
-            "Switch between English and Arabic (Space while holding the dictation key)",
-            "التبديل بين العربية والإنجليزية (اضغط Space أثناء الضغط على مفتاح الإملاء)"
+            "Switch between English and Arabic (Space while holding the dictation key, or your keyboard language shortcut)",
+            "التبديل بين العربية والإنجليزية (اضغط Space أثناء الضغط على مفتاح الإملاء، أو استخدم اختصار تغيير لغة لوحة المفاتيح)"
         ))
     }
 
