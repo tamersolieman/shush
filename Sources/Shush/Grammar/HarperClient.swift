@@ -76,9 +76,15 @@ final class HarperClient: @unchecked Sendable {
             let list = words.flatMap { $0.split(separator: " ") }.joined(separator: "\n")
             try list.write(to: userDictionary, atomically: true, encoding: .utf8)
             try ensureRunning()
-            let uri = try open(text)
-            defer { close(uri) }
-            return try diagnostics(for: uri).map { try flag($0, uri: uri, text: text) }
+            do {
+                let uri = try open(text)
+                defer { close(uri) }
+                return try diagnostics(for: uri).map { try flag($0, uri: uri, text: text) }
+            } catch {
+                // A half-read reply would break every later check, so start afresh next time.
+                shutDown()
+                throw error
+            }
         }
     }
 

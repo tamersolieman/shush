@@ -119,14 +119,17 @@ struct RuleBasedFormatter: TextFormatter {
     private func capitalizeSentences(in text: String) -> String {
         var result = ""
         var capitalizeNext = true
+        var sentenceEnded = false
 
         for character in text {
+            // A stop ends a sentence only before a space, so "google.com" and "v2.beta" stay.
+            if character == "\n" || (sentenceEnded && character.isWhitespace) { capitalizeNext = true }
+            sentenceEnded = ".!?".contains(character)
             if capitalizeNext, character.isLetter {
                 result.append(Character(character.uppercased()))
                 capitalizeNext = false
             } else {
                 result.append(character)
-                if ".!?\n".contains(character) { capitalizeNext = true }
             }
         }
         return result

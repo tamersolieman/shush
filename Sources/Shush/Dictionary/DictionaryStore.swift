@@ -126,6 +126,15 @@ final class DictionaryStore {
 
     private func load() {
         guard let text = try? String(contentsOf: Self.fileURL, encoding: .utf8) else {
+            // A file that is there but can't be read (saved in another encoding, say) is
+            // copied aside, and the words in memory are kept, so the next save loses nothing.
+            if hasFile {
+                let backup = Self.fileURL.appendingPathExtension("bak")
+                try? FileManager.default.removeItem(at: backup)
+                try? FileManager.default.copyItem(at: Self.fileURL, to: backup)
+                Log.app.error("dictionary.txt unreadable — copied to dictionary.txt.bak")
+                return
+            }
             entries = []
             revision += 1
             return

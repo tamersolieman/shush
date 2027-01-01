@@ -373,6 +373,11 @@ private struct DictationSection: View {
             }
         }
         RowSubtitle(L.t("Escape cancels a recording.", "مفتاح Escape يُلغي التسجيل."))
+            // Leaving the page mid-capture must not take the next key pressed elsewhere.
+            .onDisappear {
+                recorder.stop()
+                isRecording = false
+            }
         CardDivider()
 
         MenuRow(
@@ -811,6 +816,18 @@ struct ReleaseNote: Identifiable {
     var id: String { version }
 
     static let all: [ReleaseNote] = [
+        ReleaseNote(
+            version: "0.15.2",
+            changes: [
+                "Escape while Shush is still transcribing now types nothing.",
+                "A stuck speech engine no longer leaves Shush on \u{201C}Transcribing\u{2026}\u{201D}.",
+                "Mute While Recording no longer leaves the sound muted after an error, or unmutes sound you muted yourself.",
+                "Pasting no longer replaces something you copied in the meantime.",
+                "No crash when no microphone is connected, and choosing Default goes back to the default microphone.",
+                "Basic cleanup leaves addresses such as google.com as they are.",
+                "A link can no longer clear your history without asking.",
+            ]
+        ),
         ReleaseNote(
             version: "0.15.1",
             changes: [
