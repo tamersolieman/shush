@@ -64,7 +64,7 @@ public sealed partial class DashboardPage : Page
 
     private void RefreshDashboard()
     {
-        var stats = new DictationStats(LifetimeStatsStore.Shared.Current);
+        var stats = new DictationStats(LifetimeStatsStore.Shared.Merged);
         _stats = stats;
 
         if (stats.TotalRuns == 0)
@@ -101,31 +101,31 @@ public sealed partial class DashboardPage : Page
         }
         else if (monthOverMonth.Value >= 0)
         {
-            KpiTrendUpText.Text = $"↑ {Math.Abs((int)Math.Round(monthOverMonth.Value))}% this month";
+            KpiTrendUpText.Text = $"↑ {Math.Abs((int)Math.Round(monthOverMonth.Value))}% {(L.IsArabic ? "هذا الشهر" : "this month")}";
             KpiTrendUpText.Visibility = Visibility.Visible;
             KpiTrendDownText.Visibility = Visibility.Collapsed;
             KpiTrendNoneText.Visibility = Visibility.Collapsed;
         }
         else
         {
-            KpiTrendDownText.Text = $"↓ {Math.Abs((int)Math.Round(monthOverMonth.Value))}% this month";
+            KpiTrendDownText.Text = $"↓ {Math.Abs((int)Math.Round(monthOverMonth.Value))}% {(L.IsArabic ? "هذا الشهر" : "this month")}";
             KpiTrendDownText.Visibility = Visibility.Visible;
             KpiTrendUpText.Visibility = Visibility.Collapsed;
             KpiTrendNoneText.Visibility = Visibility.Collapsed;
         }
 
         KpiWpmValueText.Text = stats.WordsPerMinute > 0 ? Math.Round(stats.WordsPerMinute).ToString("0") : "—";
-        KpiWpmSubText.Text = $"avg {stats.AvgWordsPerSession} / session";
+        KpiWpmSubText.Text = L.IsArabic ? $"المتوسط {stats.AvgWordsPerSession} / جلسة" : $"avg {stats.AvgWordsPerSession} / session";
 
         KpiTimeValueText.Text = stats.TotalTimeFormatted;
-        KpiTimeSubText.Text = $"{stats.TotalRuns:N0} sessions";
+        KpiTimeSubText.Text = L.IsArabic ? $"الجلسات: {stats.TotalRuns:N0}" : $"{stats.TotalRuns:N0} sessions";
 
         var streak = stats.Streak(page: 0);
         KpiStreakValueText.Text = streak.Current.ToString();
-        KpiStreakSubText.Text = $"best {streak.Longest} days";
+        KpiStreakSubText.Text = L.IsArabic ? $"الأفضل: {streak.Longest} يوماً" : $"best {streak.Longest} days";
 
         KpiAccuracyValueText.Text = $"{stats.CorrectionRatePercent:0.0}%";
-        KpiAccuracySubText.Text = $"{stats.DictionaryFixes} fixes";
+        KpiAccuracySubText.Text = L.IsArabic ? $"التصحيحات: {stats.DictionaryFixes}" : $"{stats.DictionaryFixes} fixes";
     }
 
     // ================= Monthly trend =================
@@ -152,7 +152,7 @@ public sealed partial class DashboardPage : Page
     private void RenderDesktopUsage(DictationStats stats)
     {
         var usage = stats.AppUsage();
-        UsageCountText.Text = $"{usage.Count} apps";
+        UsageCountText.Text = L.IsArabic ? $"التطبيقات: {usage.Count}" : $"{usage.Count} apps";
 
         if (usage.Count == 0)
         {
@@ -202,7 +202,7 @@ public sealed partial class DashboardPage : Page
         var accuracyPercent = 100 - stats.CorrectionRatePercent;
 
         AccuracyPercentText.Text = $"{accuracyPercent:0.0}%";
-        AccuracyDetailText.Text = $"{stats.WordsCorrected:N0} of {stats.TotalWords:N0} words auto-corrected";
+        AccuracyDetailText.Text = L.IsArabic ? $"صُححت {stats.WordsCorrected:N0} من {stats.TotalWords:N0} كلمة تلقائياً" : $"{stats.WordsCorrected:N0} of {stats.TotalWords:N0} words auto-corrected";
     }
 
     // ================= Dictionary fixes =================
@@ -240,8 +240,8 @@ public sealed partial class DashboardPage : Page
         if (_stats is null) return;
 
         var streak = _stats.Streak(_streakPage, _streakWeeksSpanned);
-        StreakTitleText.Text = $"{streak.Current} day streak";
-        StreakLongestText.Text = $"Longest streak | {streak.Longest} days";
+        StreakTitleText.Text = L.IsArabic ? $"أيام متتالية: {streak.Current}" : $"{streak.Current} day streak";
+        StreakLongestText.Text = L.IsArabic ? $"أطول سلسلة | {streak.Longest} يوماً" : $"Longest streak | {streak.Longest} days";
         StreakOlderButton.IsEnabled = streak.CanGoOlder;
         StreakNewerButton.IsEnabled = _streakPage > 0;
 

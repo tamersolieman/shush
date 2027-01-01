@@ -42,7 +42,7 @@ public static class OnlineModel
     public static bool IsReady =>
         !string.IsNullOrEmpty(Key) && Settings.Shared.OnlineUrl.Length > 0 && Settings.Shared.OnlineModelName.Length > 0;
 
-    public const string NotReady = "This needs an online model. Add your own API key in Settings, under Writing.";
+    public const string NotReady = "This needs an online model. Add your own API key in Settings, under Online model.";
 
     /// <exception cref="OnlineModelException">With a message that can be shown.</exception>
     public static async Task<string> CompleteAsync(

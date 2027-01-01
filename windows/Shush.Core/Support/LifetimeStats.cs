@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using Shush.Dictionary;
 
 namespace Shush.Core.Support;
 
@@ -57,6 +58,68 @@ public sealed class LifetimeStatsStore
     public static LifetimeStatsStore Shared => LazyShared.Value;
 
     public LifetimeStats Current { get; private set; }
+
+    private static string OtherDevicesPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Shush", "remote-stats.json");
+
+    private List<SyncStats> _others = LoadOthers();
+
+    private static List<SyncStats> LoadOthers()
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<List<SyncStats>>(File.ReadAllText(OtherDevicesPath), SyncJson.Options) ?? [];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return [];
+        }
+    }
+
+    public void SetOtherDevices(List<SyncStats> others)
+    {
+        _others = others;
+        File.WriteAllText(OtherDevicesPath, JsonSerializer.Serialize(others, SyncJson.Options));
+    }
+
+    public SyncStats ToSync() => new(
+        Current.TotalRuns, Current.TotalWords, Current.TotalAudioSeconds, Current.DictionaryFixes, Current.WordsCorrected,
+        Current.AppTallies.ToDictionary(t => t.Key, t => new SyncAppTally(t.Value.Name, t.Value.Count, t.Value.BundleId)),
+        new(Current.DayCounts), new(Current.MonthWords));
+
+    /// <summary>This PC's totals plus every other device's.</summary>
+    public LifetimeStats Merged
+    {
+        get
+        {
+            var merged = new LifetimeStats();
+            foreach (var stats in _others.Prepend(ToSync()))
+            {
+                merged.TotalRuns += stats.TotalRuns;
+                merged.TotalWords += stats.TotalWords;
+                merged.TotalAudioSeconds += stats.TotalAudioSeconds;
+                merged.DictionaryFixes += stats.DictionaryFixes;
+                merged.WordsCorrected += stats.WordsCorrected;
+                foreach (var (day, count) in stats.DayCounts ?? [])
+                {
+                    merged.DayCounts[day] = merged.DayCounts.GetValueOrDefault(day) + count;
+                }
+                foreach (var (month, words) in stats.MonthWords ?? [])
+                {
+                    merged.MonthWords[month] = merged.MonthWords.GetValueOrDefault(month) + words;
+                }
+                foreach (var (id, tally) in stats.AppTallies ?? [])
+                {
+                    if (!merged.AppTallies.TryGetValue(id, out var total))
+                    {
+                        merged.AppTallies[id] = total = new AppTally { Name = tally.Name, BundleId = tally.BundleId };
+                    }
+                    total.Count += tally.Count;
+                }
+            }
+            return merged;
+        }
+    }
 
     private static string FilePath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Shush", "lifetime-stats.json");

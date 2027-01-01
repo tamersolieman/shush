@@ -73,6 +73,8 @@ public sealed class Settings
     public bool ArabicInterface { get; set; }
     public bool CheckForUpdates { get; set; } = true;
     public string? GoogleAccountEmail { get; set; }
+    public bool SyncEnabled { get; set; }
+    public string LastRunVersion { get; set; } = "";
     public bool SoundEnabled { get; set; } = true;
     public bool VadEnabled { get; set; } = true;
     public bool RemoveFillerWords { get; set; } = true;

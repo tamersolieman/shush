@@ -1,152 +1,63 @@
 using System.Diagnostics;
-using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Shush.App.Dialogs;
 using Shush.Core.Support;
 using Shush.Dictionary;
 
 namespace Shush.App.Pages;
 
 /// <summary>
-/// Port of DictionaryPanel.swift over the already-built <see cref="DictionaryStore"/>: search,
-/// list, add/edit (via <see cref="DictionaryEntryDialog"/>), enable/disable, delete.
-///
-/// Subscribes to <see cref="DictionaryStore.Changed"/> so a hand-edit of dictionary.txt, or a
-/// mutation made while this page wasn't the active nav item, shows up immediately — the store
-/// fires that event from a <c>FileSystemWatcher</c> callback thread, so the handler marshals
-/// back onto the UI thread via <see cref="FrameworkElement.DispatcherQueue"/> before touching
-/// any control.
+/// Port of DictionaryPanel.swift: one row per word, with every way it is misheard.
+/// <see cref="DictionaryStore.Changed"/> can come from a file watcher's thread.
 /// </summary>
 public sealed partial class DictionaryPage : Page
 {
+    private readonly ListLayout _list;
+
     public DictionaryPage()
     {
         InitializeComponent();
-    }
-
-    private void Page_Loaded(object sender, RoutedEventArgs e)
-    {
-        DictionaryStore.Shared.Changed += Store_Changed;
-        RefreshList();
-    }
-
-    private void Page_Unloaded(object sender, RoutedEventArgs e)
-    {
-        DictionaryStore.Shared.Changed -= Store_Changed;
-    }
-
-    private void Store_Changed()
-    {
-        DispatcherQueue.TryEnqueue(RefreshList);
-    }
-
-    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => RefreshList();
-
-    private void RefreshList()
-    {
-        var query = SearchBox.Text ?? "";
-        var allEntries = DictionaryStore.Shared.Entries;
-        var filtered = DictionaryStore.Shared.Filtered(query);
-
-        EntriesListView.ItemsSource = filtered.Select(ToRow).ToList();
-
-        var isEmpty = filtered.Count == 0;
-        EmptyStatePanel.Visibility = isEmpty ? Visibility.Visible : Visibility.Collapsed;
-        EntriesScrollViewer.Visibility = isEmpty ? Visibility.Collapsed : Visibility.Visible;
-
-        if (isEmpty)
+        _list = new ListLayout(Host, "Dictionary", "Search words, mishearings or notes", Refresh);
+        _list.Actions.Children.Add(Ui.Primary("+ Add word", () => _ = WordDialog.ShowAsync(XamlRoot, null)));
+        _list.Actions.Children.Add(Ui.Link("Show file", () => Process.Start(
+            new ProcessStartInfo("explorer.exe", $"/select,\"{DictionaryStore.FilePath}\"") { UseShellExecute = true })));
+        Loaded += (_, _) =>
         {
-            var dictionaryIsEmpty = allEntries.Count == 0;
-            EmptyTitleText.Text = dictionaryIsEmpty ? "Dictionary is empty" : "No matches";
-            EmptyDetailText.Text = dictionaryIsEmpty
-                ? "Add words it keeps getting wrong."
-                : "Try a different search.";
-        }
-
-        CountText.Text = $"{allEntries.Count} {(allEntries.Count == 1 ? "entry" : "entries")}";
-    }
-
-    private static DictionaryEntryRow ToRow(DictionaryEntry entry)
-    {
-        var isCorrection = entry.EntryKind == DictionaryEntry.Kind.Correction;
-        return new DictionaryEntryRow
-        {
-            Id = entry.Id,
-            WriteText = entry.Write,
-            KindLabel = isCorrection ? "Fix" : "Term",
-            IsCorrection = isCorrection,
-            HearWriteText = isCorrection ? $"{entry.Hear} → {entry.Write}" : "",
-            IsEnabled = entry.IsEnabled,
-            Opacity = entry.IsEnabled ? 1.0 : 0.5,
+            DictionaryStore.Shared.Changed += Store_Changed;
+            Refresh();
         };
+        Unloaded += (_, _) => DictionaryStore.Shared.Changed -= Store_Changed;
     }
 
-    private async void AddButton_Click(object sender, RoutedEventArgs e) => await ShowEditorAsync(null);
+    private void Store_Changed() => DispatcherQueue.TryEnqueue(Refresh);
 
-    private async void EditButton_Click(object sender, RoutedEventArgs e)
+    private void Refresh()
     {
-        if (TryFindEntry(sender, out var entry)) await ShowEditorAsync(entry);
+        var all = DictionaryWord.Group(DictionaryStore.Shared.Entries);
+        var matching = DictionaryStore.Shared.Filtered(_list.Search.Text).Select(e => e.Write).ToHashSet();
+        var words = all.Where(w => matching.Contains(w.Write)).ToList();
+        _list.Show(words.Select(Row),
+            all.Count == 0 ? "Dictionary is empty" : "No matches",
+            all.Count == 0 ? "Add words it keeps getting wrong." : "Try a different search.");
+        _list.Footer.Text = L.IsArabic ? $"عدد الكلمات: {all.Count}" : $"{all.Count} {(all.Count == 1 ? "word" : "words")}";
     }
 
-    private void DeleteButton_Click(object sender, RoutedEventArgs e)
+    private UIElement Row(DictionaryWord word)
     {
-        if (((FrameworkElement)sender).Tag is Guid id) DictionaryStore.Shared.Delete(id);
-    }
-
-    private void EntryToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        var toggle = (ToggleSwitch)sender;
-        if (toggle.Tag is not Guid id) return;
-
-        var entry = DictionaryStore.Shared.Entries.FirstOrDefault(x => x.Id == id);
-        if (entry is null || entry.IsEnabled == toggle.IsOn) return;
-
-        DictionaryStore.Shared.Update(entry with { IsEnabled = toggle.IsOn });
-    }
-
-    private static bool TryFindEntry(object sender, out DictionaryEntry entry)
-    {
-        entry = null!;
-        if (((FrameworkElement)sender).Tag is not Guid id) return false;
-
-        var found = DictionaryStore.Shared.Entries.FirstOrDefault(x => x.Id == id);
-        if (found is null) return false;
-
-        entry = found;
-        return true;
-    }
-
-    private async Task ShowEditorAsync(DictionaryEntry? entry)
-    {
-        var dialog = new DictionaryEntryDialog(entry) { XamlRoot = XamlRoot };
-        var result = await dialog.ShowAsync();
-        if (result != ContentDialogResult.Primary || dialog.Result is null) return;
-
-        if (entry is null) DictionaryStore.Shared.Add(dialog.Result);
-        else DictionaryStore.Shared.Update(dialog.Result);
-    }
-
-    private void RevealButton_Click(object sender, RoutedEventArgs e)
-    {
-        Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{DictionaryStore.FilePath}\"")
+        var text = Ui.Column(4, Ui.Own(word.Write));
+        if (word.Mishearings.Count > 0)
         {
-            UseShellExecute = true,
-        });
-    }
-}
+            var heard = word.Mishearings.Select(m =>
+                word.WhenItFits.Contains(m.ToLowerInvariant()) ? $"{m} ({L.T("when it fits")})" : m);
+            text.Children.Add(Ui.Own($"{string.Join(L.IsArabic ? "، " : ", ", heard)}  {(L.IsArabic ? "←" : "→")}  {word.Write}", "DSHintStyle"));
+        }
+        if (word.Note.Length > 0) text.Children.Add(Ui.Own(word.Note, "DSHintStyle"));
+        text.Opacity = word.IsEnabled ? 1 : 0.5;
 
-/// <summary>
-/// Display-only projection of a <see cref="DictionaryEntry"/> for <c>EntryRowTemplate</c> in
-/// DictionaryPage.xaml — precomputes the per-kind label/subtitle/opacity so the template can
-/// bind with plain <c>x:Bind</c> instead of value converters.
-/// </summary>
-internal sealed class DictionaryEntryRow
-{
-    public required Guid Id { get; init; }
-    public required string WriteText { get; init; }
-    public required string KindLabel { get; init; }
-    public required bool IsCorrection { get; init; }
-    public required string HearWriteText { get; init; }
-    public required bool IsEnabled { get; init; }
-    public required double Opacity { get; init; }
+        return ListLayout.Row(text,
+            Ui.Link("Edit", () => _ = WordDialog.ShowAsync(XamlRoot, word)),
+            Ui.Link("Delete", () => DictionaryStore.Shared.Delete(word.Write)),
+            Ui.Toggle(word.IsEnabled, on => DictionaryStore.Shared.SetEnabled(word.Write, on)));
+    }
 }

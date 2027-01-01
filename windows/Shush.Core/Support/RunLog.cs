@@ -17,7 +17,7 @@ public sealed record DictationRun(
     string? AppName = null,
     string? AppBundleId = null)
 {
-    public Guid RunId { get; } = Id ?? Guid.NewGuid();
+    public Guid RunId => Id ?? Guid.Empty;
     public double RealtimeFactor => AudioSeconds / Math.Max(ProcessSeconds, 0.0001);
     public int Characters => Text.Length;
     public int WordCount => Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
@@ -44,15 +44,53 @@ public static class RunLog
 
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = null };
 
+    /// <summary>A transcript was added, changed or removed on this PC.</summary>
+    public static event Action? Edited;
+
     public static void Record(DictationRun run)
     {
         Append(run);
         LifetimeStatsStore.Shared.Record(run);
         EnforceRetention();
+        Edited?.Invoke();
     }
+
+    /// <summary>Changes a transcript's words, after a fix.</summary>
+    public static void Update(Guid id, string text)
+    {
+        var runs = Load();
+        var index = runs.FindIndex(r => r.RunId == id);
+        if (index < 0) return;
+        runs[index] = runs[index] with { Text = text, Id = id };
+        Rewrite(runs);
+        Edited?.Invoke();
+    }
+
+    private static string OtherDevicesPath => Path.Combine(Directory, "remote-runs.json");
+
+    /// <summary>Transcripts from the user's other devices. Read only.</summary>
+    public static List<SyncRun> OtherDevices()
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<List<SyncRun>>(File.ReadAllText(OtherDevicesPath), SyncJson.Options) ?? [];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return [];
+        }
+    }
+
+    public static void SetOtherDevices(List<SyncRun> runs) =>
+        File.WriteAllText(OtherDevicesPath, JsonSerializer.Serialize(runs, SyncJson.Options));
+
+    public static SyncRun ToSync(DictationRun run) => new(
+        run.RunId, run.Date, run.Engine, run.AudioSeconds, run.ProcessSeconds, run.Text,
+        run.Corrections?.ToList(), run.AppName, run.AppBundleId);
 
     private static void Append(DictationRun run)
     {
+        if (run.Id is null) run = run with { Id = Guid.NewGuid() };
         var line = JsonSerializer.Serialize(run, JsonOptions) + "\n";
         File.AppendAllText(RunsPath, line);
     }
@@ -67,14 +105,22 @@ public static class RunLog
             try
             {
                 var run = JsonSerializer.Deserialize<DictationRun>(line, JsonOptions);
-                if (run is not null) result.Add(run);
+                // A line written before ids were saved gets one made from the line, the same every time.
+                if (run is not null) result.Add(run.Id is null ? run with { Id = IdFor(line) } : run);
             }
             catch { /* skip a malformed line rather than losing the rest of the history */ }
         }
         return result;
     }
 
-    public static void Delete(Guid id) => Rewrite(Load().Where(r => r.RunId != id).ToList());
+    private static Guid IdFor(string line) =>
+        new(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(line)));
+
+    public static void Delete(Guid id)
+    {
+        Rewrite(Load().Where(r => r.RunId != id).ToList());
+        Edited?.Invoke();
+    }
 
     public static void DeleteGroup(string group) => Rewrite(Load().Where(r => r.Group != group).ToList());
 
@@ -93,7 +139,7 @@ public static class RunLog
     /// Purges entries past <see cref="Settings.AutoDeleteInterval"/>, then trims down to
     /// <see cref="Settings.HistoryLimit"/> most-recent entries.
     /// </summary>
-    private static void EnforceRetention()
+    public static void EnforceRetention()
     {
         var runs = Load();
         var before = runs.Count;

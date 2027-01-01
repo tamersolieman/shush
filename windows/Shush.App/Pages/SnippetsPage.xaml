@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The screen is built in SnippetsPage.xaml.cs. -->
+<Page
+    x:Class="Shush.App.Pages.SnippetsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid x:Name="Host" Style="{StaticResource DSPanelStyle}" />
+</Page>

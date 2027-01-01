@@ -335,4 +335,31 @@
         <Setter Property="MinWidth" Value="0" />
     </Style>
 
+    <!-- Text with its colour, for screens built in code: a ThemeResource in a style follows the window's theme. -->
+    <Style x:Key="DSTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource DSPageTitleTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource DSTextPrimaryBrush}" />
+    </Style>
+    <Style x:Key="DSHeaderStyle" TargetType="TextBlock" BasedOn="{StaticResource DSSectionHeaderTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource DSAccentBrush}" />
+    </Style>
+    <Style x:Key="DSLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource DSLabelTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource DSTextPrimaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="DSHintStyle" TargetType="TextBlock" BasedOn="{StaticResource DSMetaTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource DSTextTertiaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="DSDangerStyle" TargetType="TextBlock" BasedOn="{StaticResource DSMetaTextBlockStyle}">
+        <Setter Property="Foreground" Value="#D9534F" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="DSDividerStyle" TargetType="Border">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{ThemeResource DSDividerBrush}" />
+    </Style>
+    <Style x:Key="DSPanelStyle" TargetType="Grid">
+        <Setter Property="Background" Value="{ThemeResource DSBackgroundBrush}" />
+    </Style>
+
 </ResourceDictionary>

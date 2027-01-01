@@ -121,7 +121,7 @@ public sealed class DictationController : IDisposable
 
     public void CancelCurrentRecording() => CancelDictation();
 
-    private static bool IsActive(DictationState state) =>
+    public static bool IsActive(DictationState state) =>
         state is DictationState.Starting or DictationState.Listening or DictationState.Finishing;
 
     private void SetState(DictationState state)
