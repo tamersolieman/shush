@@ -4,3 +4,5 @@ obj/
 .vs/
 reference-macos/
 versions/
+publish/
+dist/

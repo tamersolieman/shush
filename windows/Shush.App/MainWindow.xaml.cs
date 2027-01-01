@@ -24,6 +24,15 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) => Settings.Changed -= Settings_Changed;
     }
 
+    /// <summary>Used by the build's self-test.</summary>
+    internal void OpenEveryPage()
+    {
+        foreach (var page in new[] { typeof(DashboardPage), typeof(TranscriptsPage), typeof(DictionaryPage), typeof(SettingsPage) })
+        {
+            if (!NavFrame.Navigate(page)) throw new InvalidOperationException($"{page.Name} did not open");
+        }
+    }
+
     /// <summary>
     /// Settings.Changed can fire from a background thread in principle (see its own doc
     /// comment) — marshal before touching Content/RequestedTheme, same as every other

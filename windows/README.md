@@ -63,6 +63,6 @@ dotnet test Shush.Core.Tests         # builds but FAILS TO RUN — no WindowsDes
 ## Builds from GitHub
 
 Every change under `windows/` or `shared/` is built and tested on a Windows machine by
-`.github/workflows/windows.yml`. The run keeps a standalone `Shush.App.exe` as a download.
+`.github/workflows/windows.yml`. The run installs the app, opens every screen, and keeps `Shush-Setup.exe` as a download.
 The app is not signed yet, so Windows Smart App Control blocks it while that setting is on.
 Whisper needs the Microsoft Visual C++ Redistributable (x64) installed.

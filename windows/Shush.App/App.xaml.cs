@@ -54,6 +54,15 @@ public partial class App : Application
         Log.App.Info("Shush.App launching");
         if (Environment.GetCommandLineArgs().Contains("--self-test"))
         {
+            // Every screen has to load, not just the first: a broken one only fails when opened.
+            Dictation = new DictationController(
+                makeEngine: () => new WhisperEngine(),
+                makeCorrector: () => DictionaryStore.Shared.Corrector);
+            var window = new MainWindow();
+            window.Activate();
+            window.OpenEveryPage();
+            _ = new HudWindow(Dictation);
+            Log.App.Info("Self-test: every screen loaded");
             _ = SelfTestAsync();
             return;
         }
@@ -74,8 +83,8 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Run by the GitHub build on the published exe: loading a Whisper model proves the native
-    /// speech libraries are found from inside the single file. Exit code 0 means they are.
+    /// Run by the GitHub build on the installed app: loading a Whisper model proves the native
+    /// speech libraries are found. Exit code 0 means they are.
     /// </summary>
     private static async Task SelfTestAsync()
     {
