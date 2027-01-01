@@ -92,8 +92,8 @@ struct DictionaryPanel: View {
     private var footer: some View {
         HStack(spacing: DS.Space.snug) {
             Text(justAdded == nil
-                 ? L.t("\(wordCount) words", "\(wordCount) كلمات")
-                 : L.t("Saved · \(wordCount) words", "تم الحفظ · \(wordCount) كلمات"))
+                 ? L.t(L.english(wordCount, "word"), ArabicNoun.words.counted(wordCount))
+                 : L.t("Saved · \(L.english(wordCount, "word"))", "تم الحفظ · \(ArabicNoun.words.counted(wordCount))"))
                 .font(DS.Font.meta)
                 .foregroundStyle(justAdded == nil ? DS.Color.textTertiary : DS.Color.primary)
             Spacer()

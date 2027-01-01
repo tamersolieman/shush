@@ -124,7 +124,9 @@ final class SelectionIcon {
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isFloatingPanel = true
-        panel.level = .floating
+        panel.level = .statusBar
+        // Over full-screen apps too, like the dictation bar.
+        panel.collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .stationary]
         panel.hidesOnDeactivate = false
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -174,7 +176,7 @@ private struct SelectionButton: View {
             .overlay(Circle().strokeBorder(DS.Color.borderStrong, lineWidth: DS.Border.hairline))
         }
         .buttonStyle(.plain)
-        .help("Rewrite with Shush")
+        .help(L.t("Rewrite with Shush", "أعد الصياغة مع شُوش"))
     }
 }
 

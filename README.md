@@ -61,6 +61,7 @@ Sign in with Google and Shush keeps your settings, personal dictionary, snippets
 
 - A collapsible sidebar (**Control + Command + S**) takes you between **Dashboard**, **Transcripts**, **Dictionary**, **Snippets**, and **Settings** — organized into **Simple** (**Fast** or **Accurate**) plus three **Advanced** pages (**General**, **Dictation**, **Writing**), also reachable via **⌘,**.
 - Redesigned end-to-end with the two-tone **Shush / شُوش** mark, **Tajawal** typography, and a unified light/dark/system theme across every window, sheet, floating dictation bar, rewrite panel, and toast notice.
+- An **English or Arabic (right-to-left) interface**, switched live from the bottom of the sidebar or in **Settings → General**, next to a Light / Dark toggle.
 - Lives in the menu bar with quick links to open Shush, jump to Settings, download a newly published update, or quit — plus an in-app **Changelog** when you click the version number in **Settings → General → About**.
 
 ## Getting started

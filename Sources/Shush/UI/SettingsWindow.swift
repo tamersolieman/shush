@@ -812,11 +812,24 @@ struct ReleaseNote: Identifiable {
 
     static let all: [ReleaseNote] = [
         ReleaseNote(
+            version: "0.15.0",
+            changes: [
+                "Your keyboard language shortcut now switches the dictation language too, before or during a recording.",
+                "Switching inside Shush, with Space or the language button, moves the keyboard with it.",
+            ]
+        ),
+        ReleaseNote(
             version: "0.14.0",
             changes: [
                 "Full Arabic (RTL) interface alongside English, with a live language switch at the bottom of the sidebar and in Settings → General.",
                 "Quick Light / Dark theme toggle icon at the bottom of the sidebar, synced across every window, sheet and floating panel.",
                 "Collapse / Expand sidebar icon beside the logo for a compact icon-only rail.",
+            ]
+        ),
+        ReleaseNote(
+            version: "0.13.2",
+            changes: [
+                "The floating bar, the rewrite panel and the small notices show over full-screen apps.",
             ]
         ),
         ReleaseNote(

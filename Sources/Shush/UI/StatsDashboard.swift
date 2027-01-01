@@ -372,19 +372,22 @@ private struct KPIStrip: View {
             KPITile(
                 value: stats.totalTimeFormatted,
                 label: L.t("Total time", "الوقت الإجمالي"),
-                sub: L.t("\(stats.formatInt(stats.stats.totalRuns)) sessions", "\(stats.formatInt(stats.stats.totalRuns)) جلسة"),
+                sub: L.t(
+                    L.english(stats.stats.totalRuns, "session", number: stats.formatInt(stats.stats.totalRuns)),
+                    ArabicNoun.sessions.counted(stats.stats.totalRuns, number: stats.formatInt(stats.stats.totalRuns))
+                ),
                 tint: DS.Color.timeTint
             )
             KPITile(
                 value: "\(streak.current)",
                 label: L.t("Day streak", "أيام متتالية"),
-                sub: L.t("best \(streak.longest) days", "الأفضل \(streak.longest) أيام"),
+                sub: L.t("best \(L.english(streak.longest, "day"))", "الأفضل \(ArabicNoun.days.counted(streak.longest))"),
                 tint: DS.Color.streakTint
             )
             KPITile(
                 value: String(format: "%.1f%%", stats.correctionRatePercent),
                 label: L.t("Correction rate", "نسبة التصحيح"),
-                sub: L.t("\(stats.dictionaryFixes) fixes", "\(stats.dictionaryFixes) تصحيحات"),
+                sub: L.t("\(stats.dictionaryFixes) \(stats.dictionaryFixes == 1 ? "fix" : "fixes")", ArabicNoun.fixes.counted(stats.dictionaryFixes)),
                 tint: DS.Color.correctionTint
             )
         }
@@ -474,7 +477,7 @@ private struct DesktopUsageCard: View {
             HStack {
                 CardHeader(title: L.t("Desktop usage", "الاستخدام حسب التطبيق"))
                 Spacer()
-                Text(L.t("\(usage.count) apps", "\(usage.count) تطبيقات")).font(DS.Font.meta).foregroundStyle(DS.Color.textTertiary)
+                Text(L.t(L.english(usage.count, "app"), ArabicNoun.apps.counted(usage.count))).font(DS.Font.meta).foregroundStyle(DS.Color.textTertiary)
             }
 
             if usage.isEmpty {
@@ -579,8 +582,8 @@ private struct CorrectionAccuracyCard: View {
                 .font(DS.Font.heavy(34))
                 .foregroundStyle(DS.Color.primary)
             Text(L.t(
-                "\(stats.formatInt(stats.wordsCorrected)) of \(stats.formatInt(stats.totalWords)) words auto-corrected",
-                "\(stats.formatInt(stats.wordsCorrected)) من \(stats.formatInt(stats.totalWords)) كلمة تم تصحيحها تلقائياً"
+                "\(stats.formatInt(stats.wordsCorrected)) of \(L.english(stats.totalWords, "word", number: stats.formatInt(stats.totalWords))) auto-corrected",
+                "\(stats.formatInt(stats.wordsCorrected)) من \(ArabicNoun.ofWords.counted(stats.totalWords, number: stats.formatInt(stats.totalWords))) تم تصحيحها تلقائياً"
             ))
                 .font(DS.Font.meta)
                 .foregroundStyle(DS.Color.textSecondary)
@@ -654,9 +657,9 @@ private struct StreakCard: View {
         let streak = stats.streak(page: page, weeksSpanned: weeksSpanned)
         StatCard {
             HStack {
-                CardHeader(title: L.t("\(streak.current) day streak", "سلسلة \(streak.current) أيام"))
+                CardHeader(title: L.t("\(streak.current) day streak", "سلسلة \(ArabicNoun.ofDays.counted(streak.current))"))
                 Spacer()
-                Text(L.t("Longest: \(streak.longest) days", "الأطول: \(streak.longest) أيام"))
+                Text(L.t("Longest: \(L.english(streak.longest, "day"))", "الأطول: \(ArabicNoun.days.counted(streak.longest))"))
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.Color.textTertiary)
             }
