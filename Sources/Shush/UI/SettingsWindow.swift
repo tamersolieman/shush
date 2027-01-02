@@ -826,6 +826,7 @@ struct ReleaseNote: Identifiable {
                 "No crash when no microphone is connected, and choosing Default goes back to the default microphone.",
                 "Basic cleanup leaves addresses such as google.com as they are.",
                 "A link can no longer clear your history without asking.",
+                "The downloaded file now has the version number in its name.",
             ]
         ),
         ReleaseNote(

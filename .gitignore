@@ -7,7 +7,7 @@ CLAUDE.md
 # Google OAuth client secret — see Sources/Shush/Sync/GoogleOAuthSecret.swift
 Sources/Shush/Sync/GoogleOAuthSecret.swift
 
-# Local release bookkeeping written by `make release` — only versions/Shush.dmg (the latest) ships to GitHub.
+# Local release bookkeeping written by `make release` — only the latest DMG (and its versioned copy) ships to GitHub.
 versions/previous versions/
 versions/.current_version
 

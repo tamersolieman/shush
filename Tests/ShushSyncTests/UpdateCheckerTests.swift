@@ -17,4 +17,11 @@ final class UpdateCheckerTests: XCTestCase {
         XCTAssertNil(UpdateChecker.version(from: "0.11."))
         XCTAssertNil(UpdateChecker.version(from: "v0.12"))
     }
+
+    func testDownloadNameCarriesTheVersion() {
+        XCTAssertEqual(UpdateChecker.downloadURL(for: "0.15.2").lastPathComponent, "Shush-0.15.2.dmg")
+        for bad in [nil, "", "+1.0", "../x", "1..2"] as [String?] {
+            XCTAssertEqual(UpdateChecker.downloadURL(for: bad).lastPathComponent, "Shush.dmg")
+        }
+    }
 }
