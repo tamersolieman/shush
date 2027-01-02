@@ -90,7 +90,9 @@ make release CONFIG=release         # build a signed release DMG and update vers
 
 `make release CONFIG=release` publishes the latest signed DMG to `versions/Shush-<version>.dmg`, points the download button at it, and keeps an identical copy at `versions/Shush.dmg` for installed apps.
 
-It also writes the version number to `versions/latest.txt`. Commit both together: at launch and once a day, Shush reads that file and, when a newer version is out, shows a **Download** button in the main window and menu bar. Nothing is installed automatically, and the check sends no dictation data.
+At launch and once a day, Shush reads [`latest.json`](https://tamersolieman.com/apps/shush/latest.json) on its website and, when a newer version is out, shows a **Download** button. The website copies installers from this repository's GitHub releases, so publish a GitHub release for each Mac version. Nothing is installed automatically, and the check sends no dictation data.
+
+`make release` also writes the version number to `versions/latest.txt`, which versions 1.0.0 and older read. Commit it with the DMG while those copies are still in use.
 
 **Windows (early test build):** 64-bit Windows 10 or 11, with the [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe). Download `Shush-Setup-<version>.exe` from that page and run it to install. It is not signed, so Windows warns before running it, and Smart App Control blocks it while that setting is on. It does not have all the Mac features yet. See [`windows/`](windows/README.md).
 

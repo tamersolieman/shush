@@ -18,10 +18,12 @@ final class UpdateCheckerTests: XCTestCase {
         XCTAssertNil(UpdateChecker.version(from: "v0.12"))
     }
 
-    func testDownloadNameCarriesTheVersion() {
-        XCTAssertEqual(UpdateChecker.downloadURL(for: "0.15.2").lastPathComponent, "Shush-0.15.2.dmg")
-        for bad in [nil, "", "+1.0", "../x", "1..2"] as [String?] {
-            XCTAssertEqual(UpdateChecker.downloadURL(for: bad).lastPathComponent, "Shush.dmg")
-        }
+    func testReadsTheMacVersionFromTheWebsite() {
+        func read(_ json: String) -> String? { UpdateChecker.publishedVersion(in: Data(json.utf8)) }
+
+        XCTAssertEqual(read(#"{"app":"shush","platforms":{"mac":{"version":"1.0.1"},"windows":{"version":"9.9.9"}}}"#), "1.0.1")
+        XCTAssertNil(read(#"{"app":"shush","platforms":{"windows":{"version":"1.0.1"}}}"#))
+        XCTAssertNil(read(#"{"app":"shush","platforms":{"mac":{"version":"next"}}}"#))
+        XCTAssertNil(read("<!doctype html>"))
     }
 }

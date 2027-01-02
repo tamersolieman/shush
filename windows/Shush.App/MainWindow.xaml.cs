@@ -78,7 +78,7 @@ public sealed partial class MainWindow : Window
     }
 
     private void UpdateButton_Click(object sender, RoutedEventArgs e) =>
-        Process.Start(new ProcessStartInfo(UpdateChecker.DownloadPage) { UseShellExecute = true });
+        Process.Start(new ProcessStartInfo(UpdateChecker.DownloadLink) { UseShellExecute = true });
 
     /// <summary>
     /// Settings.Changed can fire from a background thread in principle (see its own doc
