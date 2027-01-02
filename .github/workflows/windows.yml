@@ -180,7 +180,13 @@ jobs:
             gh release create windows-latest --target "$GITHUB_SHA" --prerelease \
               --title "Shush for Windows (test build)" \
               --notes "Windows test build, not signed."
-          gh release upload windows-latest Shush-Setup.exe windows/tools/shush-check.cmd --clobber
+          # The download's name carries its version, so two downloads can be told apart.
+          installer="Shush-Setup-$(cat windows-version.txt).exe"
+          cp Shush-Setup.exe "$installer"
+          gh release upload windows-latest "$installer" windows/tools/shush-check.cmd --clobber
+          gh release view windows-latest --json assets --jq '.assets[].name' |
+            grep -E '^Shush-Setup.*\.exe$' | grep -vxF "$installer" |
+            while read -r old; do gh release delete-asset windows-latest "$old" --yes; done
           # Uploaded last: it is what tells installed copies that a newer build is ready.
           gh release upload windows-latest windows-version.txt --clobber
           # The single exe crashed when the browser saved it under another name.

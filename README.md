@@ -86,12 +86,12 @@ make release CONFIG=release         # build a signed release DMG and update vers
 ## Download
 
 [![Download for macOS](docs/download-macos.svg)](https://github.com/tamersolieman/shush/raw/main/versions/Shush-0.15.2.dmg)
-[![Download for Windows](docs/download-windows.svg)](https://github.com/tamersolieman/shush/releases/download/windows-latest/Shush-Setup.exe)
+[![Download for Windows](docs/download-windows.svg)](https://github.com/tamersolieman/shush/releases/tag/windows-latest)
 
 `make release CONFIG=release` publishes the latest signed DMG to `versions/Shush-<version>.dmg`, points the download button at it, and keeps an identical copy at `versions/Shush.dmg` for installed apps.
 
 It also writes the version number to `versions/latest.txt`. Commit both together: at launch and once a day, Shush reads that file and, when a newer version is out, shows a **Download** button in the main window and menu bar. Nothing is installed automatically, and the check sends no dictation data.
 
-**Windows (early test build):** 64-bit Windows 10 or 11, with the [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe). Run `Shush-Setup.exe` to install it. It is not signed, so Windows warns before running it, and Smart App Control blocks it while that setting is on. It does not have all the Mac features yet. See [`windows/`](windows/README.md).
+**Windows (early test build):** 64-bit Windows 10 or 11, with the [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe). Download `Shush-Setup-<version>.exe` from that page and run it to install. It is not signed, so Windows warns before running it, and Smart App Control blocks it while that setting is on. It does not have all the Mac features yet. See [`windows/`](windows/README.md).
 
 **Mac:** Apple Silicon · macOS 26 or later. To build and install from source instead, see [Getting started](#getting-started) above.
