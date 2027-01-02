@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using System.Reflection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Shush.App.Pages;
 using Shush.Core.Support;
 
@@ -21,6 +23,7 @@ public sealed partial class MainWindow : Window
         Title = "Shush";
         AppWindow.SetIcon(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Shush.ico"));
         _titles = NavView.MenuItems.Cast<NavigationViewItem>().Select(i => (string)i.Content).ToList();
+        VersionButton.Content = "v" + Assembly.GetExecutingAssembly().GetName().Version?.ToString(3);
 
         ApplyAppearance();
         NavFrame.Navigated += (_, e) =>
@@ -55,6 +58,8 @@ public sealed partial class MainWindow : Window
         ((FrameworkElement)Content).FlowDirection = L.Direction;
         var items = NavView.MenuItems.Cast<NavigationViewItem>().ToList();
         for (var i = 0; i < items.Count; i++) items[i].Content = L.T(_titles[i]);
+        SignatureText.Text = L.T("by Tamer Solieman");
+        ToolTipService.SetToolTip(VersionButton, L.T("What's new"));
         var current = NavFrame.CurrentSourcePageType ?? typeof(DashboardPage);
         NavFrame.Navigate(current);
     }
@@ -63,6 +68,13 @@ public sealed partial class MainWindow : Window
     {
         UpdateButton.Content = L.IsArabic ? $"يتوفر إصدار {version}" : $"Version {version} is available";
         UpdateButton.Visibility = Visibility.Visible;
+    }
+
+    private async void VersionButton_Click(object sender, RoutedEventArgs e)
+    {
+        // A window shows one dialog at a time, and a second request throws.
+        if (VisualTreeHelper.GetOpenPopupsForXamlRoot(Content.XamlRoot).Any(p => p.Child is ContentDialog)) return;
+        await App.ShowWhatsNewAsync(Content.XamlRoot);
     }
 
     private void UpdateButton_Click(object sender, RoutedEventArgs e) =>
