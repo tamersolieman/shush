@@ -49,8 +49,9 @@ HARPER_DIR     := $(STAGE)/harper-$(HARPER_VERSION)
 HARPER         := $(HARPER_DIR)/harper-ls
 
 ## versions/latest.txt holds the published version number and is pushed with the DMG.
-## versions/$(EXEC).dmg is the only DMG pushed to GitHub — anyone can grab the latest
-## release straight from the repo root of that folder. `make release` archives whatever
+## versions/$(EXEC)-<version>.dmg is what people download, so the file says which version
+## it is. versions/$(EXEC).dmg is an identical copy at a fixed address, which installed
+## apps from 0.11.10 on download (identical files cost git nothing). `make release` archives whatever
 ## was there before under versions/previous versions/, tagged with the version it shipped
 ## as (read from the archive's own VERSION marker, not the new build's Info.plist).
 VERSIONS_DIR  := versions
@@ -161,10 +162,13 @@ release: dmg
 		echo "archived previous build as $(ARCHIVE_DIR)/$(EXEC)-$$OLDVER.dmg"; \
 	fi
 	@cp "$(DMG)" "$(RELEASE_DMG)"
+	@rm -f "$(VERSIONS_DIR)/$(EXEC)-"*.dmg
+	@cp "$(DMG)" "$(VERSIONS_DIR)/$(EXEC)-$(CURRENT_VER).dmg"
+	@sed -i '' -E 's#versions/$(EXEC)(-[0-9.]+)?\.dmg\)#versions/$(EXEC)-$(CURRENT_VER).dmg)#' README.md
 	@echo "$(CURRENT_VER)" > "$(VERSION_FILE)"
 	@echo "$(CURRENT_VER)" > "$(VERSIONS_DIR)/latest.txt"
 	@echo "published $(RELEASE_DMG)  [version $(CURRENT_VER)]"
-	@echo "commit $(RELEASE_DMG) and $(VERSIONS_DIR)/latest.txt together: the app reads latest.txt to announce updates"
+	@echo "commit $(VERSIONS_DIR) and README.md together: the app reads latest.txt to announce updates"
 
 clean:
 	@rm -rf .build .tinyasr "$(STAGE)" "$(SCRATCH)"
