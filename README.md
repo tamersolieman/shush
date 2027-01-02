@@ -85,7 +85,7 @@ make release CONFIG=release         # build a signed release DMG and update vers
 
 ## Download
 
-[![Download for macOS](docs/download-macos.svg)](https://github.com/tamersolieman/shush/raw/main/versions/Shush-0.15.2.dmg)
+[![Download for macOS](docs/download-macos.svg)](https://github.com/tamersolieman/shush/raw/main/versions/Shush-1.0.0.dmg)
 [![Download for Windows](docs/download-windows.svg)](https://github.com/tamersolieman/shush/releases/tag/windows-latest)
 
 `make release CONFIG=release` publishes the latest signed DMG to `versions/Shush-<version>.dmg`, points the download button at it, and keeps an identical copy at `versions/Shush.dmg` for installed apps.
