@@ -64,10 +64,16 @@
         <NavigationView.PaneFooter>
           <StackPanel>
             <Button x:Name="UpdateButton" Margin="16,0" Click="UpdateButton_Click" Style="{StaticResource DSLinkButtonStyle}" Visibility="Collapsed" />
-            <StackPanel Margin="16,8,16,12" Orientation="Horizontal" Spacing="8">
+            <Grid Margin="16,8,16,12" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
                 <Image Height="28" Source="ms-appx:///Assets/Mark/ts-mark.svg" />
-                <TextBlock VerticalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" Text="by Tamer Solieman" />
-            </StackPanel>
+                <TextBlock x:Name="SignatureText" Grid.Column="1" VerticalAlignment="Center" Foreground="{ThemeResource DSTextTertiaryBrush}" Style="{StaticResource DSMetaTextBlockStyle}" Text="by Tamer Solieman" />
+                <Button x:Name="VersionButton" Grid.Column="2" VerticalAlignment="Center" Padding="4,0" FlowDirection="LeftToRight" FontFamily="{StaticResource DSFontBold}" FontSize="12" FontWeight="Bold" Click="VersionButton_Click" Style="{StaticResource DSLinkButtonStyle}" ToolTipService.ToolTip="What's new" />
+            </Grid>
           </StackPanel>
         </NavigationView.PaneFooter>
 

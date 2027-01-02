@@ -9,7 +9,7 @@ internal static partial class L
         ["Dictionary"] = "القاموس",
         ["Snippets"] = "المقتطفات",
         ["Settings"] = "الإعدادات",
-        ["by Tamer Solieman"] = "بقلم تامر سليمان",
+        ["by Tamer Solieman"] = "بواسطة تامر سليمان",
         ["Fix"] = "تصحيح",
         ["Rephrase"] = "إعادة صياغة",
         ["Enhance"] = "تحسين",

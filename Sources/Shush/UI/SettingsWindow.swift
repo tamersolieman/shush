@@ -820,6 +820,7 @@ struct ReleaseNote: Identifiable {
             version: "1.0.0",
             changes: [
                 "Shush for Mac and Shush for Windows now share one version number.",
+                "The version number shows at the bottom of the menu. Click it to see what changed.",
             ]
         ),
         ReleaseNote(

@@ -260,24 +260,55 @@ private struct SidebarIconButton<Label: View>: View {
     }
 }
 
-/// "by Tamer Solieman" with the TS mark.
+/// "by Tamer Solieman" with the TS mark, and the version at the far end of the line.
 private struct Signature: View {
     let isCollapsed: Bool
+    @State private var showChangelog = false
+
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
+    }
 
     var body: some View {
         VStack(alignment: isCollapsed ? .center : .leading, spacing: DS.Space.base) {
             Rectangle().fill(DS.Color.border).frame(height: DS.Border.hairline)
             HStack(spacing: DS.Space.snug) {
-                if let image = BrandImage.named("ts-mark") {
-                    Image(nsImage: image).resizable().scaledToFit().frame(width: 20, height: 26)
-                }
+                mark
                 if !isCollapsed {
                     Text(L.t("by Tamer Solieman", "بواسطة تامر سليمان"))
                         .font(DS.Font.meta)
                         .foregroundStyle(DS.Color.textTertiary)
+                    Spacer(minLength: 0)
+                    versionButton
                 }
             }
+            // The narrow rail has no room beside the mark, so the version goes under it.
+            if isCollapsed { versionButton }
         }
+        .sheet(isPresented: $showChangelog) {
+            ChangelogSheet(currentVersion: appVersion)
+        }
+    }
+
+    @ViewBuilder
+    private var mark: some View {
+        if let image = BrandImage.named("ts-mark") {
+            Image(nsImage: image).resizable().scaledToFit().frame(width: 20, height: 26)
+        }
+    }
+
+    private var versionButton: some View {
+        Button {
+            showChangelog = true
+        } label: {
+            Text("v\(appVersion)")
+                .font(DS.Font.bold(12))
+                .foregroundStyle(DS.Color.primary)
+                .fixedSize()
+                .environment(\.layoutDirection, .leftToRight)
+        }
+        .buttonStyle(.plain)
+        .help(L.t("View the changelog", "عرض سجل التغييرات"))
     }
 }
 
