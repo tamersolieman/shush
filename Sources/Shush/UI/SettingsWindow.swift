@@ -817,6 +817,12 @@ struct ReleaseNote: Identifiable {
 
     static let all: [ReleaseNote] = [
         ReleaseNote(
+            version: "1.0.0",
+            changes: [
+                "Shush for Mac and Shush for Windows now share one version number.",
+            ]
+        ),
+        ReleaseNote(
             version: "0.15.2",
             changes: [
                 "Escape while Shush is still transcribing now types nothing.",
