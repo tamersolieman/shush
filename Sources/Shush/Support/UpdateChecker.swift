@@ -2,25 +2,17 @@ import AppKit
 import Observation
 
 /// Tells the person when a newer Shush has been published. It only reads a version number
-/// from the public repository; downloading and installing stay manual.
+/// from the Shush website; downloading and installing stay manual.
 @MainActor
 @Observable
 final class UpdateChecker {
     static let shared = UpdateChecker()
 
-    /// Written by `make release` next to the DMG, so the two are published together.
-    nonisolated static let feedURL = URL(string: "https://raw.githubusercontent.com/tamersolieman/shush/main/versions/latest.txt")!
-    /// Fixed here rather than read from the feed, so the feed can't send anyone elsewhere.
-    private nonisolated static let downloadFolder = URL(string: "https://github.com/tamersolieman/shush/raw/main/versions/")!
-
-    /// The DMG with the version in its name. Only digits and dots reach the address;
-    /// anything else gets the unnumbered copy of the latest release.
-    nonisolated static func downloadURL(for version: String?) -> URL {
-        let numbered = version.flatMap { version in
-            version.allSatisfy { "0123456789.".contains($0) } ? self.version(from: version) : nil
-        }
-        return downloadFolder.appendingPathComponent(numbered.map { "Shush-\($0).dmg" } ?? "Shush.dmg")
-    }
+    /// The website lists the installer it currently offers for each platform.
+    nonisolated static let feedURL = URL(string: "https://tamersolieman.com/apps/shush/latest.json")!
+    /// Redirects to the newest DMG, whose name carries its version. Fixed here rather than
+    /// read from the feed, so the feed can't send anyone elsewhere.
+    nonisolated static let downloadURL = URL(string: "https://tamersolieman.com/apps/shush/download/mac")!
 
     /// The newer published version, or `nil` when this copy is up to date.
     private(set) var availableVersion: String?
@@ -45,16 +37,28 @@ final class UpdateChecker {
     }
 
     func download() {
-        NSWorkspace.shared.open(Self.downloadURL(for: availableVersion))
+        NSWorkspace.shared.open(Self.downloadURL)
     }
 
     private nonisolated static func fetchPublishedVersion() async -> String? {
         let request = URLRequest(url: feedURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
         guard let (data, response) = try? await URLSession.shared.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200,
-              let text = String(data: data, encoding: .utf8)
+              (response as? HTTPURLResponse)?.statusCode == 200
         else { return nil }
-        return version(from: text)
+        return publishedVersion(in: data)
+    }
+
+    /// The Mac version in the website's `latest.json`, or `nil` when it lists none.
+    nonisolated static func publishedVersion(in data: Data) -> String? {
+        struct Feed: Decodable {
+            struct Release: Decodable { let version: String }
+            struct Platforms: Decodable { let mac: Release? }
+            let platforms: Platforms
+        }
+        guard let feed = try? JSONDecoder().decode(Feed.self, from: data),
+              let mac = feed.platforms.mac
+        else { return nil }
+        return version(from: mac.version)
     }
 
     /// Accepts only a dotted number such as "0.11.10", so an error page is never shown as a version.

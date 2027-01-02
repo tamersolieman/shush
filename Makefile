@@ -49,6 +49,7 @@ HARPER_DIR     := $(STAGE)/harper-$(HARPER_VERSION)
 HARPER         := $(HARPER_DIR)/harper-ls
 
 ## versions/latest.txt holds the published version number and is pushed with the DMG.
+## Only Shush 1.0.0 and older read it; newer ones ask tamersolieman.com.
 ## versions/$(EXEC)-<version>.dmg is what people download, so the file says which version
 ## it is. versions/$(EXEC).dmg is an identical copy at a fixed address, which installed
 ## apps from 0.11.10 on download (identical files cost git nothing). `make release` archives whatever
@@ -168,7 +169,7 @@ release: dmg
 	@echo "$(CURRENT_VER)" > "$(VERSION_FILE)"
 	@echo "$(CURRENT_VER)" > "$(VERSIONS_DIR)/latest.txt"
 	@echo "published $(RELEASE_DMG)  [version $(CURRENT_VER)]"
-	@echo "commit $(VERSIONS_DIR) and README.md together: the app reads latest.txt to announce updates"
+	@echo "commit $(VERSIONS_DIR) and README.md together: Shush 1.0.0 and older read latest.txt"
 
 clean:
 	@rm -rf .build .tinyasr "$(STAGE)" "$(SCRATCH)"
