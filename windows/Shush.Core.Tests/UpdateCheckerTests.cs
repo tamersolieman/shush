@@ -5,7 +5,7 @@ namespace Shush.Core.Tests;
 public class UpdateCheckerTests
 {
     private static string Feed(string platform, string version) =>
-        $$"""{"app":"shush","platforms":{"{{platform}}":{"version":"{{version}}"}}}""";
+        "{\"app\":\"shush\",\"platforms\":{\"" + platform + "\":{\"version\":\"" + version + "\"}}}";
 
     [Fact]
     public void ReportsANewerWindowsVersion() =>
